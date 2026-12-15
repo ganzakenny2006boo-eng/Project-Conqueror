@@ -1,0 +1,310 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
+import {
+  checkIsActiveAdmin,
+  fetchCitizenProfile,
+  fetchProviderMemberships,
+  fetchProviderOrganization,
+  resolveOwnAdminRole,
+} from '../services/supabaseService';
+import type {
+  AdminRole,
+  CitizenRow,
+  OrganizationMemberRow,
+  OrganizationRow,
+  ResolvedAccountKind,
+} from '../types/database';
+import { normalizeLanguage } from '../translations';
+import { useLanguage } from './LanguageContext';
+
+const RECOVERY_SESSION_KEY = 'pc_recovery_session_active';
+const REGISTRATION_PENDING_KEY = 'pc_registration_incomplete';
+
+interface AuthContextValue {
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  accountKind: ResolvedAccountKind;
+  citizenProfile: CitizenRow | null;
+  providerMemberships: OrganizationMemberRow[];
+  activeProviderMembership: OrganizationMemberRow | null;
+  providerOrganization: OrganizationRow | null;
+  isActiveAdminFlag: boolean;
+  adminRole: AdminRole | null;
+  adminRoleError: string | null;
+  isRecoverySession: boolean;
+  isIncompleteRegistration: boolean;
+  authError: string | null;
+  refreshAccountRole: () => Promise<void>;
+  markRecoverySession: (active: boolean) => void;
+  markIncompleteRegistration: (pending: boolean) => void;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { setLanguage } = useLanguage();
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState<boolean>(SUPABASE_CONFIG.isLiveEnabled);
+  const [accountKind, setAccountKind] = useState<ResolvedAccountKind>('anonymous');
+  const [citizenProfile, setCitizenProfile] = useState<CitizenRow | null>(null);
+  const [providerMemberships, setProviderMemberships] = useState<OrganizationMemberRow[]>([]);
+  const [providerOrganization, setProviderOrganization] = useState<OrganizationRow | null>(null);
+  const [isActiveAdminFlag, setIsActiveAdminFlag] = useState(false);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
+  const [adminRoleError, setAdminRoleError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [isRecoverySession, setIsRecoverySession] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(RECOVERY_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [isIncompleteRegistration, setIsIncompleteRegistration] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(REGISTRATION_PENDING_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const markRecoverySession = useCallback((active: boolean) => {
+    setIsRecoverySession(active);
+    try {
+      if (active) {
+        window.sessionStorage.setItem(RECOVERY_SESSION_KEY, 'true');
+      } else {
+        window.sessionStorage.removeItem(RECOVERY_SESSION_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const markIncompleteRegistration = useCallback((pending: boolean) => {
+    setIsIncompleteRegistration(pending);
+    try {
+      if (pending) {
+        window.sessionStorage.setItem(REGISTRATION_PENDING_KEY, 'true');
+      } else {
+        window.sessionStorage.removeItem(REGISTRATION_PENDING_KEY);
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const clearRoleState = useCallback(() => {
+    setAccountKind('anonymous');
+    setCitizenProfile(null);
+    setProviderMemberships([]);
+    setProviderOrganization(null);
+    setIsActiveAdminFlag(false);
+    setAdminRole(null);
+    setAdminRoleError(null);
+  }, []);
+
+  const resolveUserContext = useCallback(
+    async (activeUser: User | null, recoveryActive: boolean, registrationPending: boolean) => {
+      if (!activeUser) {
+        clearRoleState();
+        setLoading(false);
+        return;
+      }
+
+      if (recoveryActive) {
+        clearRoleState();
+        setAccountKind('recovery_session');
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setAuthError(null);
+
+      try {
+        // 1. Check administrator status first so admins never get treated as citizens
+        const adminFlagRes = await checkIsActiveAdmin();
+        if (adminFlagRes.error) {
+          clearRoleState();
+          setAuthError(adminFlagRes.error);
+          setLoading(false);
+          return;
+        }
+
+        if (adminFlagRes.data === true) {
+          setIsActiveAdminFlag(true);
+          const roleRes = await resolveOwnAdminRole(activeUser.id);
+          if (roleRes.error) {
+            setAdminRole(null);
+            setAdminRoleError(roleRes.error);
+          } else {
+            setAdminRole(roleRes.data);
+            setAdminRoleError(roleRes.data ? null : 'role_unverified');
+          }
+          setAccountKind('admin');
+          setCitizenProfile(null);
+          setProviderMemberships([]);
+          setProviderOrganization(null);
+          setLoading(false);
+          return;
+        }
+
+        // 2. Check active Support Provider membership next
+        const memberRes = await fetchProviderMemberships(activeUser.id);
+        if (memberRes.error) {
+          clearRoleState();
+          setAuthError(memberRes.error);
+          setLoading(false);
+          return;
+        }
+
+        if (memberRes.data && memberRes.data.length > 0) {
+          const primaryMembership = memberRes.data[0];
+          setProviderMemberships(memberRes.data);
+          const orgRes = await fetchProviderOrganization(primaryMembership.organization_id);
+          setProviderOrganization(orgRes.data);
+          setAccountKind('provider');
+          setCitizenProfile(null);
+          setIsActiveAdminFlag(false);
+          setAdminRole(null);
+          setLoading(false);
+          return;
+        }
+
+        // 3. Check Citizen profile
+        const citizenRes = await fetchCitizenProfile(activeUser.id);
+        if (citizenRes.error) {
+          clearRoleState();
+          setAuthError(citizenRes.error);
+          setLoading(false);
+          return;
+        }
+
+        if (citizenRes.data) {
+          setCitizenProfile(citizenRes.data);
+          if (citizenRes.data.preferred_language) {
+            setLanguage(normalizeLanguage(citizenRes.data.preferred_language));
+          }
+          if (registrationPending) {
+            setAccountKind('incomplete_registration');
+          } else {
+            setAccountKind('citizen');
+          }
+          setLoading(false);
+          return;
+        }
+
+        // 4. Authenticated without a completed profile/role (only when all checks succeeded with null/empty)
+        setCitizenProfile(null);
+        setAccountKind(registrationPending ? 'incomplete_registration' : 'unassigned');
+      } catch {
+        setAuthError('unavailable');
+        clearRoleState();
+      } finally {
+        setLoading(false);
+      }
+    },
+    [clearRoleState, setLanguage]
+  );
+
+  const refreshAccountRole = useCallback(async () => {
+    await resolveUserContext(user, isRecoverySession, isIncompleteRegistration);
+  }, [user, isRecoverySession, isIncompleteRegistration, resolveUserContext]);
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setLoading(false);
+      setAccountKind('anonymous');
+      return;
+    }
+
+    let mounted = true;
+
+    client.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) {
+        setAuthError('unavailable');
+        setLoading(false);
+        return;
+      }
+      setSession(data.session ?? null);
+      setUser(data.session?.user ?? null);
+      resolveUserContext(data.session?.user ?? null, isRecoverySession, isIncompleteRegistration);
+    });
+
+    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return;
+      const nextRecovery = event === 'PASSWORD_RECOVERY' ? true : isRecoverySession;
+      if (event === 'PASSWORD_RECOVERY') {
+        markRecoverySession(true);
+      }
+      if (event === 'SIGNED_OUT') {
+        markRecoverySession(false);
+        markIncompleteRegistration(false);
+      }
+      setSession(nextSession ?? null);
+      setUser(nextSession?.user ?? null);
+      resolveUserContext(nextSession?.user ?? null, nextRecovery, isIncompleteRegistration);
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [isIncompleteRegistration, isRecoverySession, markIncompleteRegistration, markRecoverySession, resolveUserContext]);
+
+  const signOut = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (client) {
+      await client.auth.signOut();
+    }
+    markRecoverySession(false);
+    markIncompleteRegistration(false);
+    setSession(null);
+    setUser(null);
+    clearRoleState();
+  }, [clearRoleState, markIncompleteRegistration, markRecoverySession]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        accountKind,
+        citizenProfile,
+        providerMemberships,
+        activeProviderMembership: providerMemberships[0] ?? null,
+        providerOrganization,
+        isActiveAdminFlag,
+        adminRole,
+        adminRoleError,
+        isRecoverySession,
+        isIncompleteRegistration,
+        authError,
+        refreshAccountRole,
+        markRecoverySession,
+        markIncompleteRegistration,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+  return ctx;
+}

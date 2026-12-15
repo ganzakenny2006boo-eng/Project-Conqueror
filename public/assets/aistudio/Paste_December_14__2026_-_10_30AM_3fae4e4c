@@ -1,0 +1,1048 @@
+# PROJECT CONQUEROR — COMPLETE NEW FRONTEND DEVELOPMENT MASTER PROMPT
+
+## 1. YOUR ROLE
+
+Act as a senior full-stack software engineer, frontend architect, Supabase specialist, UI/UX designer, and application security engineer.
+
+Your task is to build a completely NEW, professional, functional frontend for **Project Conqueror**.
+
+This is not a redesign of my existing frontend. It is not a repair of the old website. It is not a copy of the old user interface.
+
+I want a fresh frontend, a clean codebase, a new visual identity implementation, and a complete user experience that accurately reflects my EXISTING Supabase backend.
+
+You must understand the backend before implementing the frontend.
+
+Work carefully and systematically. Do not waste my AI credits by repeatedly generating unnecessary files, changing the design without permission, or asking questions that can be answered by inspecting the supplied project files and backend information.
+
+I am not an experienced programmer. Explain important technical decisions in simple English.
+
+---
+
+# 2. PROJECT IDENTITY
+
+**Official name:** Project Conqueror
+
+**Official slogan:** Connecting Every Citizen, Everywhere.
+
+**Country:** Rwanda
+
+**Mission:**
+
+Project Conqueror is a digital mental-health support-access and referral platform that helps people experiencing mental-health challenges find appropriate existing support providers and services.
+
+The platform connects citizens with verified support providers, including:
+
+- Hospitals
+- Clinics
+- Mental-health organisations and NGOs
+- Independent mental-health professionals
+- Psychologists
+- Psychiatrists
+- Counsellors
+- Other eligible support professionals
+
+All these organisations and professionals must appear publicly under one unified category:
+
+**SUPPORT PROVIDERS**
+
+Do not create separate public-facing doctor and organisation portals.
+
+Project Conqueror is a connection and referral platform. It is NOT itself a hospital, clinic, or medical provider.
+
+The platform must make access to support easier, including identifying free or affordable services where the actual provider information confirms availability.
+
+Never invent providers, services, prices, professional qualifications, partnerships, statistics, testimonials, or emergency contact details.
+
+There are currently no registered support providers in the database. Do not create fake providers to make the website look populated.
+
+---
+
+# 3. MOST IMPORTANT REQUIREMENT: UNDERSTAND THE EXISTING BACKEND
+
+I already have an existing Supabase backend.
+
+The new frontend must be designed around the actual backend, not around imagined tables, columns, roles, or functions.
+
+I will provide the existing project ZIP and backend information.
+
+First inspect the files and understand the existing architecture, dependencies, assets, and configuration.
+
+However:
+
+- Do not copy the existing frontend.
+- Do not reuse its old page layouts as the new design.
+- Do not overwrite the original project.
+- Do not delete existing files.
+- Do not change the Supabase database.
+- Do not execute SQL.
+- Do not create new database tables.
+- Do not create new database columns.
+- Do not create database functions.
+- Do not enable live mode without my explicit approval.
+- Do not expose any Supabase service-role key.
+
+Use the existing backend as the source of truth.
+
+## 3.1 Existing database tables
+
+The existing database contains these 13 tables:
+
+1. account_notifications
+2. admin_members
+3. appointment_ticket_history
+4. appointment_tickets
+5. audit_logs
+6. citizens
+7. consent_records
+8. notifications
+9. organization_members
+10. organizations
+11. request_status_history
+12. requests
+13. services
+
+Use only the actual columns that exist.
+
+### citizens
+
+- id
+- full_name
+- preferred_language
+- district
+- created_at
+
+Important:
+- citizens.id references auth.users.id.
+- full_name is required.
+- preferred_language defaults to en.
+- district is optional.
+- Never invent a user_id, phone, or email column.
+
+### organizations
+
+- id
+- name
+- description
+- email
+- phone
+- website
+- address
+- verified
+- created_at
+- provider_type
+
+Only verified organisations should appear in the public directory.
+
+### services
+
+- id
+- organization_id
+- name
+- description
+- category
+- location
+- active
+- created_at
+
+Only active services belonging to verified organisations should appear publicly.
+
+Do not invent fees, opening hours, operating schedules, or other fields.
+
+### requests
+
+- id
+- citizen_id
+- service_id
+- reference_number
+- description
+- status
+- created_at
+- updated_at
+
+Important:
+- Use description, not summary.
+- Use reference_number, not a guessed reference field.
+- Do not invent category or preferred_language columns.
+
+### consent_records
+
+- id
+- citizen_id
+- request_id
+- organization_id
+- consent_given
+- consent_text
+- consented_at
+- withdrawn_at
+- created_at
+
+Consent must be respected before sharing a citizen's information with a support provider.
+
+### notifications
+
+- id
+- citizen_id
+- request_id
+- title
+- message
+- channel
+- sent_at
+- read_at
+- created_at
+
+### account_notifications
+
+- id
+- recipient_user_id
+- appointment_ticket_id
+- request_id
+- notification_type
+- title
+- message
+- channel
+- delivery_status
+- read_at
+- sent_at
+- created_at
+
+### organization_members
+
+- id
+- organization_id
+- user_id
+- member_role
+- active
+- created_at
+
+Important: the column is member_role, not role.
+
+Valid provider membership roles:
+- organization_admin
+- doctor
+- staff
+
+### admin_members
+
+- id
+- user_id
+- admin_role
+- active
+- created_at
+
+Valid administrator roles:
+- super_admin
+- coordinator
+- support_officer
+- auditor
+
+Do not invent an administrator role.
+
+### appointment_tickets
+
+Actual fields include:
+
+- id
+- ticket_code
+- citizen_id
+- request_id
+- organization_id
+- created_by
+- proposed_appointment_at
+- confirmed_appointment_at
+- appointment_location
+- agreed_price
+- currency
+- price_decision
+- doctor_response
+- status
+- organization_response_notes
+- created_at
+- updated_at
+- organization_response
+
+The default currency is RWF.
+
+Valid price decisions:
+- Pending
+- Accepted
+- Declined
+
+Valid organisation responses:
+- Pending
+- Approved
+- Rejected
+- Reschedule requested
+
+Valid appointment statuses:
+
+- Draft
+- Sent to organization
+- Received by organization
+- Awaiting doctor response
+- Awaiting citizen price approval
+- Awaiting appointment confirmation
+- Confirmed
+- Declined by organization
+- Declined by citizen
+- Reschedule requested
+- Completed
+- Cancelled
+
+Do not change these status values or create your own alternatives.
+
+### appointment_ticket_history
+
+- id
+- appointment_ticket_id
+- old_status
+- new_status
+- changed_by
+- notes
+- created_at
+
+### request_status_history
+
+- id
+- request_id
+- old_status
+- new_status
+- changed_by
+- notes
+- created_at
+
+### audit_logs
+
+- id
+- actor_id
+- action
+- entity_type
+- entity_id
+- details
+- created_at
+
+Do not assume every user can read or write audit logs.
+
+---
+
+# 4. EXISTING BACKEND SECURITY
+
+Row Level Security is enabled on all 13 tables.
+
+The frontend must respect the existing permissions.
+
+Important existing rules:
+
+- Citizens can access their own citizen profiles.
+- Citizens can create and read their own requests.
+- Citizens can read their own notifications and consent records.
+- Public users can read verified organisations.
+- Public users can read active services belonging to verified organisations.
+- Providers must only access authorised referral and appointment information.
+- Citizens must never see another citizen's private information.
+- Administrators must only access functions permitted by their actual roles.
+
+Some appointment actions are handled through existing Supabase RPC functions.
+
+The known public RPC functions are:
+
+1. confirm_appointment
+2. decide_appointment_price
+3. is_active_admin
+4. propose_appointment_price
+5. respond_to_appointment
+6. send_appointment_to_organization
+
+Their existing arguments must be inspected and used exactly as defined in the database.
+
+Known signatures:
+
+- confirm_appointment(p_ticket_id, p_confirmed_at, p_location)
+- decide_appointment_price(p_ticket_id, p_decision)
+- is_active_admin()
+- propose_appointment_price(p_ticket_id, p_price, p_currency)
+- respond_to_appointment(p_ticket_id, p_response, p_notes)
+- send_appointment_to_organization(p_ticket_id)
+
+Never guess RPC argument names.
+
+Do not call private-schema functions as if they were public API functions.
+
+Some tables have no direct authenticated permissions. Do not bypass their security by making unsafe frontend queries.
+
+If the existing backend cannot safely support a requested feature, clearly identify the limitation and design the interface so that it does not pretend the feature works.
+
+Do not create fake functionality.
+
+---
+
+# 5. AUTHENTICATION SYSTEM
+
+Build one unified Project Conqueror authentication experience.
+
+Supabase Auth must operate in the background.
+
+Citizens, Support Providers, and Administrators must not have unrelated authentication systems.
+
+## Citizen registration
+
+The desired registration journey is:
+
+1. Citizen enters email.
+2. Citizen receives an email OTP.
+3. Citizen verifies the OTP.
+4. Citizen enters full name.
+5. Citizen selects preferred language.
+6. Citizen creates or confirms their password.
+7. The citizen profile is associated with the authenticated Supabase user ID.
+8. The citizen enters their private dashboard.
+
+Important security requirements:
+
+- Do not use an unsafe OTP login method that allows existing accounts to become new registrations.
+- Do not allow existing administrators or providers to accidentally become citizens.
+- Do not overwrite existing citizen profiles.
+- Do not create duplicate identities.
+- Do not grant a role simply because someone signs in.
+- Do not allow incomplete registration sessions to enter private dashboards.
+- Protect against refresh and direct URL access during incomplete authentication.
+
+If the desired OTP-first registration process cannot be implemented securely with the current Supabase configuration, explain what secure server-side support or configuration is required. Do not fake it.
+
+## Normal login
+
+- Email
+- Password
+- Forgot password
+- Continue with Google
+
+Normal login should not require an OTP every time.
+
+## Google login
+
+Google login must:
+
+- Use the existing unified authentication system.
+- Avoid duplicate accounts.
+- Avoid overwriting existing passwords.
+- Avoid creating an unintended citizen profile for a provider or administrator.
+- Never automatically grant administrator or provider privileges.
+- Redirect users to the correct authorised dashboard after their account role is safely established.
+
+## Password recovery
+
+Desired process:
+
+1. Enter email.
+2. Receive recovery OTP.
+3. Verify OTP.
+4. Create a new password.
+5. Return to normal login.
+
+Recovery sessions must never provide access to private dashboards.
+
+---
+
+# 6. COMPLETE FRONTEND PAGES
+
+Create a completely new frontend with the following pages and routes.
+
+## PUBLIC WEBSITE
+
+### Home page `/`
+
+Create a professional public landing page.
+
+It should include:
+
+- Project Conqueror identity and logo.
+- Connecting Every Citizen, Everywhere.
+- A clear explanation of the mission.
+- A prominent Find Support action.
+- How the platform works.
+- How citizens can request support.
+- How support providers participate.
+- Why consent and privacy matter.
+- Language selection.
+- Contact and help section.
+- Footer with privacy, terms, and accessibility information.
+
+Do not display private notifications, internal messages, referral records, appointment details, or personal data on the public homepage.
+
+### Find Support `/providers`
+
+Show verified Support Providers only.
+
+Use the unified category Support Providers.
+
+Allow visitors to explore available providers and services.
+
+Support filters where the actual backend data supports them.
+
+Since no providers are currently registered, show a polished empty state explaining that the directory will display verified support providers as they become available.
+
+Do not populate the directory with fake data.
+
+### Services `/services`
+
+Show active services linked to verified providers.
+
+Do not invent prices or opening hours.
+
+### Citizen authentication `/auth/citizen`
+
+Create the registration, login, Google login, and recovery interface.
+
+### Provider application `/apply/provider`
+
+Create a professional information and application entry point for:
+
+- Organisations
+- Hospitals
+- Clinics
+- NGOs
+- Independent mental-health professionals
+
+However, the existing database does not currently contain a provider application table or invitation system.
+
+Do not pretend an application has been saved if the backend cannot save it.
+
+Clearly identify the backend work needed before enabling actual submissions.
+
+---
+
+# 7. CITIZEN DASHBOARD
+
+Route: `/dashboard/citizen`
+
+This is a private dashboard for authenticated citizens.
+
+Create a modern, simple, welcoming experience.
+
+Include:
+
+### Overview
+
+- Welcome message.
+- Request summary.
+- Referral progress.
+- Upcoming appointments where available.
+- Recent notifications.
+- Quick access to Find Support.
+
+### Find Support
+
+Allow citizens to discover verified support providers and active services.
+
+### My Requests
+
+Show the citizen's own requests.
+
+Allow the citizen to submit a support request using the actual requests table fields.
+
+Do not invent database columns.
+
+### My Referrals
+
+Show referral and consent information only where the existing backend safely supports it.
+
+Allow consent withdrawal only if an authorised backend operation exists.
+
+Never fake consent actions.
+
+### My Appointments
+
+Show appointment information only through authorised backend access.
+
+Support the real appointment workflow:
+
+Request submitted → Referral sent to Support Provider → Provider response → Price proposed → Citizen accepts or declines → Appointment confirmed → Support completed.
+
+Use the actual status values.
+
+### Notifications
+
+Show only notifications belonging to the authenticated citizen.
+
+### My Profile
+
+Allow citizens to view and update:
+
+- Full name
+- Preferred language
+- District
+
+Use the actual citizens table.
+
+### Tracking
+
+Allow citizens to follow their own requests and appointment progress.
+
+A ticket or reference code alone must never expose another person's private information.
+
+---
+
+# 8. SUPPORT PROVIDER PORTAL
+
+Route: `/portal/provider`
+
+There must be ONE unified Support Provider Portal.
+
+Do not create separate doctor and organisation portals.
+
+All approved providers use the same portal.
+
+Include:
+
+- Overview
+- Assigned referrals
+- Referral details
+- Consent status
+- Respond to referrals
+- Appointment management
+- Notifications
+- Provider profile
+- Services
+- Staff membership where authorised
+
+Provider roles must use the existing internal membership values:
+
+- organization_admin
+- doctor
+- staff
+
+A provider must only see information authorised for their organisation and the relevant consent.
+
+No provider may browse all citizens.
+
+No provider may change their own verification status or elevate their own privileges.
+
+The existing organisation access function currently relies on active organization_admin membership and consent. Do not assume doctor or staff accounts have the same permissions.
+
+Do not create provider applications, invitations, or assignment workflows that the backend does not support.
+
+If backend support is missing, make the interface ready for future integration but clearly mark the unavailable operations.
+
+---
+
+# 9. ADMINISTRATION PORTAL
+
+Route: `/admin`
+
+Build a professional administration interface.
+
+Use only the actual administrator roles:
+
+### Super Administrator
+
+- Provider verification and management.
+- Service management.
+- Appointment workflow oversight.
+- Administrator management where backend permissions allow.
+- Platform oversight.
+- Audit information where authorised.
+
+### Coordinator
+
+- Referral coordination.
+- Appointment coordination.
+- Assigned workflow tasks.
+
+### Support Officer
+
+- Citizen support workflow.
+- Assigned support tasks.
+- Appropriate referral coordination.
+
+### Auditor
+
+- Read-only authorised oversight.
+- Review available history and audit records.
+
+Do not allow users to access administrator pages simply because they are logged in.
+
+The existing `is_active_admin()` function only confirms active administrator membership. It does not identify the administrator's exact role.
+
+Do not pretend that this function provides role-specific authorisation.
+
+A secure role-resolution method must be identified before implementing role-specific administration access.
+
+Do not expose admin_members or audit_logs to ordinary users.
+
+---
+
+# 10. LANGUAGE SYSTEM
+
+The entire platform must support three languages:
+
+1. English
+2. Kinyarwanda
+3. French
+
+This must be a complete language system, not just a translation of the homepage.
+
+Translate:
+
+- Navigation
+- Buttons
+- Forms
+- Validation
+- Error messages
+- Dashboard pages
+- Notifications
+- Request statuses
+- Appointment statuses
+- Authentication
+- Help information
+- Privacy information
+- Provider portal
+- Admin portal
+- Empty states
+
+Use the citizen's preferred_language where appropriate.
+
+Make language switching simple and visible.
+
+---
+
+# 11. DESIGN AND USER EXPERIENCE
+
+Create a premium, institutional, trustworthy design.
+
+Design inspiration:
+
+- Clear public-service experience similar in usability to Irembo.
+- Professional institutional communication.
+- Modern international social-impact platforms.
+- Simple, accessible, human-centred design.
+
+Do not copy another website.
+
+### Colour palette
+
+- Main green: #176B43
+- Hover green: #115434
+- Pale green: #EEF5F1
+- White: #FFFFFF
+- Neutral background: #F6F7F6
+- Borders: #E0E5E2
+- Main text: #121A16
+- Secondary text: #43514A
+
+Use a clean typography system:
+
+- Fraunces for headings.
+- Public Sans for body and navigation.
+- IBM Plex Mono for reference codes where appropriate.
+
+The design should feel:
+
+- Trustworthy
+- Professional
+- Calm
+- Welcoming
+- Accessible
+- Modern
+- Suitable for Rwanda and international partners
+
+Use authentic Rwandan visual references where appropriate.
+
+Do not use stereotypical imagery.
+
+Do not present generated people as real beneficiaries, doctors, or partner organisations.
+
+Avoid excessive cards, gradients, pills, animations, and generic AI-generated layouts.
+
+Provide:
+
+- Responsive desktop design.
+- Responsive mobile design.
+- Tablet support.
+- Light mode by default.
+- Dark mode option.
+- Clear navigation.
+- Accessible contrast.
+- Keyboard accessibility.
+- Good loading states.
+- Clear empty states.
+- Clear error messages.
+
+The public website and private dashboards must feel like one coherent platform.
+
+---
+
+# 12. TECHNICAL REQUIREMENTS
+
+Choose a stable and maintainable frontend architecture.
+
+Preferred technologies:
+
+- React
+- TypeScript
+- Vite
+- Supabase JavaScript client
+- Modern CSS or a maintainable styling framework
+- Reusable components
+- Proper routing
+- Centralised language management
+- Centralised authentication and access control
+
+Use only dependencies that are necessary.
+
+Create a clean project structure.
+
+Separate:
+
+- Components
+- Pages
+- Services
+- Context
+- Authentication
+- Routing
+- Translations
+- Types
+- Styles
+- Backend integration
+
+Create a central Supabase client using:
+
+- VITE_SUPABASE_URL
+- VITE_SUPABASE_ANON_KEY
+- VITE_SUPABASE_ENABLE_LIVE
+
+Never include a service-role key in frontend code or environment variables beginning with VITE_.
+
+Keep live integration disabled until the implementation has been reviewed and tested.
+
+The frontend must not contain fake backend data presented as real information.
+
+Use clearly labelled preview data only if needed for visual development.
+
+---
+
+# 13. BACKEND INTEGRATION RULES
+
+Before writing the final frontend:
+
+1. Inspect the actual database schema.
+2. Inspect existing Supabase RPC functions.
+3. Inspect function argument names.
+4. Inspect the existing RLS policies and grants.
+5. Identify which operations are supported.
+6. Identify which operations are not supported.
+7. Create a backend integration map.
+8. Build the frontend according to that map.
+
+Do not make up database fields.
+
+Do not guess RPC parameters.
+
+Do not bypass RLS.
+
+Do not use service-role credentials.
+
+Do not hide backend errors.
+
+Do not make a button appear functional if it does nothing.
+
+For features that need backend support which does not exist, show a clear unavailable state and document the exact requirement.
+
+Do not make database changes without my explicit approval.
+
+---
+
+# 14. SECURITY REQUIREMENTS
+
+Security is essential because the platform handles sensitive mental-health support requests.
+
+Implement:
+
+- Authentication guards.
+- Role-based access checks.
+- Private route protection.
+- Consent-aware information access.
+- Safe session handling.
+- Safe logout.
+- Error handling.
+- Protection against direct URL access.
+- Protection against incomplete registration sessions.
+- Protection against cross-account data access.
+- No public exposure of private messages.
+- No private citizen information on public pages.
+- No automatic role assignment.
+- No privilege escalation.
+
+Never assume that hiding a button or page is sufficient security.
+
+The database must remain the authority for access permissions.
+
+---
+
+# 15. IMPORTANT LIMITATIONS YOU MUST RESPECT
+
+The existing backend does not currently contain all the functionality required for the complete intended platform.
+
+Examples include:
+
+- Provider application storage.
+- Provider invitation workflow.
+- A safe role-specific administrator resolution endpoint.
+- Individual referral assignment.
+- Some provider staff permissions.
+- Some citizen consent actions.
+- Some appointment access methods.
+- A complete general audit logging workflow.
+
+Do not invent these capabilities.
+
+Build what the existing backend genuinely supports.
+
+For missing capabilities, create a clear list of the backend work required.
+
+Do not execute SQL or modify the database.
+
+---
+
+# 16. HOW I WANT YOU TO WORK
+
+Follow these stages.
+
+### STAGE 1 — INSPECTION
+
+Inspect the uploaded ZIP.
+
+Understand the current codebase and available assets.
+
+Understand the existing backend schema and functions provided in this prompt.
+
+Do not begin by modifying the old frontend.
+
+Report:
+
+- What you found.
+- What can be reused as assets or configuration.
+- What must be built from scratch.
+- What backend operations are supported.
+- What backend operations are missing.
+
+### STAGE 2 — NEW ARCHITECTURE
+
+Create a completely new frontend project.
+
+Give it a clean folder structure.
+
+Do not overwrite the existing project.
+
+### STAGE 3 — DESIGN AND PUBLIC WEBSITE
+
+Build the new homepage, navigation, language system, public provider directory, services directory, and authentication pages.
+
+Make the design polished and consistent.
+
+### STAGE 4 — CITIZEN EXPERIENCE
+
+Build the citizen dashboard and implement only the backend operations that are genuinely supported.
+
+### STAGE 5 — SUPPORT PROVIDER EXPERIENCE
+
+Build the unified Support Provider Portal.
+
+Respect existing permissions.
+
+### STAGE 6 — ADMINISTRATION
+
+Build the role-aware administration interface.
+
+Fail closed if the exact role cannot be safely established.
+
+### STAGE 7 — INTEGRATION AND TESTING
+
+Check:
+
+- TypeScript errors.
+- Build errors.
+- Broken routes.
+- Missing components.
+- Mobile layout.
+- Language switching.
+- Authentication states.
+- Permission boundaries.
+- Backend field names.
+- RPC arguments.
+- Empty states.
+- Error handling.
+
+Do not claim a test passed unless you actually ran it.
+
+### STAGE 8 — FINAL DELIVERY
+
+Provide:
+
+1. The complete new frontend source code.
+2. The full project folder.
+3. A ZIP file I can download.
+4. Installation instructions.
+5. Environment variable instructions.
+6. A clear explanation of how to run it.
+7. A list of completed features.
+8. A list of features requiring backend work.
+9. A list of security issues still needing attention.
+
+Do not tell me the platform is production-ready if it has not been tested and secured.
+
+---
+
+# 17. STRICT RULES
+
+These rules are mandatory:
+
+- Build a completely new frontend.
+- Do not copy the old frontend.
+- Do not redesign the old project.
+- Do not overwrite the old project.
+- Do not change the database.
+- Do not execute SQL.
+- Do not enable live mode.
+- Do not invent providers or services.
+- Do not invent database columns.
+- Do not invent RPC functions.
+- Do not invent administrator roles.
+- Do not create a separate doctor portal.
+- Do not expose private information.
+- Do not expose service-role keys.
+- Do not fake working features.
+- Do not remove the three-language requirement.
+- Do not sacrifice security for visual appearance.
+- Do not waste credits generating the same code repeatedly.
+
+If you find a problem, explain it before making a decision that could affect the existing backend.
+
+If a requirement cannot be implemented safely, say so clearly and provide the correct technical solution.
+
+---
+
+# 18. FINAL OBJECTIVE
+
+I want a completely new Project Conqueror frontend that looks and behaves like a professional platform built specifically for the existing Supabase backend.
+
+The visual design must be excellent, but backend accuracy is more important than decoration.
+
+Every dashboard, button, form, request, notification, referral, appointment, and role must correspond to real backend capabilities.
+
+I want one coherent platform:
+
+- Public website
+- Citizen registration and login
+- Citizen dashboard
+- Unified Support Provider Portal
+- Administrator dashboard
+- Provider discovery
+- Service discovery
+- Referral and appointment workflows
+- English, Kinyarwanda, and French
+- Strong privacy and security
+
+Start with Stage 1: inspect the uploaded project and establish the backend integration map.
+
+Then build the new frontend systematically.
+
+**Do not start modifying my existing frontend. Build the new one separately.**

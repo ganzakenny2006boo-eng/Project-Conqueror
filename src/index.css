@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --pc-brand: #176B43;
+  --pc-brand-hover: #115434;
+  --pc-brand-pale: #EEF5F1;
+  --pc-card: #FFFFFF;
+  --pc-surface: #F6F7F6;
+  --pc-border: #E0E5E2;
+  --pc-ink: #121A16;
+  --pc-ink-muted: #43514A;
+}
+
+.dark {
+  --pc-brand: #26915D;
+  --pc-brand-hover: #1F7A4D;
+  --pc-brand-pale: #14261C;
+  --pc-card: #131B17;
+  --pc-surface: #0C120F;
+  --pc-border: #24332B;
+  --pc-ink: #F1F5F2;
+  --pc-ink-muted: #A9B8B0;
+}
+
+@theme {
+  --color-brand: var(--pc-brand);
+  --color-brand-hover: var(--pc-brand-hover);
+  --color-brand-pale: var(--pc-brand-pale);
+  --color-card: var(--pc-card);
+  --color-surface: var(--pc-surface);
+  --color-border: var(--pc-border);
+  --color-ink: var(--pc-ink);
+  --color-ink-muted: var(--pc-ink-muted);
+
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--pc-surface);
+    color: var(--pc-ink);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pc-brand);
+    outline-offset: 2px;
+  }
+}

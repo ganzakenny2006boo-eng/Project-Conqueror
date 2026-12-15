@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const ROOT = process.cwd();
+
+function readSrc(relPath: string): string {
+  return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+}
+
+test('RouteGuard enforces fail-closed role verification and blocks recovery/incomplete sessions', () => {
+  const guardSrc = readSrc('src/components/RouteGuard.tsx');
+
+  // Blocks recovery and incomplete sessions before checking role portals
+  assert.match(guardSrc, /if\s*\(isRecoverySession\s*\|\|\s*accountKind\s*===\s*'recovery_session'\)/);
+  assert.match(guardSrc, /if\s*\(isIncompleteRegistration\s*\|\|\s*accountKind\s*===\s*'incomplete_registration'\)/);
+
+  // Admin portal requires BOTH isActiveAdminFlag AND verified adminRole
+  assert.match(guardSrc, /if\s*\(accountKind\s*!==\s*'admin'\s*\|\|\s*!isActiveAdminFlag\s*\|\|\s*!adminRole\)/);
+
+  // Provider portal requires activeProviderMembership
+  assert.match(guardSrc, /if\s*\(accountKind\s*!==\s*'provider'\s*\|\|\s*!activeProviderMembership\)/);
+
+  // Citizen portal requires citizen accountKind AND citizenProfile
+  assert.match(guardSrc, /if\s*\(accountKind\s*!==\s*'citizen'\s*\|\|\s*!citizenProfile\)/);
+});
+
+test('AuthPage blocks unsafe client-side signInWithOtp registration and guards Google profile creation', () => {
+  const authSrc = readSrc('src/pages/AuthPage.tsx');
+
+  // Must not invoke client.auth.signInWithOtp
+  assert.equal(authSrc.includes('client.auth.signInWithOtp'), false);
+
+  // Google citizen completion re-verifies admin/provider roles fail-closed
+  assert.match(authSrc, /if\s*\(adminCheck\.error\s*\|\|\s*providerCheck\.error\s*\|\|\s*citizenCheck\.error\)/);
+  assert.match(authSrc, /if\s*\(adminCheck\.data === true\s*\|\|\s*\(providerCheck\.data && providerCheck\.data\.length > 0\)\)/);
+
+  // All three sign-in entry points exist visibly
+  assert.match(authSrc, /const entryPointList: PortalEntryPoint\[\] = \['citizen', 'provider', 'admin'\]/);
+});
+
+test('ProviderPortalPage keeps single unified portal and restricts admin actions to organization_admin', () => {
+  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
+
+  // Providers must never call super_admin RPCs
+  assert.equal(providerSrc.includes('rpcProposeAppointmentPrice'), false);
+  assert.equal(providerSrc.includes('rpcConfirmAppointment'), false);
+
+  // organization_admin gating for respond_to_appointment and staff directory fetch
+  assert.match(providerSrc, /const isOrgAdmin = memberRole === 'organization_admin'/);
+  assert.match(providerSrc, /if\s*\(!isOrgAdmin\)\s*return;/);
+  assert.match(providerSrc, /isOrgAdmin\s*\?\s*fetchProviderStaffMembers\(orgId\)/);
+});
+
+test('AdminPortalPage isolates super_admin pricing/confirm controls and keeps auditor strictly read-only', () => {
+  const adminSrc = readSrc('src/pages/AdminPortalPage.tsx');
+
+  assert.match(adminSrc, /const isSuperAdmin = adminRole === 'super_admin'/);
+  assert.match(adminSrc, /const isAuditor = adminRole === 'auditor'/);
+
+  // Mutation handlers guard by role
+  assert.match(adminSrc, /const handleSendToOrganization = async \(ticketId: string\) => \{\s*if \(isAuditor\) return;/);
+  assert.match(adminSrc, /const handleProposePrice = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
+  assert.match(adminSrc, /const handleConfirmAppointment = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
+
+  // Audit & providers/services restricted to super_admin or auditor
+  assert.match(adminSrc, /const canSeeProvidersAndServices = adminRole === 'super_admin' \|\| adminRole === 'auditor'/);
+  assert.match(adminSrc, /const canSeeAudit = adminRole === 'super_admin' \|\| adminRole === 'auditor'/);
+});
+
+test('App routes guard /dashboard, /dashboard/citizen, /portal/provider, and /admin behind RouteGuard', () => {
+  const appSrc = readSrc('src/App.tsx');
+  assert.match(appSrc, /case '\/dashboard':\s*case '\/dashboard\/citizen':[\s\S]*?<RouteGuard requiredRole="citizen">/);
+  assert.match(appSrc, /case '\/portal\/provider':[\s\S]*?<RouteGuard requiredRole="provider">/);
+  assert.match(appSrc, /case '\/admin':[\s\S]*?<RouteGuard requiredRole="admin">/);
+});

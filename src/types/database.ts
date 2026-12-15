@@ -1,0 +1,205 @@
+export type LanguageCode = 'en' | 'rw' | 'fr';
+
+export type ProviderMemberRole = 'organization_admin' | 'doctor' | 'staff';
+
+export type AdminRole = 'super_admin' | 'coordinator' | 'support_officer' | 'auditor';
+
+export type PriceDecision = 'Pending' | 'Accepted' | 'Declined';
+
+export type OrganizationResponse =
+  | 'Pending'
+  | 'Approved'
+  | 'Rejected'
+  | 'Reschedule requested';
+
+export type AppointmentStatus =
+  | 'Draft'
+  | 'Sent to organization'
+  | 'Received by organization'
+  | 'Awaiting doctor response'
+  | 'Awaiting citizen price approval'
+  | 'Awaiting appointment confirmation'
+  | 'Confirmed'
+  | 'Declined by organization'
+  | 'Declined by citizen'
+  | 'Reschedule requested'
+  | 'Completed'
+  | 'Cancelled';
+
+export const APPOINTMENT_STATUS_ORDER: AppointmentStatus[] = [
+  'Draft',
+  'Sent to organization',
+  'Received by organization',
+  'Awaiting doctor response',
+  'Awaiting citizen price approval',
+  'Awaiting appointment confirmation',
+  'Confirmed',
+  'Declined by organization',
+  'Declined by citizen',
+  'Reschedule requested',
+  'Completed',
+  'Cancelled',
+];
+
+export interface CitizenRow {
+  id: string;
+  full_name: string;
+  preferred_language: string;
+  district: string | null;
+  created_at: string;
+}
+
+export interface OrganizationRow {
+  id: string;
+  name: string;
+  description: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  address: string | null;
+  verified: boolean;
+  created_at: string;
+  provider_type: string | null;
+}
+
+export interface ServiceRow {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  location: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface RequestRow {
+  id: string;
+  citizen_id: string;
+  service_id: string | null;
+  reference_number: string;
+  description: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConsentRecordRow {
+  id: string;
+  citizen_id: string;
+  request_id: string | null;
+  organization_id: string | null;
+  consent_given: boolean;
+  consent_text: string | null;
+  consented_at: string | null;
+  withdrawn_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  citizen_id: string;
+  request_id: string | null;
+  title: string;
+  message: string;
+  channel: string | null;
+  sent_at: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface AccountNotificationRow {
+  id: string;
+  recipient_user_id: string;
+  appointment_ticket_id: string | null;
+  request_id: string | null;
+  notification_type: string | null;
+  title: string;
+  message: string;
+  channel: string | null;
+  delivery_status: string | null;
+  read_at: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface OrganizationMemberRow {
+  id: string;
+  organization_id: string;
+  user_id: string;
+  member_role: ProviderMemberRole;
+  active: boolean;
+  created_at: string;
+}
+
+export interface AdminMemberRow {
+  id: string;
+  user_id: string;
+  admin_role: AdminRole;
+  active: boolean;
+  created_at: string;
+}
+
+export interface AppointmentTicketRow {
+  id: string;
+  ticket_code: string;
+  citizen_id: string;
+  request_id: string | null;
+  organization_id: string;
+  created_by: string | null;
+  proposed_appointment_at: string | null;
+  confirmed_appointment_at: string | null;
+  appointment_location: string | null;
+  agreed_price: number | null;
+  currency: string;
+  price_decision: PriceDecision;
+  doctor_response: string | null;
+  status: AppointmentStatus;
+  organization_response_notes: string | null;
+  created_at: string;
+  updated_at: string;
+  organization_response: OrganizationResponse;
+}
+
+export interface AppointmentTicketHistoryRow {
+  id: string;
+  appointment_ticket_id: string;
+  old_status: string | null;
+  new_status: string;
+  changed_by: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface RequestStatusHistoryRow {
+  id: string;
+  request_id: string;
+  old_status: string | null;
+  new_status: string;
+  changed_by: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface AuditLogRow {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface PublicServiceWithProvider extends ServiceRow {
+  organization?: Pick<OrganizationRow, 'id' | 'name' | 'provider_type' | 'verified' | 'address'> | null;
+}
+
+export type ResolvedAccountKind =
+  | 'anonymous'
+  | 'incomplete_registration'
+  | 'recovery_session'
+  | 'citizen'
+  | 'provider'
+  | 'admin'
+  | 'unassigned';

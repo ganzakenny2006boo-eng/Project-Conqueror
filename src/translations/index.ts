@@ -1,0 +1,48 @@
+import type { SafeServiceError } from '../services/supabaseService';
+import type { LanguageCode } from '../types/database';
+import { en } from './en';
+import { fr } from './fr';
+import { rw } from './rw';
+import type { TranslationDictionary } from './types';
+
+export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
+  en,
+  rw,
+  fr,
+};
+
+export function normalizeLanguage(input?: string | null): LanguageCode {
+  if (input === 'rw' || input === 'fr' || input === 'en') {
+    return input;
+  }
+  return 'en';
+}
+
+export function formatServiceError(error: SafeServiceError, t: TranslationDictionary): string {
+  if (error === 'live_disabled') {
+    return t.common.liveDisabledNotice;
+  }
+  if (error === 'permission_denied') {
+    return t.common.permissionDeniedError;
+  }
+  return t.common.requestFailedError;
+}
+
+export function mapAuthError(err: { message?: string; code?: string } | null | undefined, t: TranslationDictionary): string {
+  const msg = (err?.message ?? '').toLowerCase();
+  const code = (err?.code ?? '').toLowerCase();
+
+  if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
+    return t.auth.errors.invalidCredentials;
+  }
+  if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+    return t.auth.errors.emailNotConfirmed;
+  }
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || msg.includes('rate limit')) {
+    return t.auth.errors.rateLimit;
+  }
+  if (code === 'otp_expired' || msg.includes('token has expired') || msg.includes('invalid token') || msg.includes('otp')) {
+    return t.auth.errors.invalidCode;
+  }
+  return t.auth.errors.genericAuthError;
+}

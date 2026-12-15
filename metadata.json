@@ -1,0 +1,6 @@
+{
+  "name": "Project Conqueror",
+  "description": "Connecting Every Citizen, Everywhere — Digital mental-health support-access and referral platform in Rwanda connecting citizens with verified support providers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

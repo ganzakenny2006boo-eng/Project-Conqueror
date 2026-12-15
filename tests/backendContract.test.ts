@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { KNOWN_PUBLIC_RPCS } from '../src/lib/backendMap';
+import { getLiveDisabledReason, getSupabaseClient, SUPABASE_CONFIG } from '../src/lib/supabaseClient';
+import {
+  checkIsActiveAdmin,
+  createCitizenRequest,
+  fetchActivePublicServices,
+  fetchVerifiedProviders,
+  rpcConfirmAppointment,
+  rpcDecideAppointmentPrice,
+  rpcProposeAppointmentPrice,
+  rpcRespondToAppointment,
+  rpcSendAppointmentToOrganization,
+} from '../src/services/supabaseService';
+import { APPOINTMENT_STATUS_ORDER } from '../src/types/database';
+
+const ROOT = process.cwd();
+
+test('live mode defaults to disabled and never stores service_role credentials', () => {
+  assert.equal(SUPABASE_CONFIG.isLiveEnabled, false);
+  assert.equal(getSupabaseClient(), null);
+  assert.equal(getLiveDisabledReason(), 'This service is temporarily unavailable. Please try again later.');
+
+  const envExample = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');
+  assert.match(envExample, /VITE_SUPABASE_ENABLE_LIVE="false"/);
+  assert.doesNotMatch(envExample, /service_role/i);
+
+  const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
+  assert.doesNotMatch(serviceSrc, /service_role/i);
+});
+
+test('public directory reads return empty verified arrays safely while live mode is paused', async () => {
+  const providersRes = await fetchVerifiedProviders();
+  assert.equal(providersRes.error, null);
+  assert.deepEqual(providersRes.data, []);
+  assert.equal(providersRes.liveDisabled, true);
+
+  const servicesRes = await fetchActivePublicServices();
+  assert.equal(servicesRes.error, null);
+  assert.deepEqual(servicesRes.data, []);
+  assert.equal(servicesRes.liveDisabled, true);
+});
+
+test('authenticated mutations/RPCs fail safely with live_disabled and never fake success', async () => {
+  const reqRes = await createCitizenRequest({
+    citizen_id: '00000000-0000-0000-0000-000000000001',
+    service_id: null,
+    reference_number: 'PC-2026-TEST01',
+    description: 'Test request',
+  });
+  assert.equal(reqRes.data, null);
+  assert.equal(reqRes.error, 'live_disabled');
+
+  const checks = await Promise.all([
+    checkIsActiveAdmin(),
+    rpcSendAppointmentToOrganization('ticket-1'),
+    rpcRespondToAppointment('ticket-1', 'Approved', 'note'),
+    rpcProposeAppointmentPrice('ticket-1', 5000, 'RWF'),
+    rpcDecideAppointmentPrice('ticket-1', 'Accepted'),
+    rpcConfirmAppointment('ticket-1', new Date().toISOString(), 'Kigali'),
+  ]);
+
+  for (const res of checks) {
+    assert.equal(res.data, null);
+    assert.equal(res.error, 'live_disabled');
+  }
+});
+
+test('all 6 existing public RPC names and parameter signatures match Supabase contract', () => {
+  const byName = new Map(KNOWN_PUBLIC_RPCS.map((rpc) => [rpc.name, rpc.params]));
+  assert.deepEqual(byName.get('send_appointment_to_organization'), ['p_ticket_id']);
+  assert.deepEqual(byName.get('respond_to_appointment'), ['p_ticket_id', 'p_response', 'p_notes']);
+  assert.deepEqual(byName.get('propose_appointment_price'), ['p_ticket_id', 'p_price', 'p_currency']);
+  assert.deepEqual(byName.get('decide_appointment_price'), ['p_ticket_id', 'p_decision']);
+  assert.deepEqual(byName.get('confirm_appointment'), ['p_ticket_id', 'p_confirmed_at', 'p_location']);
+  assert.deepEqual(byName.get('is_active_admin'), []);
+
+  const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
+  assert.match(serviceSrc, /\.rpc\('send_appointment_to_organization',\s*\{\s*p_ticket_id:/);
+  assert.match(serviceSrc, /\.rpc\('respond_to_appointment',\s*\{\s*p_ticket_id:/);
+  assert.match(serviceSrc, /\.rpc\('propose_appointment_price',\s*\{\s*p_ticket_id:/);
+  assert.match(serviceSrc, /\.rpc\('decide_appointment_price',\s*\{\s*p_ticket_id:/);
+  assert.match(serviceSrc, /\.rpc\('confirm_appointment',\s*\{\s*p_ticket_id:/);
+  assert.match(serviceSrc, /\.rpc\('is_active_admin'\)/);
+});
+
+test('database schema usage respects exact column names and appointment status enums', () => {
+  assert.deepEqual(APPOINTMENT_STATUS_ORDER, [
+    'Draft',
+    'Sent to organization',
+    'Received by organization',
+    'Awaiting doctor response',
+    'Awaiting citizen price approval',
+    'Awaiting appointment confirmation',
+    'Confirmed',
+    'Declined by organization',
+    'Declined by citizen',
+    'Reschedule requested',
+    'Completed',
+    'Cancelled',
+  ]);
+
+  const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
+  // requests default status is Pending
+  assert.match(serviceSrc, /status:\s*'Pending'/);
+  // organization_members uses member_role, not role
+  assert.match(serviceSrc, /\.from\('organization_members'\)\s*\n\s*\.select\('id, organization_id, user_id, member_role, active, created_at'\)/);
+  // citizens query never selects invented email/phone columns
+  assert.match(serviceSrc, /\.from\('citizens'\)\s*\n\s*\.select\('id, full_name, preferred_language, district, created_at'\)/);
+});

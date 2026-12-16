@@ -483,6 +483,22 @@ export const en: TranslationDictionary = {
     },
     auditUnavailableBody: 'You do not currently have permission to inspect audit records.',
   },
+  systemNotifications: {
+    referral_consent_requested: { title: 'Review a proposed referral', message: 'A verified Support Provider has been selected. Review the provider and decide whether to share your support request.' },
+    referral_consent_granted: { title: 'Citizen consent recorded', message: 'The citizen consented to sharing the request and the referral was sent to the selected provider.' },
+    referral_consent_declined: { title: 'Referral not authorised', message: 'The citizen did not consent to sharing the request. Do not send the referral.' },
+    referral_sent_to_provider: { title: 'Referral sent', message: 'Your consented support request has been sent to the selected Support Provider.' },
+    appointment_sent_to_organization: { title: 'New referral received', message: 'A new consented referral is available for your organisation to review.' },
+    provider_response_approved: { title: 'Support Provider accepted the referral', message: 'The selected Support Provider has accepted your referral.' },
+    provider_response_rejected: { title: 'Support Provider declined the referral', message: 'The selected Support Provider cannot accept this referral.' },
+    provider_reschedule_requested: { title: 'Support Provider requested a change', message: 'The selected Support Provider has requested a change to the proposed arrangements.' },
+    provider_response_received: { title: 'Support Provider response received', message: 'A Support Provider has responded to the referral. Review the response and next steps.' },
+    appointment_price_proposed: { title: 'Proposed appointment price available', message: 'A proposed price is available. Sign in to review and accept or decline it.' },
+    citizen_accepted_price: { title: 'Citizen accepted the proposed price', message: 'The citizen accepted the proposed appointment price. The appointment can proceed to confirmation.' },
+    citizen_declined_price: { title: 'Citizen declined the proposed price', message: 'The citizen declined the proposed appointment price. Review the next steps.' },
+    citizen_price_decision: { title: 'Citizen price decision received', message: 'The citizen has recorded a decision on the proposed appointment price.' },
+    appointment_confirmed: { title: 'Appointment confirmed', message: 'The appointment has been confirmed. Sign in to review the appointment details.' },
+  },
   statuses: {
     appointment: {
       Draft: 'Draft',

@@ -219,6 +219,8 @@ export const rw: TranslationDictionary = {
         description: 'Ku bahuzabikorwa n’abayobozi bemewe bashinzwe kugenzura urubuga.',
       },
     },
+    registrationEmailSent: 'Reba imeyili yawe ukurikize umurongo wo kwemeza kugira ngo ukore konti y’umuturage.',
+    registrationCreatedNotice: 'Konti yawe y’umuturage yarakozwe. Turafungura ahakorerwa…',
     registrationBlockedTitle: 'Kwiyandikisha k’umuturage hakoreshejwe imeyili',
     registrationBlockedBody: 'Fungura konti y’umuturage ukoresheje imeyili yawe n’ijambobanga.',
     roleConflictCitizenGuard:

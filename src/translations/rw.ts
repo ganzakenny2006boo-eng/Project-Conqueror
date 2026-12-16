@@ -421,7 +421,7 @@ export const rw: TranslationDictionary = {
     overviewNoticeTitle: 'Amabwiriza y’Urubuga rw’Abatanga Ubufasha',
     respondForm: {
       responseLabel: 'Igisubizo cy’Ikigo',
-      notesLabel: 'Ibisobanuro by’igisubizo',
+      notesLabel: 'Inyandiko z’imbere mu kigo (ntizisangizwa umuturage)',
       submitResponse: 'Ohereza Igisubizo',
     },
     referralDetails: {

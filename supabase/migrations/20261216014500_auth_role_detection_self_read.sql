@@ -77,11 +77,11 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT member.id, member.organization_id, member.user_id,
-         member.member_role, member.active, member.created_at
-  FROM public.organization_members AS member
-  WHERE member.organization_id = p_organization_id
-  ORDER BY member.created_at ASC;
+  SELECT om.id, om.organization_id, om.user_id,
+         om.member_role, om.active, om.created_at
+  FROM public.organization_members AS om
+  WHERE om.organization_id = p_organization_id
+  ORDER BY om.created_at ASC;
 END;
 $function$;
 
@@ -119,4 +119,9 @@ COMMIT;
 --   ON public.organization_members;
 -- REVOKE SELECT ON TABLE public.admin_members FROM authenticated;
 -- REVOKE SELECT ON TABLE public.organization_members FROM authenticated;
+-- DROP POLICY IF EXISTS "Citizens can withdraw their own active consent"
+--   ON public.consent_records;
+-- REVOKE UPDATE (consent_given, withdrawn_at)
+--   ON TABLE public.consent_records FROM authenticated;
+-- DROP FUNCTION IF EXISTS public.get_provider_org_staff(uuid);
 -- COMMIT;

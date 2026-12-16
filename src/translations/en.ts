@@ -219,9 +219,8 @@ export const en: TranslationDictionary = {
         description: 'For authorised platform coordinators, support officers, and administrators.',
       },
     },
-    registrationBlockedTitle: 'New Email Registration Temporarily Unavailable',
-    registrationBlockedBody:
-      'New citizen email sign-ups are currently closed. Existing users can sign in normally with email and password, recover their password, or continue with Google.',
+    registrationBlockedTitle: 'Citizen email registration',
+    registrationBlockedBody: 'Create a citizen account using your email address and password.',
     roleConflictCitizenGuard:
       'Your account belongs to a Support Provider or Administrator role and cannot be used to create a Citizen profile.',
     roleCheckFailedError:

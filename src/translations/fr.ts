@@ -219,6 +219,8 @@ export const fr: TranslationDictionary = {
         description: 'Réservé aux coordinateurs, chargés d’assistance et administrateurs autorisés.',
       },
     },
+    registrationEmailSent: 'Consultez votre boîte e-mail et suivez le lien de confirmation pour activer votre compte citoyen.',
+    registrationCreatedNotice: 'Votre compte citoyen a été créé. Ouverture de votre tableau de bord…',
     registrationBlockedTitle: 'Inscription citoyenne par e-mail',
     registrationBlockedBody: 'Créez un compte citoyen avec votre adresse e-mail et un mot de passe.',
     roleConflictCitizenGuard:

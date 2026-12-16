@@ -3,6 +3,7 @@ export interface RpcSignatureSpec {
     | 'confirm_appointment'
     | 'decide_appointment_price'
     | 'is_active_admin'
+    | 'get_provider_org_staff'
     | 'propose_appointment_price'
     | 'respond_to_appointment'
     | 'send_appointment_to_organization';
@@ -25,6 +26,11 @@ export const KNOWN_PUBLIC_RPCS: RpcSignatureSpec[] = [
     name: 'is_active_admin',
     params: [],
     description: 'Returns boolean indicating active administrator membership (does not return exact admin_role).',
+  },
+  {
+    name: 'get_provider_org_staff',
+    params: ['p_organization_id'],
+    description: 'Returns staff for one organisation only after verifying the caller is its active organization_admin.',
   },
   {
     name: 'propose_appointment_price',

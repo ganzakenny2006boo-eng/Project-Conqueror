@@ -382,11 +382,11 @@ export async function fetchProviderStaffMembers(
   const client = getSupabaseClient();
   if (!client) return disabledResult();
 
-  const { data, error } = await client
-    .from('organization_members')
-    .select('id, organization_id, user_id, member_role, active, created_at')
-    .eq('organization_id', organizationId)
-    .order('created_at', { ascending: true });
+  // The database RPC verifies that the caller is an active organization_admin
+  // for this exact organization. Do not query organization_members broadly.
+  const { data, error } = await client.rpc('get_provider_org_staff', {
+    p_organization_id: organizationId,
+  });
 
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: (data ?? []) as OrganizationMemberRow[], error: null };

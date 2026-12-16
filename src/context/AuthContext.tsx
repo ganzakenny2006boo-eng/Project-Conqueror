@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
   const [adminRoleError, setAdminRoleError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  const roleResolutionRef = useRef(0);
 
   const [isRecoverySession, setIsRecoverySession] = useState<boolean>(() => {
     try {
@@ -112,6 +113,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resolveUserContext = useCallback(
     async (activeUser: User | null, recoveryActive: boolean, registrationPending: boolean) => {
+      const resolutionId = ++roleResolutionRef.current;
+      const isCurrentResolution = () => roleResolutionRef.current === resolutionId;
+
       if (!activeUser) {
         clearRoleState();
         setLoading(false);
@@ -131,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         // 1. Check administrator status first so admins never get treated as citizens
         const adminFlagRes = await checkIsActiveAdmin();
+        if (!isCurrentResolution()) return;
         if (adminFlagRes.error) {
           clearRoleState();
           setAuthError(adminFlagRes.error);
@@ -141,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (adminFlagRes.data === true) {
           setIsActiveAdminFlag(true);
           const roleRes = await resolveOwnAdminRole(activeUser.id);
+          if (!isCurrentResolution()) return;
           if (roleRes.error) {
             setAdminRole(null);
             setAdminRoleError(roleRes.error);
@@ -158,6 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // 2. Check active Support Provider membership next
         const memberRes = await fetchProviderMemberships(activeUser.id);
+        if (!isCurrentResolution()) return;
         if (memberRes.error) {
           clearRoleState();
           setAuthError(memberRes.error);
@@ -169,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const primaryMembership = memberRes.data[0];
           setProviderMemberships(memberRes.data);
           const orgRes = await fetchProviderOrganization(primaryMembership.organization_id);
+          if (!isCurrentResolution()) return;
           setProviderOrganization(orgRes.data);
           setAccountKind('provider');
           setCitizenProfile(null);
@@ -180,6 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // 3. Check Citizen profile
         const citizenRes = await fetchCitizenProfile(activeUser.id);
+        if (!isCurrentResolution()) return;
         if (citizenRes.error) {
           clearRoleState();
           setAuthError(citizenRes.error);
@@ -205,10 +214,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setCitizenProfile(null);
         setAccountKind(registrationPending ? 'incomplete_registration' : 'unassigned');
       } catch {
-        setAuthError('unavailable');
-        clearRoleState();
+        if (isCurrentResolution()) {
+          setAuthError('unavailable');
+          clearRoleState();
+        }
       } finally {
-        setLoading(false);
+        if (isCurrentResolution()) setLoading(false);
       }
     },
     [clearRoleState, setLanguage]
@@ -252,7 +263,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setSession(nextSession ?? null);
       setUser(nextSession?.user ?? null);
-      resolveUserContext(nextSession?.user ?? null, nextRecovery, isIncompleteRegistration);
+
+      // Supabase auth callbacks run while its auth lock is held. Defer role
+      // lookups so RPC/PostgREST calls cannot deadlock against that lock.
+      window.setTimeout(() => {
+        if (mounted) {
+          void resolveUserContext(nextSession?.user ?? null, nextRecovery, isIncompleteRegistration);
+        }
+      }, 0);
     });
 
     return () => {

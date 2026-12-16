@@ -51,6 +51,9 @@ test('ProviderPortalPage keeps single unified portal and restricts admin actions
   assert.match(providerSrc, /const isOrgAdmin = memberRole === 'organization_admin'/);
   assert.match(providerSrc, /if\s*\(!isOrgAdmin\)\s*return;/);
   assert.match(providerSrc, /isOrgAdmin\s*\?\s*fetchProviderStaffMembers\(orgId\)/);
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  assert.match(serviceSrc, /\.rpc\('get_provider_org_staff',\s*\{\s*p_organization_id:/);
+  assert.doesNotMatch(serviceSrc, /\.from\('organization_members'\)\s*\n\s*\.select\('id, organization_id, user_id, member_role, active, created_at'\)\s*\n\s*\.eq\('organization_id'/);
 });
 
 test('AdminPortalPage isolates super_admin pricing/confirm controls and keeps auditor strictly read-only', () => {

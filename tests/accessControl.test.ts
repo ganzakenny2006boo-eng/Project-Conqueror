@@ -46,7 +46,8 @@ test('AuthContext auto-provisions Google/email citizens only after admin and pro
   const providerCheck = authSrc.indexOf('fetchProviderMemberships(activeUser.id)');
   const autoProvision = authSrc.indexOf('ensureCitizenProfile({');
   assert.ok(adminCheck >= 0 && providerCheck > adminCheck && autoProvision > providerCheck);
-  assert.match(authSrc, /authProvider === 'google' \|\| accountType === 'citizen'/);
+  assert.match(authSrc, /authProvider === 'google' && googleCitizenIntent/);
+  assert.match(authSrc, /accountType === 'citizen'/);
 });
 
 test('ProviderPortalPage keeps single unified portal and restricts admin actions to organization_admin', () => {

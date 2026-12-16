@@ -73,3 +73,11 @@ Test the same journey with English, Kinyarwanda and French selected. Confirm the
 supabase/migrations/20261216090000_complete_referral_workflow.sql
 
 Apply this migration only to the approved isolated development branch during testing. Do not apply it to production until the owner has reviewed the test evidence and separately approved deployment.
+
+
+## Free PostgreSQL execution options reviewed
+
+- Aiven publishes a no-signup PostgreSQL playground that runs in the browser and keeps the temporary database in browser memory. It can execute ordinary PostgreSQL DDL and PL/pgSQL, but it is not connected to this repository or the Supabase project.
+- Open-source PGlite is a real PostgreSQL build for browser/Node/Bun and is suitable for isolated unit/CI tests. The repository does not currently include PGlite or a PostgreSQL migration harness, and the current runtime has no installed PGlite package.
+- These sandboxes do not reproduce the actual Supabase Auth schema, auth.uid() JWT context, Supabase roles/grants, RLS API behaviour, PostgREST exposure, Realtime or the project's private helper functions unless a complete test harness is built. A successful run there would be a limited SQL execution check, not Supabase integration evidence.
+- No SQL execution test was run during this work. No schema or test data was written to production. No paid Supabase branch/project was created, and GitHub Actions was not triggered.

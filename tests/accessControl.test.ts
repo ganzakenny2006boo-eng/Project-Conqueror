@@ -96,3 +96,13 @@ test('citizen dashboard and shared data queries never fetch or render internal n
   assert.equal(citizenSrc.includes('{h.notes'), false);
   assert.doesNotMatch(serviceSrc, /\.select\([^)]*(?:organization_response_notes|\bnotes\b)/);
 });
+
+test('internal appointment notes are available only through the role-checked RPC', () => {
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  const rpcStart = serviceSrc.indexOf("client.rpc('get_authorized_appointment_notes'");
+  assert.ok(rpcStart >= 0);
+  assert.match(serviceSrc, /fetchAuthorizedAppointmentNotes/);
+  assert.match(serviceSrc, /get_authorized_appointment_notes/);
+  const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
+  assert.equal(citizenSrc.includes('fetchAuthorizedAppointmentNotes'), false);
+});

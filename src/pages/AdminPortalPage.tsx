@@ -14,6 +14,7 @@ import {
   fetchActivePublicServices,
   fetchAccountNotifications,
   rpcConfirmAppointment,
+  rpcReopenRescheduledReferral,
   rpcProposeAppointmentPrice,
   rpcCreateAppointmentTicket,
   type SafeServiceError,
@@ -58,6 +59,7 @@ export function AdminPortalPage() {
   const [confirmLocations, setConfirmLocations] = useState<Record<string, string>>({});
 
   const isSuperAdmin = adminRole === 'super_admin';
+  const canManageReferralWorkflow = adminRole === 'super_admin' || adminRole === 'coordinator' || adminRole === 'support_officer';
   const isAuditor = adminRole === 'auditor';
 
   const loadAdminData = useCallback(async () => {
@@ -143,6 +145,19 @@ export function AdminPortalPage() {
       return;
     }
     const res = await rpcProposeAppointmentPrice(ticketId, raw, 'RWF');
+    if (res.error) {
+      setError(formatServiceError(res.error, t));
+      return;
+    }
+    setActionMessage(t.common.successSaved);
+    await loadAdminData();
+  };
+
+  const handleReopenRescheduledReferral = async (ticketId: string) => {
+    if (!canManageReferralWorkflow) return;
+    setError(null);
+    setActionMessage(null);
+    const res = await rpcReopenRescheduledReferral(ticketId);
     if (res.error) {
       setError(formatServiceError(res.error, t));
       return;
@@ -465,6 +480,21 @@ export function AdminPortalPage() {
                             <p className="text-xs leading-relaxed text-ink-muted">
                               {t.adminPortal.requestActions.awaitingConsent}
                             </p>
+                          )}
+
+                          {canManageReferralWorkflow && ticket.status === 'Reschedule requested' && (
+                            <div className="border-t border-border pt-4 space-y-2">
+                              <p className="text-xs leading-relaxed text-ink-muted">
+                                {t.adminPortal.appointmentActions.rescheduleCoordinationNotice}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => handleReopenRescheduledReferral(ticket.id)}
+                                className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-semibold text-ink hover:border-brand"
+                              >
+                                {t.adminPortal.appointmentActions.resendAfterReschedule}
+                              </button>
+                            </div>
                           )}
 
                           {/* Authorised Super Administrator controls only: propose_appointment_price() & confirm_appointment() */}

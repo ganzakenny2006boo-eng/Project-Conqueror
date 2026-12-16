@@ -7,10 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import { useRouter } from '../routes/RouterContext';
 import {
-  checkIsActiveAdmin,
-  createCitizenProfile,
-  fetchCitizenProfile,
-  fetchProviderMemberships,
+  
 } from '../services/supabaseService';
 import { formatServiceError, mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
@@ -43,6 +40,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [loginPassword, setLoginPassword] = useState('');
 
   // Unassigned Google citizen profile fields
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regFullName, setRegFullName] = useState('');
   const [regLanguage, setRegLanguage] = useState<LanguageCode>(language);
   const [regDistrict, setRegDistrict] = useState('');
@@ -128,60 +128,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     if (oauthErr) {
       setError(mapAuthError(oauthErr, t));
     }
-  };
-
-  const handleCompleteGoogleCitizenProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (!regFullName.trim()) {
-      setError(t.auth.validation.fullNameRequired);
-      return;
-    }
-    if (!user) return;
-
-    setBusy(true);
-    // Re-verify existing roles fail-closed before creating any citizen row
-    const [adminCheck, providerCheck, citizenCheck] = await Promise.all([
-      checkIsActiveAdmin(),
-      fetchProviderMemberships(user.id),
-      fetchCitizenProfile(user.id),
-    ]);
-
-    if (adminCheck.error || providerCheck.error || citizenCheck.error) {
-      setBusy(false);
-      setError(t.auth.roleCheckFailedError);
-      return;
-    }
-
-    if (adminCheck.data === true || (providerCheck.data && providerCheck.data.length > 0)) {
-      setBusy(false);
-      setError(t.auth.roleConflictCitizenGuard);
-      return;
-    }
-
-    if (citizenCheck.data) {
-      setBusy(false);
-      await refreshAccountRole();
-      return;
-    }
-
-    const res = await createCitizenProfile({
-      id: user.id,
-      full_name: regFullName.trim(),
-      preferred_language: regLanguage,
-      district: regDistrict.trim() || null,
-    });
-    setBusy(false);
-
-    if (res.error) {
-      setError(formatServiceError(res.error, t));
-      return;
-    }
-
-    setLanguage(regLanguage);
-    markIncompleteRegistration(false);
-    await refreshAccountRole();
-    navigate('/dashboard/citizen');
   };
 
   const handleSendRecoveryOtp = async (e: React.FormEvent) => {
@@ -342,74 +288,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
         </div>
       </section>
 
-      {/* Unassigned Google login completion card (only when all role checks succeeded with empty) */}
-      {user && accountKind === 'unassigned' && !isRecoverySession && !isIncompleteRegistration && (
-        <div className="rounded-lg border border-border bg-card p-6 space-y-4">
-          <h2 className="font-serif text-xl font-semibold text-ink">{t.auth.completeRegistrationButton}</h2>
-          <p className="text-sm text-ink-muted">{t.auth.googleSecurityNote}</p>
-          <form onSubmit={handleCompleteGoogleCitizenProfile} className="space-y-4">
-            <div>
-              <label htmlFor="google-fullname" className="block text-xs font-medium text-ink mb-1">
-                {t.auth.fullNameLabel}
-              </label>
-              <input
-                id="google-fullname"
-                type="text"
-                required
-                value={regFullName}
-                onChange={(e) => setRegFullName(e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="google-lang" className="block text-xs font-medium text-ink mb-1">
-                  {t.auth.preferredLanguageLabel}
-                </label>
-                <select
-                  id="google-lang"
-                  value={regLanguage}
-                  onChange={(e) => setRegLanguage(e.target.value as LanguageCode)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
-                >
-                  <option value="en">English</option>
-                  <option value="rw">Kinyarwanda</option>
-                  <option value="fr">Français</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="google-district" className="block text-xs font-medium text-ink mb-1">
-                  {t.auth.districtLabel}
-                </label>
-                <input
-                  id="google-district"
-                  type="text"
-                  value={regDistrict}
-                  onChange={(e) => setRegDistrict(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={busy}
-                className="h-10 rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-              >
-                {t.auth.completeRegistrationButton}
-              </button>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="h-10 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink"
-              >
-                {t.nav.signOut}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
       {/* Mode Tabs */}
       <div role="tablist" aria-label={t.auth.title} className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1">
         {(['login', 'register', 'recovery'] as AuthMode[]).map((tab) => (
@@ -519,57 +397,160 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
         </div>
       )}
 
-      {/* CITIZEN REGISTRATION (Unsafe signInWithOtp path blocked until server-side pre-OTP check exists) */}
-      {mode === 'register' && (
-        <div className="space-y-4">
-          <BackendNotice
-            title={t.auth.registrationBlockedTitle}
-            body={t.auth.registrationBlockedBody}
-          />
-
-          <div className="rounded-lg border border-border bg-card p-6 space-y-4 opacity-75">
-            <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3 text-xs font-medium text-ink-muted">
-              <span>{t.auth.stepLabels.step1}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t.auth.stepLabels.step2}</span>
-              <span aria-hidden="true">·</span>
-              <span>{t.auth.stepLabels.step3}</span>
+      {/* Citizen email-and-password registration */}
+      {mode === 'register' && portalEntry === 'citizen' && (
+        <div className="rounded-lg border border-border bg-card p-6 space-y-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setNotice(null);
+              if (!regFullName.trim()) {
+                setError(t.auth.validation.fullNameRequired);
+                return;
+              }
+              if (!isValidEmail(regEmail)) {
+                setError(t.auth.validation.invalidEmail);
+                return;
+              }
+              if (regPassword.length < 8) {
+                setError(t.auth.validation.passwordMin);
+                return;
+              }
+              if (regPassword !== regConfirmPassword) {
+                setError(t.auth.validation.passwordMismatch);
+                return;
+              }
+              const client = getSupabaseClient();
+              if (!client) {
+                setError(t.auth.livePausedAuthNotice);
+                return;
+              }
+              setBusy(true);
+              const { data, error: signUpError } = await client.auth.signUp({
+                email: regEmail.trim(),
+                password: regPassword,
+                options: {
+                  emailRedirectTo: `${window.location.origin}/auth/citizen`,
+                  data: {
+                    account_type: 'citizen',
+                    full_name: regFullName.trim(),
+                    preferred_language: regLanguage,
+                    district: regDistrict.trim() || null,
+                  },
+                },
+              });
+              setBusy(false);
+              if (signUpError) {
+                setError(mapAuthError(signUpError, t));
+                return;
+              }
+              if (data.session) {
+                markIncompleteRegistration(false);
+                setNotice(t.auth.registrationCreatedNotice);
+              } else {
+                setNotice(t.auth.registrationEmailSent);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label htmlFor="reg-fullname" className="block text-xs font-medium text-ink mb-1.5">
+                {t.auth.fullNameLabel}
+              </label>
+              <input
+                id="reg-fullname"
+                type="text"
+                autoComplete="name"
+                required
+                value={regFullName}
+                onChange={(e) => setRegFullName(e.target.value)}
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+              />
             </div>
-
-            <div className="space-y-3">
+            <div>
+              <label htmlFor="reg-email" className="block text-xs font-medium text-ink mb-1.5">
+                {t.auth.emailLabel}
+              </label>
+              <input
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="reg-email-disabled" className="block text-xs font-medium text-ink mb-1.5">
-                  {t.auth.emailLabel}
+                <label htmlFor="reg-password" className="block text-xs font-medium text-ink mb-1.5">
+                  {t.auth.passwordLabel}
                 </label>
                 <input
-                  id="reg-email-disabled"
-                  type="email"
-                  disabled
-                  placeholder={t.auth.emailLabel}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted cursor-not-allowed"
+                  id="reg-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
                 />
               </div>
-              <button
-                type="button"
-                disabled
-                className="h-10 w-full rounded-md border border-border bg-surface px-5 text-sm font-semibold text-ink-muted cursor-not-allowed"
-              >
-                {t.auth.sendOtpButton}
-              </button>
+              <div>
+                <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-ink mb-1.5">
+                  {t.auth.confirmPasswordLabel}
+                </label>
+                <input
+                  id="reg-confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={regConfirmPassword}
+                  onChange={(e) => setRegConfirmPassword(e.target.value)}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                />
+              </div>
             </div>
-
-            <div className="border-t border-border pt-4 space-y-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGoogleLogin}
-                className="h-10 w-full rounded-md border border-border bg-surface px-5 text-sm font-medium text-ink hover:border-brand disabled:opacity-60"
-              >
-                {t.auth.googleButton}
-              </button>
-              <p className="text-xs leading-relaxed text-ink-muted">{t.auth.googleSecurityNote}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="reg-language" className="block text-xs font-medium text-ink mb-1.5">
+                  {t.auth.preferredLanguageLabel}
+                </label>
+                <select
+                  id="reg-language"
+                  value={regLanguage}
+                  onChange={(e) => setRegLanguage(e.target.value as LanguageCode)}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="rw">Kinyarwanda</option>
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="reg-district" className="block text-xs font-medium text-ink mb-1.5">
+                  {t.auth.districtLabel}
+                </label>
+                <input
+                  id="reg-district"
+                  type="text"
+                  value={regDistrict}
+                  onChange={(e) => setRegDistrict(e.target.value)}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                />
+              </div>
             </div>
-          </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+            >
+              {busy ? t.common.loading : t.auth.tabRegister}
+            </button>
+          </form>
         </div>
       )}
 

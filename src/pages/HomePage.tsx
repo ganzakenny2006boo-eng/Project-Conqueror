@@ -1,10 +1,13 @@
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import heroImage from '../assets/images/rwanda_student_smartphone_1797239127909.jpg';
+import communityImage from '../assets/images/rwanda_community_dialogue_1797237957979.jpg';
+import healthcareImage from '../assets/images/rwanda_healthcare_listening_1797237956942.jpg';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
 
-const HERO_IMAGE = '/src/assets/images/rwanda_student_smartphone_1797239127909.jpg';
-const COMMUNITY_IMAGE = '/src/assets/images/rwanda_community_dialogue_1797237957979.jpg';
-const HEALTHCARE_IMAGE = '/src/assets/images/rwanda_healthcare_listening_1797237956942.jpg';
+const HERO_IMAGE = heroImage;
+const COMMUNITY_IMAGE = communityImage;
+const HEALTHCARE_IMAGE = healthcareImage;
 
 export function HomePage() {
   const { t } = useLanguage();

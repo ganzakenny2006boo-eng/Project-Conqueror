@@ -114,6 +114,13 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       return;
     }
 
+    try {
+      window.sessionStorage.setItem('pc_google_citizen_intent', 'true');
+    } catch {
+      setError(t.auth.roleCheckFailedError);
+      return;
+    }
+
     setBusy(true);
     const { error: oauthErr } = await client.auth.signInWithOAuth({
       provider: 'google',
@@ -124,6 +131,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setBusy(false);
 
     if (oauthErr) {
+      try { window.sessionStorage.removeItem('pc_google_citizen_intent'); } catch { /* ignore storage errors */ }
       setError(mapAuthError(oauthErr, t));
     }
   };

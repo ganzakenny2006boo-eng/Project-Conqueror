@@ -208,7 +208,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     e.preventDefault();
     setError(null);
 
-    if (!/^\\d{6}$/.test(recOtp)) {
+    if (!/^\d{6}$/.test(recOtp)) {
       setError(t.auth.validation.otpRequired);
       return;
     }
@@ -262,6 +262,13 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
 
     setBusy(true);
+    const { data: recoverySessionData } = await client.auth.getSession();
+    if (!recoverySessionData.session || !isRecoverySession) {
+      setBusy(false);
+      setError(t.auth.errors.recoveryVerificationRequired);
+      setRecStep(2);
+      return;
+    }
     const { error: updateErr } = await client.auth.updateUser({ password: recPassword });
     if (updateErr) {
       setBusy(false);

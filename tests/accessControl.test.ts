@@ -110,6 +110,8 @@ test('internal appointment notes are available only through the role-checked RPC
 test('Password recovery requires a six-digit Supabase recovery OTP before password update', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
   assert.match(authSrc, /resetPasswordForEmail\(recEmail\.trim\(\)/);
+  assert.match(authSrc, /isUnknownAccount/);
+  assert.match(authSrc, /recoveryEmailSent/);
   assert.match(authSrc, /type: 'recovery'/);
   assert.match(authSrc, /if \(!\/\^\\d\{6\}\$\/\.test\(recOtp\)\)/);
   assert.match(authSrc, /markRecoverySession\(true\)/);

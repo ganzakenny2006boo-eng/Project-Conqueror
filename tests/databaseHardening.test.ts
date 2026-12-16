@@ -77,11 +77,17 @@ test('private appointment notes are not exposed to citizens or broad table queri
   const citizen = read('src/pages/CitizenDashboardPage.tsx');
   const service = read('src/services/supabaseService.ts');
   const provider = read('src/pages/ProviderPortalPage.tsx');
+  const en = read('src/translations/en.ts');
+  const rw = read('src/translations/rw.ts');
+  const fr = read('src/translations/fr.ts');
   assert.equal(citizen.includes('organization_response_notes'), false);
   assert.equal(citizen.includes('fetchAuthorizedAppointmentNotes'), false);
   assert.doesNotMatch(service, /\.select\([^)]*(?:organization_response_notes|\bnotes\b)/);
   assert.match(service, /get_authorized_appointment_notes/);
-  assert.match(provider, /internal|not shared with citizen/i);
+  assert.match(provider, /t\.providerPortal\.respondForm\.notesLabel/);
+  assert.match(en, /Internal provider notes \(not shared with the citizen\)/);
+  assert.match(rw, /ntizisangizwa umuturage/);
+  assert.match(fr, /non communiquées au citoyen/);
 });
 
 test('appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {

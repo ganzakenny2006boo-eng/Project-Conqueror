@@ -198,6 +198,143 @@ USING (
   )
 );
 
+-- Align the backend sender authorization with the documented admin role matrix.
+CREATE OR REPLACE FUNCTION public.send_appointment_to_organization(p_ticket_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+
+DECLARE
+    v_user_id uuid;
+    v_ticket_code text;
+    v_old_status text;
+    v_request_id uuid;
+    v_citizen_id uuid;
+    v_organization_id uuid;
+    v_verified boolean;
+    v_notification_count integer := 0;
+
+BEGIN
+    v_user_id := auth.uid();
+
+    -- Require a signed-in user.
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'You must sign in first.';
+    END IF;
+
+    -- Only an active appointment coordinator may send appointments.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.admin_members AS am
+        WHERE am.user_id = v_user_id
+          AND am.admin_role IN ('super_admin', 'coordinator', 'support_officer')
+          AND am.active = true
+    ) THEN
+        RAISE EXCEPTION 'Only an active super admin, coordinator or support officer can send appointments.';
+    END IF;
+
+    -- Lock and check the appointment and its linked records.
+    SELECT
+        t.ticket_code,
+        t.status,
+        t.request_id,
+        t.citizen_id,
+        t.organization_id,
+        o.verified
+    INTO
+        v_ticket_code,
+        v_old_status,
+        v_request_id,
+        v_citizen_id,
+        v_organization_id,
+        v_verified
+    FROM public.appointment_tickets AS t
+    JOIN public.requests AS r
+      ON r.id = t.request_id
+     AND r.citizen_id = t.citizen_id
+    JOIN public.organizations AS o
+      ON o.id = t.organization_id
+    WHERE t.id = p_ticket_id
+    FOR UPDATE OF t;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Appointment or linked records could not be found.';
+    END IF;
+
+    -- Only draft appointments may be sent.
+    IF v_old_status <> 'Draft' THEN
+        RAISE EXCEPTION 'Only draft appointments can be sent.';
+    END IF;
+
+    -- Require a verified organisation.
+    IF v_verified IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'The organisation is not verified.';
+    END IF;
+
+    -- Require recorded, active consent for this exact request
+    -- and organisation.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.consent_records AS c
+        WHERE c.citizen_id = v_citizen_id
+          AND c.request_id = v_request_id
+          AND c.organization_id = v_organization_id
+          AND c.consent_given = true
+          AND c.consented_at IS NOT NULL
+          AND c.withdrawn_at IS NULL
+    ) THEN
+        RAISE EXCEPTION 'Recorded active citizen consent is required.';
+    END IF;
+
+    -- Require at least one active organisation administrator.
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.organization_members AS om
+        WHERE om.organization_id = v_organization_id
+          AND om.member_role = 'organization_admin'
+          AND om.active = true
+    ) THEN
+        RAISE EXCEPTION 'No active organisation administrator is available.';
+    END IF;
+
+    -- Change the appointment status.
+    UPDATE public.appointment_tickets
+    SET
+        status = 'Sent to organization',
+        updated_at = pg_catalog.now()
+    WHERE id = p_ticket_id;
+
+    -- Record the status change.
+    INSERT INTO public.appointment_ticket_history (
+        appointment_ticket_id,
+        old_status,
+        new_status,
+        changed_by
+    )
+    VALUES (
+        p_ticket_id,
+        v_old_status,
+        'Sent to organization',
+        v_user_id
+    );
+
+    -- Create notifications for active organisation administrators.
+    v_notification_count :=
+        private.create_appointment_sent_notifications(p_ticket_id);
+
+    -- Do not mark the appointment as sent without a new notification.
+    IF v_notification_count = 0 THEN
+        RAISE EXCEPTION 'No new organisation notification was created.';
+    END IF;
+
+    RETURN v_ticket_code;
+
+END;
+$function$
+
+
 COMMIT;
 
 -- ROLLBACK (run only if the migration has been applied and rollback is approved):

@@ -171,3 +171,16 @@ test('price acceptance and confirmation require a currently verified provider wi
     assert.match(body, /om\.active is true/);
   }
 });
+
+
+test('provider receives a readable generic withdrawal notice after referral access is revoked', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.match(body, /recipient_user_id, appointment_ticket_id, request_id/);
+  assert.match(body, /om\.user_id, v_ticket\.id, v_request_id/);
+  assert.match(body, /referral_consent_withdrawn/);
+  assert.match(workflow, /create policy "organization_admins_read_referral_consent_withdrawal_notifications"[\s\S]*notification_type = 'referral_consent_withdrawn'[\s\S]*om\.user_id = \(select auth\.uid\(\)\)/);
+  assert.match(workflow, /t\.status = 'Cancelled'/);
+});

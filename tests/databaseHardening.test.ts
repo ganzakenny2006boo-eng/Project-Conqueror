@@ -102,3 +102,35 @@ test('appointment confirmation requires provider approval, citizen price accepta
   assert.match(body, /status = 'Confirmed'/);
   assert.match(body, /appointment_confirmed/);
 });
+
+test('provider referral details checks consent and membership in the same statement as the data read', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.get_provider_referral_details');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  const returnQuery = body.indexOf('return query');
+  assert.ok(start >= 0 && end > start && returnQuery >= 0);
+  assert.match(body.slice(returnQuery), /exists \(\s*select 1 from public\.organization_members/s);
+  assert.match(body.slice(returnQuery), /exists \(\s*select 1 from public\.consent_records/s);
+  assert.match(body.slice(returnQuery), /c\.withdrawn_at is null/);
+  assert.match(body.slice(returnQuery), /if not found then[\s\S]*not authorised to view this referral summary/i);
+  assert.equal(body.slice(0, returnQuery).includes('if not exists'), false);
+});
+
+test('provider, citizen and administrator workflow actions lock active consent against concurrent withdrawal', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const functions = [
+    'respond_to_appointment',
+    'decide_appointment_price',
+    'propose_appointment_price',
+    'confirm_appointment',
+  ];
+  for (const name of functions) {
+    const start = workflow.indexOf(`create or replace function public.${name}(`);
+    const end = workflow.indexOf('$function$;', start);
+    const body = workflow.slice(start, end);
+    assert.ok(start >= 0 && end > start, `missing function: ${name}`);
+    assert.match(body, /perform 1 from public\.consent_records c[\s\S]*?for update/i, `${name} must lock the active consent row`);
+    assert.match(body, /if not found then[\s\S]*active citizen consent is required/i, `${name} must fail closed if consent is withdrawn`);
+  }
+});

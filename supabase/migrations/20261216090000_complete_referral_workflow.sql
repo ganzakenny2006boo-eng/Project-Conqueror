@@ -355,40 +355,44 @@ begin
     raise exception 'Sign in and a referral ticket are required.';
   end if;
 
-  if not exists (
-    select 1
-    from public.appointment_tickets t
-    join public.organizations o on o.id = t.organization_id and o.verified is true
-    join public.organization_members om
-      on om.organization_id = t.organization_id
-     and om.user_id = v_user_id
-     and om.active is true
-     and om.member_role = 'organization_admin'
-    join public.consent_records c
-      on c.citizen_id = t.citizen_id
-     and c.request_id = t.request_id
-     and c.organization_id = t.organization_id
-     and c.consent_given is true
-     and c.consented_at is not null
-     and c.withdrawn_at is null
-    where t.id = p_ticket_id
-      and t.status in (
-        'Sent to organization', 'Received by organization',
-        'Awaiting doctor response', 'Awaiting citizen price approval',
-        'Awaiting appointment confirmation', 'Confirmed'
-      )
-  ) then
-    raise exception 'You are not authorised to view this referral summary.';
-  end if;
-
+  -- Keep the authorization checks in the same SQL statement as the data
+  -- read. This prevents a consent withdrawal between a separate check and
+  -- the subsequent SELECT from exposing a referral after consent is revoked.
   return query
   select c.full_name, c.district, r.reference_number, coalesce(r.description, ''),
          s.name, r.created_at
   from public.appointment_tickets t
+  join public.organizations o
+    on o.id = t.organization_id and o.verified is true
   join public.citizens c on c.id = t.citizen_id
   join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
   left join public.services s on s.id = r.service_id
-  where t.id = p_ticket_id;
+  where t.id = p_ticket_id
+    and t.status in (
+      'Sent to organization', 'Received by organization',
+      'Awaiting doctor response', 'Awaiting citizen price approval',
+      'Awaiting appointment confirmation', 'Confirmed'
+    )
+    and exists (
+      select 1 from public.organization_members om
+      where om.organization_id = t.organization_id
+        and om.user_id = v_user_id
+        and om.active is true
+        and om.member_role = 'organization_admin'
+    )
+    and exists (
+      select 1 from public.consent_records cr
+      where cr.citizen_id = t.citizen_id
+        and cr.request_id = t.request_id
+        and cr.organization_id = t.organization_id
+        and cr.consent_given is true
+        and cr.consented_at is not null
+        and cr.withdrawn_at is null
+    );
+
+  if not found then
+    raise exception 'You are not authorised to view this referral summary.';
+  end if;
 end;
 $function$;
 
@@ -531,6 +535,19 @@ begin
     raise exception 'You are not authorised to respond to this referral.';
   end if;
 
+  -- Serialize provider action against a concurrent citizen consent withdrawal.
+  perform 1 from public.consent_records c
+  where c.citizen_id = v_citizen_id
+    and c.request_id = v_request_id
+    and c.organization_id = v_organization_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null
+  for update;
+  if not found then
+    raise exception 'Active citizen consent is required to respond.';
+  end if;
+
   if v_old_status not in ('Sent to organization', 'Received by organization')
      or v_old_response is distinct from 'Pending' then
     raise exception 'This referral cannot receive another response.';
@@ -651,6 +668,19 @@ begin
 
   if not found or v_old_status <> 'Awaiting citizen price approval' then
     raise exception 'This price decision is not available to your account.';
+  end if;
+
+  -- Serialize the citizen's price decision against concurrent consent withdrawal.
+  perform 1 from public.consent_records c
+  where c.citizen_id = v_citizen_id
+    and c.request_id = v_request_id
+    and c.organization_id = v_organization_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null
+  for update;
+  if not found then
+    raise exception 'Active citizen consent is required.';
   end if;
 
   if not exists (
@@ -803,6 +833,19 @@ begin
     raise exception 'Provider approval and citizen price acceptance are required before confirmation.';
   end if;
 
+  -- Serialize confirmation against concurrent citizen consent withdrawal.
+  perform 1 from public.consent_records c
+  where c.citizen_id = v_citizen_id
+    and c.request_id = v_request_id
+    and c.organization_id = v_organization_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null
+  for update;
+  if not found then
+    raise exception 'Active citizen consent is required.';
+  end if;
+
   if not exists (
     select 1 from public.consent_records c
     where c.citizen_id = v_citizen_id
@@ -889,6 +932,19 @@ grant execute on function public.confirm_appointment(uuid, timestamptz, text) to
 
   if not found or v_old_status <> 'Received by organization' then
     raise exception 'The verified provider must approve the referral before a price is proposed.';
+  end if;
+
+  -- Serialize price proposal against concurrent citizen consent withdrawal.
+  perform 1 from public.consent_records c
+  where c.citizen_id = v_citizen_id
+    and c.request_id = v_request_id
+    and c.organization_id = v_organization_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null
+  for update;
+  if not found then
+    raise exception 'Active citizen consent is required.';
   end if;
 
   if not exists (

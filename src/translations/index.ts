@@ -11,6 +11,18 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
   fr,
 };
 
+export function getNotificationCopy(
+  notificationType: string | null | undefined,
+  fallbackTitle: string,
+  fallbackMessage: string,
+  t: TranslationDictionary
+): { title: string; message: string } {
+  if (notificationType && t.systemNotifications[notificationType]) {
+    return t.systemNotifications[notificationType];
+  }
+  return { title: fallbackTitle, message: fallbackMessage };
+}
+
 export function normalizeLanguage(input?: string | null): LanguageCode {
   if (input === 'rw' || input === 'fr' || input === 'en') {
     return input;

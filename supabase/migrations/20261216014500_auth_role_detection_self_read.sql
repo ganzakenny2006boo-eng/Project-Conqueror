@@ -107,6 +107,12 @@ WITH CHECK (
   AND withdrawn_at IS NOT NULL
 );
 
+-- This event-trigger function is not an application RPC endpoint.
+-- Keep it executable by its owner/event-trigger machinery, not API roles.
+REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM anon;
+REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM authenticated;
+
 -- Restore only the SELECT paths already used by the existing portals.
 -- Row access remains constrained by the policies below.
 GRANT SELECT ON TABLE public.appointment_tickets TO authenticated;
@@ -359,4 +365,5 @@ COMMIT;
 -- REVOKE SELECT ON TABLE public.account_notifications FROM authenticated;
 -- REVOKE SELECT ON TABLE public.audit_logs FROM authenticated;
 -- DROP FUNCTION IF EXISTS public.get_provider_org_staff(uuid);
+-- GRANT EXECUTE ON FUNCTION public.rls_auto_enable() TO PUBLIC;
 -- COMMIT;

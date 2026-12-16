@@ -21,6 +21,7 @@ import { useLanguage } from './LanguageContext';
 
 const RECOVERY_SESSION_KEY = 'pc_recovery_session_active';
 const REGISTRATION_PENDING_KEY = 'pc_registration_incomplete';
+const GOOGLE_CITIZEN_INTENT_KEY = 'pc_google_citizen_intent';
 
 interface AuthContextValue {
   user: User | null;
@@ -145,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (adminFlagRes.data === true) {
+          try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setIsActiveAdminFlag(true);
           const roleRes = await resolveOwnAdminRole(activeUser.id);
           if (!isCurrentResolution()) return;
@@ -174,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (memberRes.data && memberRes.data.length > 0) {
+          try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           const primaryMembership = memberRes.data[0];
           setProviderMemberships(memberRes.data);
           const orgRes = await fetchProviderOrganization(primaryMembership.organization_id);
@@ -198,6 +201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (citizenRes.data) {
+          try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setCitizenProfile(citizenRes.data);
           if (citizenRes.data.preferred_language) {
             setLanguage(normalizeLanguage(citizenRes.data.preferred_language));
@@ -215,7 +219,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Administrator and provider memberships were checked above and always win.
         const authProvider = String(activeUser.app_metadata?.provider ?? '');
         const accountType = String(activeUser.user_metadata?.account_type ?? '');
-        const shouldProvisionCitizen = authProvider === 'google' || accountType === 'citizen';
+        let googleCitizenIntent = false;
+        try {
+          googleCitizenIntent = window.sessionStorage.getItem(GOOGLE_CITIZEN_INTENT_KEY) === 'true';
+        } catch {
+          googleCitizenIntent = false;
+        }
+        const shouldProvisionCitizen = accountType === 'citizen' || (authProvider === 'google' && googleCitizenIntent);
         if (shouldProvisionCitizen) {
           const metadata = activeUser.user_metadata ?? {};
           const emailName = activeUser.email?.split('@')[0]?.replace(/[._-]+/g, ' ').trim();
@@ -236,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setLoading(false);
             return;
           }
+          try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setCitizenProfile(profileRes.data);
           if (profileRes.data.preferred_language) {
             setLanguage(normalizeLanguage(profileRes.data.preferred_language));

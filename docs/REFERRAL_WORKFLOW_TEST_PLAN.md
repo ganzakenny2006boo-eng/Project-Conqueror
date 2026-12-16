@@ -83,6 +83,21 @@ supabase/migrations/20261216090000_complete_referral_workflow.sql
 Apply this migration only to the approved isolated development branch during testing. Do not apply it to production until the owner has reviewed the test evidence and separately approved deployment.
 
 
+
+## Read-only schema compatibility review
+
+The live Supabase catalog was inspected without changing the database:
+
+- PostgreSQL version: 17.12.
+- Every application table and column referenced by the referral migration exists in the current public schema; a catalog comparison returned no missing columns.
+- The existing constraints accept the status and role values used by the workflow: request statuses, appointment-ticket statuses, provider responses, price decisions, admin roles, provider membership roles, and in-app notification channel/delivery status.
+- The five pre-existing RPCs being replaced have matching identity argument lists and return types: `send_appointment_to_organization(uuid)`, `respond_to_appointment(uuid,text,text)`, `decide_appointment_price(uuid,text)`, `propose_appointment_price(uuid,numeric,text)`, and `confirm_appointment(uuid,timestamptz,text)`.
+- The existing private helper `private.create_appointment_sent_notifications(uuid)` exists, returns integer, has a fixed `pg_catalog` search path, and is not executable by anon/authenticated directly. The existing `private.organization_can_access_ticket(uuid)` helper exists and enforces assigned active provider-admin membership plus active consent.
+- RLS is enabled on the workflow tables. The authenticated role cannot select the private provider-response-notes column. Consent withdrawal currently has column-level UPDATE grants only for the two consent flags; the new migration revokes those client grants and routes withdrawal through an audited RPC.
+- The migration's additive withdrawal-notification policy uses a private SECURITY DEFINER boolean helper because the ordinary provider ticket policy correctly hides a ticket once consent is withdrawn. The exception is limited to the assigned active provider administrator and the generic withdrawal-notification type.
+
+This is schema compatibility evidence only. It is not evidence that the migration compiles or that RLS, RPCs, API calls, concurrency or browser flows work after deployment.
+
 ## Free PostgreSQL execution options reviewed
 
 - Aiven publishes a no-signup PostgreSQL playground that runs in the browser and keeps the temporary database in browser memory. It can execute ordinary PostgreSQL DDL and PL/pgSQL, but it is not connected to this repository or the Supabase project.

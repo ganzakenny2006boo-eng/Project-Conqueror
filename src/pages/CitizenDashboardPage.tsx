@@ -892,11 +892,6 @@ export function CitizenDashboardPage() {
                         );
                       })}
                     </div>
-                          <h3 className="font-serif text-base font-semibold text-ink">{n.title}</h3>
-                          <p className="text-sm text-ink-muted">{n.message}</p>
-                        </article>
-                      ))}
-                    </div>
                   )}
                 </div>
               )}

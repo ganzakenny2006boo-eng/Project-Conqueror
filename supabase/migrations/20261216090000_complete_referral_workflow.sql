@@ -334,6 +334,155 @@ revoke all on function public.decline_referral_consent(uuid) from public, anon;
 grant execute on function public.decline_referral_consent(uuid) to authenticated;
 
 
+-- Withdraw consent through one audited, serialised operation.  Lock tickets
+-- before consent rows, matching the lock order used by referral actions.
+create or replace function public.withdraw_referral_consent(p_consent_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_ticket record;
+  v_ticket_count integer := 0;
+  v_request_old_status text;
+begin
+  if v_user_id is null or p_consent_id is null then
+    raise exception 'Sign in and a consent record are required.';
+  end if;
+
+  select c.request_id, c.organization_id
+    into v_request_id, v_organization_id
+  from public.consent_records c
+  where c.id = p_consent_id
+    and c.citizen_id = v_user_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null;
+
+  if not found then
+    raise exception 'This active consent does not belong to your account.';
+  end if;
+
+  -- Match the ticket -> consent lock order used by response, price and
+  -- confirmation RPCs to avoid a withdrawal/action deadlock.
+  for v_ticket in
+    select t.id, t.status
+    from public.appointment_tickets t
+    where t.citizen_id = v_user_id
+      and t.request_id = v_request_id
+      and t.organization_id = v_organization_id
+      and t.status not in (
+        'Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed'
+      )
+    order by t.id
+    for update
+  loop
+    update public.appointment_tickets
+    set status = 'Cancelled', updated_at = pg_catalog.now()
+    where id = v_ticket.id;
+
+    insert into public.appointment_ticket_history (
+      appointment_ticket_id, old_status, new_status, changed_by
+    ) values (v_ticket.id, v_ticket.status, 'Cancelled', v_user_id);
+
+    v_ticket_count := v_ticket_count + 1;
+  end loop;
+
+  update public.consent_records
+  set consent_given = false,
+      withdrawn_at = pg_catalog.now()
+  where id = p_consent_id
+    and citizen_id = v_user_id
+    and consent_given is true
+    and withdrawn_at is null;
+
+  if not found then
+    raise exception 'Consent has already been withdrawn.';
+  end if;
+
+  if v_ticket_count > 0 then
+    select r.status into v_request_old_status
+    from public.requests r
+    where r.id = v_request_id
+    for update;
+
+    if v_request_old_status is not null
+       and v_request_old_status not in ('Pending', 'Served', 'Unavailable', 'Closed') then
+      update public.requests
+      set status = 'Pending', updated_at = pg_catalog.now()
+      where id = v_request_id;
+
+      insert into public.request_status_history (
+        request_id, old_status, new_status, changed_by
+      ) values (v_request_id, v_request_old_status, 'Pending', v_user_id);
+    end if;
+  end if;
+
+  insert into public.account_notifications (
+    recipient_user_id, notification_type, title, message, channel, delivery_status
+  ) values (
+    v_user_id, 'referral_consent_withdrawn',
+    'Referral consent withdrawn',
+    'Your consent has been withdrawn. The referral has been cancelled in Project Conqueror and the Support Provider can no longer access it through the platform.',
+    'in_app', 'pending'
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, request_id, notification_type, title, message, channel, delivery_status
+  )
+  select om.user_id, v_request_id,
+    'referral_consent_withdrawn',
+    'Referral consent withdrawn',
+    'The citizen has withdrawn consent. Stop further processing and do not access this referral through Project Conqueror.',
+    'in_app', 'pending'
+  from public.organization_members om
+  where om.organization_id = v_organization_id
+    and om.member_role = 'organization_admin'
+    and om.active is true;
+
+  insert into public.account_notifications (
+    recipient_user_id, request_id, notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, v_request_id,
+    'referral_consent_withdrawn',
+    'Referral consent withdrawn',
+    'The citizen has withdrawn consent. The referral was cancelled and provider access is blocked.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'referral_consent_withdrawn', 'consent_record', p_consent_id,
+    pg_catalog.jsonb_build_object(
+      'request_id', v_request_id,
+      'organization_id', v_organization_id,
+      'cancelled_ticket_count', v_ticket_count
+    ));
+
+  return 'Referral consent withdrawn';
+end;
+$function$;
+
+revoke all on function public.withdraw_referral_consent(uuid) from public, anon;
+grant execute on function public.withdraw_referral_consent(uuid) to authenticated;
+
+-- Prevent direct client updates from bypassing the audited withdrawal RPC.
+revoke update (consent_given, withdrawn_at)
+  on table public.consent_records from public, anon, authenticated;
+
+-- The old administrator-send endpoint is superseded by grant_referral_consent,
+-- which sends only after the citizen explicitly approves the provider-specific
+-- consent statement. Keep the legacy function for rollback compatibility but
+-- remove its callable API privilege.
+revoke all on function public.send_appointment_to_organization(uuid)
+  from public, anon, authenticated;
+
+
 create or replace function public.get_provider_referral_details(p_ticket_id uuid)
 returns table (
   citizen_full_name text,
@@ -660,8 +809,15 @@ begin
     into v_citizen_id, v_request_id, v_organization_id, v_old_status
   from public.appointment_tickets t
   join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
+  join public.organizations o on o.id = t.organization_id and o.verified is true
   where t.id = p_ticket_id
     and t.citizen_id = v_user_id
+    and exists (
+      select 1 from public.organization_members om
+      where om.organization_id = t.organization_id
+        and om.member_role = 'organization_admin'
+        and om.active is true
+    )
     and t.price_decision = 'Pending'
     and t.agreed_price is not null
   for update of t;
@@ -901,7 +1057,14 @@ begin
   select t.citizen_id, t.request_id, t.organization_id, t.status
     into v_citizen_id, v_request_id, v_organization_id, v_old_status
   from public.appointment_tickets t
+  join public.organizations o on o.id = t.organization_id and o.verified is true
   where t.id = p_ticket_id
+    and exists (
+      select 1 from public.organization_members om
+      where om.organization_id = t.organization_id
+        and om.member_role = 'organization_admin'
+        and om.active is true
+    )
     and t.price_decision = 'Accepted'
     and t.organization_response = 'Approved'
   for update;

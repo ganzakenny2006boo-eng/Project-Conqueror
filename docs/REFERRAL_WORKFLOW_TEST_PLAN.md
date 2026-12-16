@@ -41,6 +41,7 @@ Use separate authenticated sessions and verify that:
 - Authenticated clients cannot directly update consent columns; withdrawal must use the audited RPC.
 - A provider administrator cannot access internal administrator notes.
 - A provider cannot propose prices or confirm appointments.
+- An unauthorised or inactive admin cannot reopen a reschedule request.
 - A coordinator/support officer cannot propose prices or confirm appointments.
 - An auditor cannot create or change referral records.
 - A citizen cannot confirm an appointment directly, even after accepting the price.
@@ -51,6 +52,13 @@ Use separate authenticated sessions and verify that:
 For each step, capture the test account role, test ticket code, status before/after, returned RPC result, expected notification recipient and result of the negative access check. Do not capture passwords, OTPs, access tokens or sensitive real-person case details.
 
 Test the same journey with English, Kinyarwanda and French selected. Confirm the consent statement and all in-app notification copy are displayed in the selected language.
+
+## Provider reschedule scenario
+
+1. Provider submits “Reschedule requested”. The ticket moves to Reschedule requested and the request returns to Under review.
+2. A permitted admin coordinates revised arrangements with the provider and uses the explicit reopen action.
+3. The RPC verifies active admin role, verified provider, active provider administrator and active citizen consent; it returns the ticket to Sent to organization and resets the provider response to Pending.
+4. Provider submits a fresh Approved or Rejected response. Only a fresh approval allows price proposal.
 
 ## Consent withdrawal and concurrency scenarios
 

@@ -732,12 +732,7 @@ export function CitizenDashboardPage() {
                               </div>
                             </dl>
 
-                            {ticket.organization_response_notes && (
-                              <p className="text-xs leading-relaxed text-ink-muted border-t border-border pt-3">
-                                {ticket.organization_response_notes}
-                              </p>
-                            )}
-
+                      
                             {needsPriceDecision && (
                               <div className="flex flex-wrap gap-3 border-t border-border pt-4">
                                 <button
@@ -860,8 +855,7 @@ export function CitizenDashboardPage() {
                               {h.old_status ? `${h.old_status} → ` : ''}
                               <strong>{h.new_status}</strong>
                             </p>
-                            {h.notes && <p className="text-xs text-ink-muted">{h.notes}</p>}
-                          </div>
+                                      </div>
                         ))}
                       </div>
                     )}
@@ -889,8 +883,7 @@ export function CitizenDashboardPage() {
                               {h.old_status ? `${h.old_status} → ` : ''}
                               <strong>{h.new_status}</strong>
                             </p>
-                            {h.notes && <p className="text-xs text-ink-muted">{h.notes}</p>}
-                          </div>
+                                      </div>
                         ))}
                       </div>
                     )}

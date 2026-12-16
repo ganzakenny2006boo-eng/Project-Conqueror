@@ -171,6 +171,8 @@ export interface TranslationDictionary {
       provider: { label: string; description: string };
       admin: { label: string; description: string };
     };
+    registrationEmailSent: string;
+    registrationCreatedNotice: string;
     registrationBlockedTitle: string;
     registrationBlockedBody: string;
     roleConflictCitizenGuard: string;

@@ -86,3 +86,11 @@ test('App routes guard /dashboard, /dashboard/citizen, /portal/provider, and /ad
   assert.match(appSrc, /case '\/portal\/provider':[\s\S]*?<RouteGuard requiredRole="provider">/);
   assert.match(appSrc, /case '\/admin':[\s\S]*?<RouteGuard requiredRole="admin">/);
 });
+
+test('citizen dashboard and shared data queries never fetch or render internal notes', () => {
+  const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  assert.equal(citizenSrc.includes('organization_response_notes'), false);
+  assert.equal(citizenSrc.includes('{h.notes'), false);
+  assert.doesNotMatch(serviceSrc, /\.select\([^)]*(?:organization_response_notes|\bnotes\b)/);
+});

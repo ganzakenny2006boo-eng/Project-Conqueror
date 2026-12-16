@@ -14,7 +14,7 @@ import {
   rpcRespondToAppointment,
   type SafeServiceError,
 } from '../services/supabaseService';
-import { formatServiceError } from '../translations';
+import { getNotificationCopy, formatServiceError } from '../translations';
 import type {
   AccountNotificationRow,
   AppointmentTicketRow,
@@ -368,11 +368,13 @@ export function ProviderPortalPage() {
                     />
                   ) : (
                     <div className="space-y-3">
-                      {notifications.map((n) => (
+                      {notifications.map((n) => {
+                        const copy = getNotificationCopy(n.notification_type, n.title, n.message, t);
+                        return (
                         <article key={n.id} className="rounded-lg border border-border bg-card p-5 space-y-1.5">
                           <div className="flex justify-between text-xs text-ink-muted">
                             <span>
-                              {n.notification_type || n.channel || t.citizenDashboard.notifications.accountChannel}
+                              {n.channel || t.citizenDashboard.notifications.accountChannel}
                               {' · '}
                               {n.read_at
                                 ? t.citizenDashboard.notifications.readLabel
@@ -380,10 +382,11 @@ export function ProviderPortalPage() {
                             </span>
                             <span className="tabular-nums">{new Date(n.created_at).toLocaleString()}</span>
                           </div>
-                          <h3 className="font-serif text-base font-semibold text-ink">{n.title}</h3>
-                          <p className="text-sm text-ink-muted">{n.message}</p>
+                          <h3 className="font-serif text-base font-semibold text-ink">{copy.title}</h3>
+                          <p className="text-sm text-ink-muted">{copy.message}</p>
                         </article>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -28,6 +28,11 @@ export const KNOWN_PUBLIC_RPCS: RpcSignatureSpec[] = [
     description: 'Returns boolean indicating active administrator membership (does not return exact admin_role).',
   },
   {
+    name: 'get_provider_org_staff',
+    params: ['p_organization_id'],
+    description: 'Returns staff for one organisation only after verifying the caller is its active organization_admin.',
+  },
+  {
     name: 'propose_appointment_price',
     params: ['p_ticket_id', 'p_price', 'p_currency'],
     description: 'Proposes an agreed price and currency (default RWF) on an appointment ticket.',

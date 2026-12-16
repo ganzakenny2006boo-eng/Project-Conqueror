@@ -106,3 +106,34 @@ test('internal appointment notes are available only through the role-checked RPC
   const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
   assert.equal(citizenSrc.includes('fetchAuthorizedAppointmentNotes'), false);
 });
+
+test('Password recovery requires a six-digit Supabase recovery OTP before password update', () => {
+  const authSrc = readSrc('src/pages/AuthPage.tsx');
+  assert.match(authSrc, /resetPasswordForEmail\(recEmail\.trim\(\)/);
+  assert.match(authSrc, /type: 'recovery'/);
+  assert.match(authSrc, /if \(!\/\^\\d\{6\}\$\/\.test\(recOtp\)\)/);
+  assert.match(authSrc, /markRecoverySession\(true\)/);
+  assert.match(authSrc, /if \(!isRecoverySession\)/);
+  assert.match(authSrc, /client\.auth\.updateUser\(\{ password: recPassword \}\)/);
+  assert.match(authSrc, /setResendSeconds\(60\)/);
+  assert.match(authSrc, /recStep === 3/);
+  assert.match(authSrc, /recStep === 4/);
+  assert.match(authSrc, /recoverySessionData\.session/);
+});
+
+test('Official Project Conqueror logo assets and wordmark are used across shared navigation and auth', () => {
+  const brandSrc = readSrc('src/components/BrandMark.tsx');
+  const headerSrc = readSrc('src/components/Header.tsx');
+  const footerSrc = readSrc('src/components/Footer.tsx');
+  const authSrc = readSrc('src/pages/AuthPage.tsx');
+  const htmlSrc = readSrc('index.html');
+  assert.match(brandSrc, /#005456/);
+  assert.match(brandSrc, /#F5AD32/);
+  assert.match(brandSrc, /BrandWordmark/);
+  assert.match(headerSrc, /BrandWordmark/);
+  assert.match(footerSrc, /BrandWordmark/);
+  assert.match(authSrc, /BrandWordmark/);
+  assert.match(readSrc('public/project-conqueror-logo.svg'), /CONQUEROR/);
+  assert.match(readSrc('public/favicon.svg'), /#F5AD32/);
+  assert.match(htmlSrc, /href="\/favicon\.svg"/);
+});

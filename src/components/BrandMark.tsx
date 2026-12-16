@@ -1,26 +1,20 @@
-export function BrandEmblem({ className = 'w-7 h-7' }: { className?: string }) {
+export function BrandEmblem({ className = 'w-8 h-8' }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect width="32" height="32" rx="6" className="fill-brand" />
-      <path
-        d="M8.5 16C8.5 11.8579 11.8579 8.5 16 8.5C18.358 8.5 20.461 9.588 21.835 11.29"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M23.5 16C23.5 20.1421 20.1421 23.5 16 23.5C13.642 23.5 11.539 22.412 10.165 20.71"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="2.75" fill="white" />
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label="Project Conqueror">
+      <path d="M47 13.5C42.8 8.8 36.7 6 30 6C15.6 6 5 17.4 5 32s10.6 26 25 26c6.7 0 12.8-2.8 17-7.5" stroke="#005456" strokeWidth="7" strokeLinecap="square"/>
+      <circle cx="47" cy="17" r="6.2" fill="#F5AD32"/>
+    </svg>
+  );
+}
+
+export function BrandWordmark({ className = 'h-10 w-64' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 560 112" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label="Project Conqueror" preserveAspectRatio="xMinYMid meet">
+      <path d="M73 22C64 12 51 7 37 7C17 7 5 23 5 48s12 41 32 41c14 0 27-5 36-15" stroke="#005456" strokeWidth="8" strokeLinecap="square"/>
+      <circle cx="74" cy="25" r="8" fill="#F5AD32"/>
+      <path d="M108 12V100" stroke="#005456" strokeWidth="2"/>
+      <text x="132" y="42" fill="#005456" fontFamily="Public Sans, Arial, sans-serif" fontSize="19" fontWeight="400" letterSpacing="7">PROJECT</text>
+      <text x="130" y="86" fill="#005456" fontFamily="Public Sans, Arial, sans-serif" fontSize="40" fontWeight="800" letterSpacing="1.1">CONQUEROR</text>
     </svg>
   );
 }

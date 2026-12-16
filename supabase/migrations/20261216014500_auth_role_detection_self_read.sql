@@ -109,6 +109,95 @@ WITH CHECK (
   AND withdrawn_at IS NOT NULL
 );
 
+-- Restore only the SELECT paths already used by the existing portals.
+-- Row access remains constrained by the policies below.
+GRANT SELECT ON TABLE public.appointment_tickets TO authenticated;
+GRANT SELECT ON TABLE public.appointment_ticket_history TO authenticated;
+GRANT SELECT ON TABLE public.account_notifications TO authenticated;
+GRANT SELECT ON TABLE public.audit_logs TO authenticated;
+
+CREATE POLICY "Active administrators read requests"
+ON public.requests
+FOR SELECT
+TO authenticated
+USING ((SELECT public.is_active_admin()));
+
+CREATE POLICY "Active administrators read appointment tickets"
+ON public.appointment_tickets
+FOR SELECT
+TO authenticated
+USING ((SELECT public.is_active_admin()));
+
+CREATE POLICY "Provider members read their own organisation"
+ON public.organizations
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.organization_members AS om
+    WHERE om.organization_id = organizations.id
+      AND om.user_id = (SELECT auth.uid())
+      AND om.active IS TRUE
+  )
+);
+
+CREATE POLICY "Provider members read their own organisation services"
+ON public.services
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.organization_members AS om
+    WHERE om.organization_id = services.organization_id
+      AND om.user_id = (SELECT auth.uid())
+      AND om.active IS TRUE
+  )
+);
+
+CREATE POLICY "Oversight administrators read organisations"
+ON public.organizations
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.admin_members AS am
+    WHERE am.user_id = (SELECT auth.uid())
+      AND am.active IS TRUE
+      AND am.admin_role IN ('super_admin', 'auditor')
+  )
+);
+
+CREATE POLICY "Oversight administrators read services"
+ON public.services
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.admin_members AS am
+    WHERE am.user_id = (SELECT auth.uid())
+      AND am.active IS TRUE
+      AND am.admin_role IN ('super_admin', 'auditor')
+  )
+);
+
+CREATE POLICY "Oversight administrators read audit logs"
+ON public.audit_logs
+FOR SELECT
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.admin_members AS am
+    WHERE am.user_id = (SELECT auth.uid())
+      AND am.active IS TRUE
+      AND am.admin_role IN ('super_admin', 'auditor')
+  )
+);
+
 COMMIT;
 
 -- ROLLBACK (run only if the migration has been applied and rollback is approved):
@@ -123,5 +212,16 @@ COMMIT;
 --   ON public.consent_records;
 -- REVOKE UPDATE (consent_given, withdrawn_at)
 --   ON TABLE public.consent_records FROM authenticated;
+-- DROP POLICY IF EXISTS "Active administrators read requests" ON public.requests;
+-- DROP POLICY IF EXISTS "Active administrators read appointment tickets" ON public.appointment_tickets;
+-- DROP POLICY IF EXISTS "Provider members read their own organisation" ON public.organizations;
+-- DROP POLICY IF EXISTS "Provider members read their own organisation services" ON public.services;
+-- DROP POLICY IF EXISTS "Oversight administrators read organisations" ON public.organizations;
+-- DROP POLICY IF EXISTS "Oversight administrators read services" ON public.services;
+-- DROP POLICY IF EXISTS "Oversight administrators read audit logs" ON public.audit_logs;
+-- REVOKE SELECT ON TABLE public.appointment_tickets FROM authenticated;
+-- REVOKE SELECT ON TABLE public.appointment_ticket_history FROM authenticated;
+-- REVOKE SELECT ON TABLE public.account_notifications FROM authenticated;
+-- REVOKE SELECT ON TABLE public.audit_logs FROM authenticated;
 -- DROP FUNCTION IF EXISTS public.get_provider_org_staff(uuid);
 -- COMMIT;

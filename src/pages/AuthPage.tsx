@@ -47,7 +47,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [regDistrict, setRegDistrict] = useState('');
 
   // Password Recovery fields
-  const [recStep, setRecStep] = useState<1 | 2 | 3>(1);
+  const [recStep, setRecStep] = useState<1 | 2 | 3 | 4>(1);
   const [recEmail, setRecEmail] = useState('');
   const [recOtp, setRecOtp] = useState('');
   const [recPassword, setRecPassword] = useState('');

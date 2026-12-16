@@ -487,6 +487,7 @@ export const rw: TranslationDictionary = {
     referral_consent_requested: { title: 'Suzuma koherezwa kw’ubusabe', message: 'Umutanga Ubufasha wemejwe yaratoranyijwe. Suzuma uwo mutanga ubufasha maze uhitemo niba wemera ko asangizwa ubusabe bwawe.' },
     referral_consent_granted: { title: 'Uburenganzira bw’umuturage bwanditswe', message: 'Umuturage yemeye ko ubusabe busangizwa umutanga ubufasha kandi bwoherejwe kuri we.' },
     referral_consent_declined: { title: 'Kohereza ubusabe ntibyemewe', message: 'Umuturage ntiyemeye ko ubusabe busangizwa umutanga ubufasha. Ntubwohereze.' },
+    referral_consent_withdrawn: { title: 'Uburenganzira bwo kohereza ubusabe bwakuweho', message: 'Uburenganzira bwakuweho. Ubusabe bwoherezwaga bwarahagaritswe kandi umutanga ubufasha ntashobora kongera kububona kuri Project Conqueror.' },
     referral_sent_to_provider: { title: 'Ubusabe bwoherejwe', message: 'Ubusabe bwawe wemeye ko busangizwa umutanga ubufasha bwoherejwe kuri we.' },
     appointment_sent_to_organization: { title: 'Ubusabe bushya bwakiriwe', message: 'Ikigo cyanyu cyahawe ubusabe bushya bwemewe n’umuturage kugira ngo kibusuzume.' },
     provider_response_approved: { title: 'Umutanga Ubufasha yemeye ubusabe', message: 'Umutanga Ubufasha watoranyijwe yemeye kwakira ubusabe bwawe.' },

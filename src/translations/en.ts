@@ -205,6 +205,7 @@ export const en: TranslationDictionary = {
       emailNotConfirmed: 'Please verify your email address before signing in.',
       rateLimit: 'Too many attempts were made. Please wait a few minutes and try again.',
       invalidCode: 'The verification code is invalid or has expired. Please request a new code.',
+      expiredCode: 'This code has expired. Request a new recovery code.',
       recoveryVerificationRequired: 'Verify the recovery code before changing your password.',
       genericAuthError: 'We could not sign you in right now. Please check your details and try again.',
     },

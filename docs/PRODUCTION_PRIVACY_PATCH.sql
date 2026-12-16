@@ -63,7 +63,7 @@ BEGIN
   SELECT EXISTS (
     SELECT 1 FROM public.admin_members AS am
     WHERE am.user_id = v_user_id
-      AND am.admin_role = 'super_admin'
+      AND am.admin_role IN ('super_admin', 'coordinator', 'support_officer')
       AND am.active IS TRUE
   ) INTO v_is_admin;
 

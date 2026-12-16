@@ -617,21 +617,19 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <input
                   id="rec-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={recEmail}
                   onChange={(e) => setRecEmail(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
                 />
-                <button type="button" onClick={() => setShowRecoveryConfirm((value) => !value)} aria-label={showRecoveryConfirm ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">{showRecoveryConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
-                </div>
               </div>
-              <p className="text-xs text-ink-muted">{t.auth.passwordRequirements}</p>
               <button
                 type="submit"
                 disabled={busy}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
-                {t.auth.sendRecoveryOtpButton}
+                {busy ? t.common.loading : t.auth.sendRecoveryOtpButton}
               </button>
             </form>
           )}
@@ -651,8 +649,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   maxLength={6}
                   required
                   value={recOtp}
-                  onChange={(e) => setRecOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm text-ink"
+                  onChange={(e) => setRecOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm tracking-[0.35em] text-ink"
                 />
               </div>
               <button
@@ -660,11 +658,18 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 disabled={busy || recOtp.length !== 6}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
-                {t.auth.verifyRecoveryOtpButton}
+                {busy ? t.common.loading : t.auth.verifyRecoveryOtpButton}
               </button>
               <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
                 <span>{resendSeconds > 0 ? t.auth.resendWait.replace('{seconds}', String(resendSeconds)) : t.auth.resendReady}</span>
-                <button type="button" disabled={busy || resendSeconds > 0} onClick={handleResendRecoveryOtp} className="font-semibold text-brand hover:underline disabled:opacity-50">{t.auth.resendRecoveryOtp}</button>
+                <button
+                  type="button"
+                  disabled={busy || resendSeconds > 0}
+                  onClick={handleResendRecoveryOtp}
+                  className="font-semibold text-brand hover:underline disabled:opacity-50"
+                >
+                  {t.auth.resendRecoveryOtp}
+                </button>
               </div>
             </form>
           )}
@@ -676,16 +681,24 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   {t.auth.passwordLabel}
                 </label>
                 <div className="relative">
-                <input
-                  id="rec-new-pw"
-                  type={showRecoveryPassword ? 'text' : 'password'}
-                  required
-                  minLength={8}
-                  value={recPassword}
-                  onChange={(e) => setRecPassword(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
-                />
-                <button type="button" onClick={() => setShowRecoveryPassword((value) => !value)} aria-label={showRecoveryPassword ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">{showRecoveryPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                  <input
+                    id="rec-new-pw"
+                    type={showRecoveryPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={recPassword}
+                    onChange={(e) => setRecPassword(e.target.value)}
+                    className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryPassword((value) => !value)}
+                    aria-label={showRecoveryPassword ? t.auth.hidePassword : t.auth.showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                  >
+                    {showRecoveryPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
               <div>
@@ -693,38 +706,64 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   {t.auth.confirmPasswordLabel}
                 </label>
                 <div className="relative">
-                <input
-                  id="rec-confirm-pw"
-                  type={showRecoveryConfirm ? 'text' : 'password'}
-                  required
-                  minLength={8}
-                  value={recConfirmPassword}
-                  onChange={(e) => setRecConfirmPassword(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
-                />
+                  <input
+                    id="rec-confirm-pw"
+                    type={showRecoveryConfirm ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={recConfirmPassword}
+                    onChange={(e) => setRecConfirmPassword(e.target.value)}
+                    className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryConfirm((value) => !value)}
+                    aria-label={showRecoveryConfirm ? t.auth.hidePassword : t.auth.showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                  >
+                    {showRecoveryConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
+              <p className="text-xs text-ink-muted">{t.auth.passwordRequirements}</p>
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !recPassword || !recConfirmPassword}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
-                {t.auth.updatePasswordButton}
+                {busy ? t.common.loading : t.auth.updatePasswordButton}
               </button>
             </form>
           )}
 
-          {recStep === 4 && <button type="button" onClick={() => { setMode('login'); setRecStep(1); setNotice(null); setLoginEmail(recEmail); }} className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">{t.auth.returnToLogin}</button>}
-          {recStep !== 4 && <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setRecStep(1);
-              setNotice(null);
-            }}
-            className="text-xs font-medium text-brand hover:underline"
-          >
-            {t.auth.returnToLogin}
-          </button>}
+          {recStep === 4 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setRecStep(1);
+                setNotice(null);
+                setLoginEmail(recEmail);
+              }}
+              className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
+            >
+              {t.auth.returnToLogin}
+            </button>
+          )}
+          {recStep !== 4 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setRecStep(1);
+                setNotice(null);
+              }}
+              className="text-xs font-medium text-brand hover:underline"
+            >
+              {t.auth.returnToLogin}
+            </button>
+          )}
         </div>
       )}
     </div>

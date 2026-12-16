@@ -18,7 +18,7 @@
 -- requirement through a separately authorised server-side workflow, or
 -- explicitly defer the staff list feature, before applying this migration.
 --
--- No INSERT, UPDATE, DELETE, or role-management permission is granted.
+-- No INSERT, DELETE, or role-management permission is granted.
 
 BEGIN;
 
@@ -41,6 +41,72 @@ TO authenticated
 USING (
   user_id = (SELECT auth.uid())
   AND active IS TRUE
+);
+
+-- Provider staff listing is exposed only through this narrowly scoped RPC.
+-- No table-wide SELECT is granted for cross-member reads.
+CREATE OR REPLACE FUNCTION public.get_provider_org_staff(
+  p_organization_id uuid
+)
+RETURNS TABLE (
+  id uuid,
+  organization_id uuid,
+  user_id uuid,
+  member_role text,
+  active boolean,
+  created_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR p_organization_id IS NULL THEN
+    RAISE EXCEPTION 'Sign in and an organisation are required.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.organization_members AS caller
+    WHERE caller.organization_id = p_organization_id
+      AND caller.user_id = (SELECT auth.uid())
+      AND caller.member_role = 'organization_admin'
+      AND caller.active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'You are not authorised to view this organisation staff list.';
+  END IF;
+
+  RETURN QUERY
+  SELECT member.id, member.organization_id, member.user_id,
+         member.member_role, member.active, member.created_at
+  FROM public.organization_members AS member
+  WHERE member.organization_id = p_organization_id
+  ORDER BY member.created_at ASC;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_provider_org_staff(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_provider_org_staff(uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_provider_org_staff(uuid) TO authenticated;
+
+-- Citizens may withdraw only their own active consent. Column-level UPDATE
+-- privilege prevents changes to consent text or ownership links.
+GRANT UPDATE (consent_given, withdrawn_at)
+ON TABLE public.consent_records TO authenticated;
+
+CREATE POLICY "Citizens can withdraw their own active consent"
+ON public.consent_records
+FOR UPDATE
+TO authenticated
+USING (
+  citizen_id = (SELECT auth.uid())
+  AND consent_given IS TRUE
+  AND withdrawn_at IS NULL
+)
+WITH CHECK (
+  citizen_id = (SELECT auth.uid())
+  AND consent_given IS FALSE
+  AND withdrawn_at IS NOT NULL
 );
 
 COMMIT;

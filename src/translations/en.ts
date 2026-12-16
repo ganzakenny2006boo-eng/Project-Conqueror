@@ -422,7 +422,7 @@ export const en: TranslationDictionary = {
     overviewNoticeTitle: 'Provider Workspace Guidance',
     respondForm: {
       responseLabel: 'Organisation Response',
-      notesLabel: 'Response Notes',
+      notesLabel: 'Internal provider notes (not shared with the citizen)',
       submitResponse: 'Send Response',
     },
     referralDetails: {

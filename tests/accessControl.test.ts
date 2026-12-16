@@ -150,3 +150,11 @@ test('Header keeps navigation available on tablet widths as well as mobile and d
   assert.match(headerSrc, /className="border-t border-border bg-card px-4 py-4 lg:hidden"/);
   assert.doesNotMatch(headerSrc, /md:hidden/);
 });
+
+test('Homepage images are imported so Vite includes them in the production bundle', () => {
+  const homeSrc = readSrc('src/pages/HomePage.tsx');
+  assert.match(homeSrc, /import heroImage from '\.\.\/assets\/images\/rwanda_student_smartphone_[^']+\.jpg'/);
+  assert.match(homeSrc, /import communityImage from '\.\.\/assets\/images\/rwanda_community_dialogue_[^']+\.jpg'/);
+  assert.match(homeSrc, /import healthcareImage from '\.\.\/assets\/images\/rwanda_healthcare_listening_[^']+\.jpg'/);
+  assert.doesNotMatch(homeSrc, /['"]\/src\/assets\/images\//);
+});

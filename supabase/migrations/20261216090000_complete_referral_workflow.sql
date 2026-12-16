@@ -705,6 +705,8 @@ begin
   from public.appointment_tickets t
   join public.organizations o
     on o.id = t.organization_id and o.verified is true
+  join public.requests r
+    on r.id = t.request_id and r.citizen_id = t.citizen_id
   where t.id = p_ticket_id
     and t.status = 'Reschedule requested'
     and t.organization_response = 'Reschedule requested'

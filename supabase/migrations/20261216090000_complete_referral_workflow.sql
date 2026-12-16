@@ -674,6 +674,143 @@ revoke all on function public.send_appointment_to_organization(uuid) from public
 grant execute on function public.send_appointment_to_organization(uuid) to authenticated;
 
 
+-- A provider reschedule request must have an explicit, consent-gated admin
+-- path back to the provider.  The coordinator must arrange the revised terms
+-- before reopening the provider's response step.
+create or replace function public.reopen_rescheduled_referral(p_ticket_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+  v_request_old_status text;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.active is true
+      and am.admin_role in ('super_admin', 'coordinator', 'support_officer')
+  ) then
+    raise exception 'An active referral coordinator is required.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status
+  from public.appointment_tickets t
+  join public.organizations o
+    on o.id = t.organization_id and o.verified is true
+  where t.id = p_ticket_id
+    and t.status = 'Reschedule requested'
+    and t.organization_response = 'Reschedule requested'
+  for update of t;
+
+  if not found then
+    raise exception 'This referral is not awaiting reschedule coordination.';
+  end if;
+
+  -- Keep the same ticket -> consent lock order as other workflow actions.
+  perform 1 from public.consent_records c
+  where c.citizen_id = v_citizen_id
+    and c.request_id = v_request_id
+    and c.organization_id = v_organization_id
+    and c.consent_given is true
+    and c.consented_at is not null
+    and c.withdrawn_at is null
+  for update;
+  if not found then
+    raise exception 'Active citizen consent is required to reopen this referral.';
+  end if;
+
+  if not exists (
+    select 1 from public.organization_members om
+    where om.organization_id = v_organization_id
+      and om.member_role = 'organization_admin'
+      and om.active is true
+  ) then
+    raise exception 'The verified Support Provider has no active administrator.';
+  end if;
+
+  update public.appointment_tickets
+  set status = 'Sent to organization',
+      organization_response = 'Pending',
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Sent to organization', v_user_id);
+
+  select r.status into v_request_old_status
+  from public.requests r
+  where r.id = v_request_id
+  for update;
+
+  if v_request_old_status is distinct from 'Awaiting organization response' then
+    update public.requests
+    set status = 'Awaiting organization response', updated_at = pg_catalog.now()
+    where id = v_request_id;
+
+    insert into public.request_status_history (
+      request_id, old_status, new_status, changed_by
+    ) values (v_request_id, v_request_old_status, 'Awaiting organization response', v_user_id);
+  end if;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select om.user_id, p_ticket_id, v_request_id,
+    'referral_resubmitted_after_reschedule',
+    'Referral returned for provider review',
+    'The referral has been returned for a fresh response after reschedule coordination. Please review the updated arrangements.',
+    'in_app', 'pending'
+  from public.organization_members om
+  where om.organization_id = v_organization_id
+    and om.member_role = 'organization_admin'
+    and om.active is true;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    'referral_resubmitted_after_reschedule',
+    'Referral returned for provider review',
+    'The Support Provider requested a change. Project Conqueror has coordinated the next step and returned the referral for a fresh provider response.',
+    'in_app', 'pending'
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'referral_resubmitted_after_reschedule',
+    'Referral returned to provider',
+    'The referral was reopened after reschedule coordination and returned to the provider.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'referral_reopened_after_reschedule', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', v_request_id, 'organization_id', v_organization_id));
+
+  return 'Referral returned to Support Provider';
+end;
+$function$;
+
+revoke all on function public.reopen_rescheduled_referral(uuid) from public, anon;
+grant execute on function public.reopen_rescheduled_referral(uuid) to authenticated;
+
+
 create or replace function public.respond_to_appointment(
   p_ticket_id uuid,
   p_response text,

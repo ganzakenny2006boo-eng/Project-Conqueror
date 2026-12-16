@@ -58,9 +58,14 @@ export function AdminPortalPage() {
     setAppointmentsError(null);
     setAuditError(null);
 
+    const canReadOversightData = isSuperAdmin || isAuditor;
     const [orgRes, srvRes, reqRes, appRes] = await Promise.all([
-      fetchAdminOrganizations(),
-      fetchAdminServices(),
+      canReadOversightData
+        ? fetchAdminOrganizations()
+        : Promise.resolve({ data: [], error: null }),
+      canReadOversightData
+        ? fetchAdminServices()
+        : Promise.resolve({ data: [], error: null }),
       fetchAdminRequests(),
       fetchAdminAppointmentTickets(),
     ]);
@@ -84,7 +89,7 @@ export function AdminPortalPage() {
     }
 
     setLoading(false);
-  }, [adminRole, t]);
+  }, [adminRole, isSuperAdmin, isAuditor, t]);
 
   useEffect(() => {
     loadAdminData();

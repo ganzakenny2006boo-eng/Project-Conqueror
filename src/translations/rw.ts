@@ -205,6 +205,7 @@ export const rw: TranslationDictionary = {
       emailNotConfirmed: 'Nyamuneka banza wemeze imeyili yawe mbere yo kwinjira.',
       rateLimit: 'Wagerageje kenshi icyarimwe. Nyamuneka tegereza iminota mike wongere ugerageze.',
       invalidCode: 'Kode yo kwemeza si yo cyangwa yararangiye. Nyamuneka saba kode nshya.',
+      expiredCode: 'Iyi kode yarangiye. Saba indi kode yo kugarura konti.',
       recoveryVerificationRequired: 'Banza wemeze kode yo kugarura konti mbere yo guhindura ijambobanga.',
       genericAuthError: 'Ntibyakunze kwinjira ubu. Nyamuneka genzura amakuru yawe wongere ugerageze.',
     },

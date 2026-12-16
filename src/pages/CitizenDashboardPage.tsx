@@ -17,6 +17,8 @@ import {
   fetchRequestHistory,
   fetchVerifiedProviders,
   rpcDecideAppointmentPrice,
+  rpcGrantReferralConsent,
+  rpcDeclineReferralConsent,
   type SafeServiceError,
   updateCitizenProfile,
   withdrawCitizenConsent,
@@ -76,6 +78,8 @@ export function CitizenDashboardPage() {
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
   const [requestDescription, setRequestDescription] = useState('');
   const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [consentChecks, setConsentChecks] = useState<Record<string, boolean>>({});
+  const [consentBusyTicketId, setConsentBusyTicketId] = useState<string | null>(null);
 
   // Tracking filter
   const [trackingQuery, setTrackingQuery] = useState('');
@@ -196,6 +200,39 @@ export function CitizenDashboardPage() {
       return;
     }
     setActionMessage(t.common.successSaved);
+    await loadDashboardData();
+  };
+
+  const handleGrantReferralConsent = async (ticketId: string) => {
+    if (!consentChecks[ticketId]) {
+      setError(t.citizenDashboard.appointments.consentRequiredNotice);
+      return;
+    }
+    setError(null);
+    setActionMessage(null);
+    setConsentBusyTicketId(ticketId);
+    const res = await rpcGrantReferralConsent(ticketId, profileLang);
+    setConsentBusyTicketId(null);
+    if (res.error) {
+      setError(formatServiceError(res.error, t));
+      return;
+    }
+    setConsentChecks((prev) => ({ ...prev, [ticketId]: false }));
+    setActionMessage(t.citizenDashboard.appointments.consentSentSuccess);
+    await loadDashboardData();
+  };
+
+  const handleDeclineReferralConsent = async (ticketId: string) => {
+    setError(null);
+    setActionMessage(null);
+    setConsentBusyTicketId(ticketId);
+    const res = await rpcDeclineReferralConsent(ticketId);
+    setConsentBusyTicketId(null);
+    if (res.error) {
+      setError(formatServiceError(res.error, t));
+      return;
+    }
+    setActionMessage(t.citizenDashboard.appointments.consentDeclinedSuccess);
     await loadDashboardData();
   };
 
@@ -733,6 +770,52 @@ export function CitizenDashboardPage() {
                             </dl>
 
                       
+                            {ticket.status === 'Draft' && (
+                              <section className="border-t border-border pt-4 space-y-3">
+                                <div>
+                                  <h3 className="text-sm font-semibold text-ink">
+                                    {t.citizenDashboard.appointments.consentTitle}
+                                  </h3>
+                                  <p className="mt-1 text-sm text-ink-muted">
+                                    {t.citizenDashboard.appointments.consentBody}{' '}
+                                    <span className="font-semibold text-ink">
+                                      {providerNameById.get(ticket.organization_id) ?? t.common.supportProviderFallback}
+                                    </span>
+                                  </p>
+                                </div>
+                                <label className="flex items-start gap-2 text-sm text-ink">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(consentChecks[ticket.id])}
+                                    onChange={(e) => setConsentChecks((prev) => ({ ...prev, [ticket.id]: e.target.checked }))}
+                                    className="mt-1 h-4 w-4 rounded border-border"
+                                    disabled={consentBusyTicketId === ticket.id}
+                                  />
+                                  <span>{t.citizenDashboard.appointments.consentCheckboxLabel}</span>
+                                </label>
+                                <div className="flex flex-wrap gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleGrantReferralConsent(ticket.id)}
+                                    disabled={consentBusyTicketId === ticket.id || !consentChecks[ticket.id]}
+                                    className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                                  >
+                                    {consentBusyTicketId === ticket.id
+                                      ? t.common.loading
+                                      : t.citizenDashboard.appointments.consentButton}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeclineReferralConsent(ticket.id)}
+                                    disabled={consentBusyTicketId === ticket.id}
+                                    className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-medium text-ink hover:border-brand disabled:opacity-50"
+                                  >
+                                    {t.citizenDashboard.appointments.declineReferralButton}
+                                  </button>
+                                </div>
+                              </section>
+                            )}
+
                             {needsPriceDecision && (
                               <div className="flex flex-wrap gap-3 border-t border-border pt-4">
                                 <button

@@ -6,10 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import { useRouter } from '../routes/RouterContext';
-import {
-  
-} from '../services/supabaseService';
-import { formatServiceError, mapAuthError } from '../translations';
+import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
 
 type AuthMode = 'login' | 'register' | 'recovery';
@@ -290,7 +287,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
       {/* Mode Tabs */}
       <div role="tablist" aria-label={t.auth.title} className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1">
-        {(['login', 'register', 'recovery'] as AuthMode[]).map((tab) => (
+        {(['login', ...(portalEntry === 'citizen' ? ['register'] : []), 'recovery'] as AuthMode[]).map((tab) => (
           <button
             key={tab}
             type="button"

@@ -46,6 +46,12 @@ export function HomePage() {
                   >
                     {t.home.secondaryCta}
                   </Link>
+                  <Link
+                    to="/demo"
+                    className="inline-flex h-11 items-center rounded-md border border-brand/40 bg-brand-pale px-5 text-sm font-semibold text-brand hover:border-brand transition-colors whitespace-nowrap"
+                  >
+                    Demo preview
+                  </Link>
                 </div>
                 <p className="border-t border-border pt-4 text-xs leading-relaxed text-ink-muted">
                   {t.home.disclaimerBanner}

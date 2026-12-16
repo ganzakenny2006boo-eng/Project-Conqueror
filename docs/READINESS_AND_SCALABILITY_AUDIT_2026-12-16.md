@@ -81,7 +81,7 @@ Two million registered accounts are not the same as two million simultaneous act
 
 The system should be sized using requests per second, query mix, concurrent WebSocket connections (if Realtime is introduced), notification bursts and peak duration. Two million idle accounts do not each require a database connection. A pooler shares backend connections across many clients.
 
-Current Nano compute is development-scale, not evidence of national-scale capacity. Supabase's published Nano reference limits are 60 direct database connections, 200 pooler clients and a default pool size of 15. These are not 200 simultaneous application users; the pooler multiplexes requests. The database currently has useful primary/unique and lookup indexes, but real query plans and representative workload tests are absent.
+Current Nano compute is development-scale, not evidence of national-scale capacity. Supabase's published Nano reference limits are 60 direct database connections, 200 pooler clients and a default pool size of 15. These are not 200 simultaneous application users; the pooler multiplexes requests. The pool size is the number of backend connections available to the pooler, while the pooler-client limit counts clients connected to it. The database currently has useful primary/unique and lookup indexes, but real query plans and representative workload tests are absent.
 
 Before scale-up:
 1. Measure query latency and plans for real citizen/provider/admin workflows.

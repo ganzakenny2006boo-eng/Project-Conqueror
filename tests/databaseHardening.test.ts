@@ -184,3 +184,12 @@ test('provider receives a readable generic withdrawal notice after referral acce
   assert.match(workflow, /create policy "organization_admins_read_referral_consent_withdrawal_notifications"[\s\S]*notification_type = 'referral_consent_withdrawn'[\s\S]*om\.user_id = \(select auth\.uid\(\)\)/);
   assert.match(workflow, /t\.status = 'Cancelled'/);
 });
+
+
+test('consent withdrawal revokes all active consent rows for the same request and provider', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.match(body, /where citizen_id = v_user_id[\s\S]*request_id = v_request_id[\s\S]*organization_id = v_organization_id[\s\S]*consent_given is true[\s\S]*withdrawn_at is null/i);
+});

@@ -137,7 +137,17 @@ After creating an isolated staging environment, start with 50, 100 and 250 concu
 
 Suggested initial targets to agree before testing: p95 public reads below 500 ms, p95 authenticated API below 750 ms, error rate below 0.5%, and zero cross-user/organisation data leakage. These are proposed targets, not measured results.
 
-## 13. Required approvals and next steps
+## 13. Safe improvements completed on the feature branch
+
+- Corrected the English, Kinyarwanda and French privacy/accessibility notices so they no longer claim fully proven platform-wide protection or complete accessibility. The copy now describes the current access-control intent and explicitly notes that further testing is required.
+- Fixed the shared header breakpoints so the collapsible navigation remains available on tablet widths below the desktop breakpoint.
+- Changed homepage images from string-based /src/assets URLs to Vite asset imports, so the images are included in the production bundle.
+- Added automated regression checks for tablet navigation and production homepage image imports.
+- Refreshed the role/readiness documentation to remove older, now-outdated statements about admin self-read and appointment column permissions.
+
+The latest completed code CI for commit 8d759f6e15a1c4ebce1034af27aa72c0ddf8ab3f passed TypeScript, tests and production build. The subsequent change to this audit document is documentation-only.
+
+## 14. Required approvals and next steps
 
 Requires owner approval:
 - Any production SQL, migration, grant/policy/function change.

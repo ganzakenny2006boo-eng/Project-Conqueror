@@ -236,25 +236,17 @@ export async function fetchCitizenConsentRecords(citizenId: string): Promise<Ser
 }
 
 export async function withdrawCitizenConsent(
-  consentId: string,
-  citizenId: string
-): Promise<ServiceResult<ConsentRecordRow>> {
+  consentId: string
+): Promise<ServiceResult<unknown>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();
 
-  const { data, error } = await client
-    .from('consent_records')
-    .update({
-      consent_given: false,
-      withdrawn_at: new Date().toISOString(),
-    })
-    .eq('id', consentId)
-    .eq('citizen_id', citizenId)
-    .select('id, citizen_id, request_id, organization_id, consent_given, consent_text, consented_at, withdrawn_at, created_at')
-    .single();
+  const { data, error } = await client.rpc('withdraw_referral_consent', {
+    p_consent_id: consentId,
+  });
 
   if (error) return { data: null, error: classifySupabaseError(error) };
-  return { data: data as ConsentRecordRow, error: null };
+  return { data, error: null };
 }
 
 export async function fetchCitizenNotifications(citizenId: string): Promise<ServiceResult<NotificationRow[]>> {

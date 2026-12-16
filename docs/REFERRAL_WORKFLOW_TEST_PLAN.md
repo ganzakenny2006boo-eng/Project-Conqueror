@@ -105,3 +105,34 @@ This is schema compatibility evidence only. The current migration is a patch for
 - Open-source PGlite is a real PostgreSQL build for browser/Node/Bun and is suitable for isolated unit/CI tests. The repository does not currently include PGlite or a PostgreSQL migration harness, and the current runtime has no installed PGlite package.
 - These sandboxes do not reproduce the actual Supabase Auth schema, auth.uid() JWT context, Supabase roles/grants, RLS API behaviour, PostgREST exposure, Realtime or the project's private helper functions unless a complete test harness is built. A successful run there would be a limited SQL execution check, not Supabase integration evidence.
 - The connected production database reports PostgreSQL 17.12. No SQL execution test was run during this work. No schema or test data was written to production. No paid Supabase branch/project was created, and GitHub Actions was not triggered.
+
+
+## Authentication test coverage and configuration gates
+
+These are required tests, not completed tests:
+
+1. **Email registration:** register a new fictional citizen address under a reserved test domain such as `pc-citizen-001@example.invalid`; verify Supabase creates the Auth user and sends the confirmation message. Open the message in the isolated test mail sink, follow the confirmation link, and verify the session and citizen profile are created exactly once.
+2. **Unverified login:** attempt login before confirmation; it must be rejected by Supabase Auth and must not create a citizen profile or dashboard session.
+3. **Verified login/logout:** log in using the confirmed fictional citizen, verify redirect to `/dashboard/citizen`, refresh the page, log out, and verify protected routes return to login.
+4. **Role preservation:** create separate isolated admin and provider test identities through a controlled test-only setup. Verify a Google or email citizen intent cannot overwrite either role or create a duplicate citizen profile.
+5. **Password recovery:** request recovery for a known test citizen; verify the configured email contains a six-digit numeric `{{ .Token }}`; reject 5 digits, 7 digits, letters, wrong code, expired code and a code already used; verify resend is disabled for the 60-second UI cooldown and Supabase's server-side rate limit remains authoritative; verify a fresh valid code changes the password and the old password no longer works.
+6. **Google OAuth:** only run if the isolated project's Google provider is enabled and has test-only OAuth credentials/redirect URIs. Verify first-time citizen provisioning, repeat login without duplicate profile, logout, and preservation of pre-existing admin/provider roles. If the provider is not configured in the isolated project, mark this test blocked rather than using production OAuth.
+7. **Recovery security:** verify a recovery session cannot be obtained by navigating directly to the password-update screen; password update must fail without a verified recovery session.
+
+### Current configuration facts and limits
+
+- The frontend code calls Supabase `signUp`, `signInWithPassword`, `signInWithOAuth({ provider: 'google' })`, `resetPasswordForEmail`, `verifyOtp({ type: 'recovery' })` and `updateUser`. This confirms code paths exist, not that the live Auth service accepts or completes them.
+- The recovery UI enforces exactly six numeric digits and starts a 60-second resend cooldown. Supabase's email template must include `{{ .Token }}`; the owner-facing setup instructions are in `docs/AUTH_EMAIL_TEMPLATE.md`. The actual email template, OTP length/expiry settings, delivery provider and rate limits have not been verified through an isolated Auth service.
+- Google OAuth is requested by the frontend, but the provider's enabled state, client credentials, callback URI and consent screen cannot be inspected through the available Supabase connector. No OAuth flow was attempted.
+- No test email inbox or browser session is connected to this environment. Do not use a real citizen email or production Auth for these tests.
+
+## Environment availability checked for this execution request
+
+- The connected Supabase organization reports the **Free** plan and has exactly one existing project, the live Project Conqueror project.
+- Supabase reports **no development branches**. A read-only branch cost quote for this organization is **USD $0.01344 per hour**. Supabase's current documentation says preview branches are not included on Free and branch compute is billed hourly; compute charges are not covered by the spend cap. No branch was created.
+- No Aiven, browser automation, Playwright, Puppeteer, Chrome/Computer Use, Codespaces or remote terminal tool is connected in this ChatGPT session. The Aiven browser playground is a real temporary PostgreSQL sandbox, but this environment cannot interact with its browser UI or attach the repository files to it.
+- The public site and AI Studio app URLs could not be opened by the available web reader. This is **not** proof that either site is down; it means there is no browser-capable tool here to load the app, interact with forms, inspect network requests or capture screenshots.
+- The repository has no `supabase/config.toml`, no Supabase CLI dependency, no local Supabase/Docker configuration and no checked-in complete schema-only baseline. Its package scripts use Bun, but Bun and the repository checkout are not present in the execution runtime.
+- No free Supabase-compatible isolated environment was available through the connected tools. No environment was created, no SQL was executed against production, no Auth users were created, no test email was sent, and no browser test was performed.
+
+**Evidence classification for this execution request:** no migration was applied; no SQL execution test was run; no Auth/API integration test was run; no browser test was run. This document records the exact blockers and the required test cases so future evidence can be collected without confusing code inspection with execution.

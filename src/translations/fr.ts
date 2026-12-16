@@ -219,9 +219,8 @@ export const fr: TranslationDictionary = {
         description: 'Réservé aux coordinateurs, chargés d’assistance et administrateurs autorisés.',
       },
     },
-    registrationBlockedTitle: 'Nouvelles inscriptions par e-mail temporairement fermées',
-    registrationBlockedBody:
-      'Les nouvelles inscriptions citoyennes par e-mail ne sont pas ouvertes actuellement. Les utilisateurs existants peuvent se connecter normalement, réinitialiser leur mot de passe ou continuer avec Google.',
+    registrationBlockedTitle: 'Inscription citoyenne par e-mail',
+    registrationBlockedBody: 'Créez un compte citoyen avec votre adresse e-mail et un mot de passe.',
     roleConflictCitizenGuard:
       'Votre compte détient un rôle Prestataire de soutien ou Administrateur et ne peut pas créer de profil Citoyen.',
     roleCheckFailedError:

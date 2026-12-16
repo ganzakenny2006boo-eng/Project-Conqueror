@@ -480,6 +480,8 @@ export const rw: TranslationDictionary = {
       confirmDateLabel: 'Itariki n’Isaha Byemejwe',
       confirmLocationLabel: 'Aho Gahunda Izabera',
       submitConfirm: 'Emeza Gahunda',
+      rescheduleCoordinationNotice: 'Banza wemeze ko gahunda nshya mwumvikanyeho n’utanga ubufasha mbere yo kongera kohereza ubu busabe.',
+      resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha'
     },
     auditUnavailableBody: 'Ntabwo ufite uburenganzira bwo kureba inyandiko z’ubugenzuzi ubu.',
   },
@@ -488,6 +490,7 @@ export const rw: TranslationDictionary = {
     referral_consent_granted: { title: 'Uburenganzira bw’umuturage bwanditswe', message: 'Umuturage yemeye ko ubusabe busangizwa umutanga ubufasha kandi bwoherejwe kuri we.' },
     referral_consent_declined: { title: 'Kohereza ubusabe ntibyemewe', message: 'Umuturage ntiyemeye ko ubusabe busangizwa umutanga ubufasha. Ntubwohereze.' },
     referral_consent_withdrawn: { title: 'Uburenganzira bwo kohereza ubusabe bwakuweho', message: 'Uburenganzira bwakuweho. Ubusabe bwoherezwaga bwarahagaritswe kandi umutanga ubufasha ntashobora kongera kububona kuri Project Conqueror.' },
+    referral_resubmitted_after_reschedule: { title: 'Ubusabe bwoherejwe ku mutanga ubufasha', message: 'Nyuma yo kumvikana ku mpinduka, ubusabe bwasubijwe ku mutanga ubufasha kugira ngo yongere kubusuzuma no kubusubiza.' },
     referral_sent_to_provider: { title: 'Ubusabe bwoherejwe', message: 'Ubusabe bwawe wemeye ko busangizwa umutanga ubufasha bwoherejwe kuri we.' },
     appointment_sent_to_organization: { title: 'Ubusabe bushya bwakiriwe', message: 'Ikigo cyanyu cyahawe ubusabe bushya bwemewe n’umuturage kugira ngo kibusuzume.' },
     provider_response_approved: { title: 'Umutanga Ubufasha yemeye ubusabe', message: 'Umutanga Ubufasha watoranyijwe yemeye kwakira ubusabe bwawe.' },

@@ -3,6 +3,7 @@ export interface RpcSignatureSpec {
     | 'confirm_appointment'
     | 'decide_appointment_price'
     | 'is_active_admin'
+    | 'get_provider_org_staff'
     | 'propose_appointment_price'
     | 'respond_to_appointment'
     | 'send_appointment_to_organization';

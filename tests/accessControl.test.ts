@@ -139,3 +139,14 @@ test('Official Project Conqueror logo assets and wordmark are used across shared
   assert.match(readSrc('public/favicon.svg'), /#F5AD32/);
   assert.match(htmlSrc, /href="\/favicon\.svg"/);
 });
+
+test('Header keeps navigation available on tablet widths as well as mobile and desktop', () => {
+  const headerSrc = readSrc('src/components/Header.tsx');
+
+  // Desktop links/actions appear at lg; the collapsible navigation remains available below lg.
+  assert.match(headerSrc, /aria-label="Primary navigation" className="hidden lg:flex/);
+  assert.match(headerSrc, /className="hidden lg:flex items-center gap-3 shrink-0"/);
+  assert.match(headerSrc, /className="inline-flex h-10 w-10[^"]* lg:hidden shrink-0"/);
+  assert.match(headerSrc, /className="border-t border-border bg-card px-4 py-4 lg:hidden"/);
+  assert.doesNotMatch(headerSrc, /md:hidden/);
+});

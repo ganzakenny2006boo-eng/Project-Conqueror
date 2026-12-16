@@ -57,7 +57,7 @@ Test the same journey with English, Kinyarwanda and French selected. Confirm the
 1. Withdraw consent while a referral is still Draft: the ticket is cancelled, the provider receives no referral details, the citizen and admins are notified, and an audit entry is written.
 2. Withdraw consent after provider receipt but before provider response: the ticket is cancelled; provider summary, ticket row and provider notification queries return no rows; provider response RPC fails.
 3. Race withdrawal against provider response, price proposal, citizen price decision and appointment confirmation using two database sessions. Verify the ticket/consent row locks serialise the operations and no action succeeds after withdrawal commits.
-4. Withdraw consent after confirmation: the platform marks the referral ticket Cancelled and notifies citizen, provider and admins. Verify this platform status does not claim that any external clinical appointment or provider-held copy has been physically erased.
+4. Withdraw consent after confirmation: the platform marks the referral ticket Cancelled and notifies citizen, provider and admins. Verify this platform status does not claim that any external clinical appointment or provider-held copy has been physically erased. Refresh the provider session before checking access; information already viewed or copied cannot be recalled by the platform.
 5. Verify the provider cannot access any subsequent referral information through REST, RPC, realtime or notification queries after withdrawal.
 
 ## Current test blockers
@@ -66,7 +66,7 @@ Test the same journey with English, Kinyarwanda and French selected. Confirm the
 - No Supabase development branch exists yet. Creating one currently has a quoted cost of USD $0.01344 per hour. It has not been created because paid infrastructure requires owner approval.
 - The migration has not been applied to an isolated database, so the new RPCs have not been executed or integration-tested. They are not available in production.
 - No isolated test Auth accounts exist yet. They must be created in the development branch before the role-based API and UI journey can be executed.
-- GitHub CI verifies TypeScript, automated repository tests and the production build. It does not replace authenticated browser or database integration tests.
+- An earlier GitHub Actions run passed TypeScript, repository tests and the production build on an older commit. No Actions run exists for the current branch head because the follow-up commits use [skip ci] to avoid potentially billable runs. Therefore there is no current-head CI result, and CI would not replace authenticated browser or database integration tests.
 
 ## Migration
 
@@ -80,4 +80,4 @@ Apply this migration only to the approved isolated development branch during tes
 - Aiven publishes a no-signup PostgreSQL playground that runs in the browser and keeps the temporary database in browser memory. It can execute ordinary PostgreSQL DDL and PL/pgSQL, but it is not connected to this repository or the Supabase project.
 - Open-source PGlite is a real PostgreSQL build for browser/Node/Bun and is suitable for isolated unit/CI tests. The repository does not currently include PGlite or a PostgreSQL migration harness, and the current runtime has no installed PGlite package.
 - These sandboxes do not reproduce the actual Supabase Auth schema, auth.uid() JWT context, Supabase roles/grants, RLS API behaviour, PostgREST exposure, Realtime or the project's private helper functions unless a complete test harness is built. A successful run there would be a limited SQL execution check, not Supabase integration evidence.
-- No SQL execution test was run during this work. No schema or test data was written to production. No paid Supabase branch/project was created, and GitHub Actions was not triggered.
+- The connected production database reports PostgreSQL 17.12. No SQL execution test was run during this work. No schema or test data was written to production. No paid Supabase branch/project was created, and GitHub Actions was not triggered.

@@ -462,10 +462,9 @@ export function AdminPortalPage() {
                           </dl>
 
                           {ticket.status === 'Draft' && (
-                            <BackendNotice
-                              title={t.adminPortal.requestActions.awaitingConsent}
-                              body={t.adminPortal.requestActions.awaitingConsent}
-                            />
+                            <p className="text-xs leading-relaxed text-ink-muted">
+                              {t.adminPortal.requestActions.awaitingConsent}
+                            </p>
                           )}
 
                           {/* Authorised Super Administrator controls only: propose_appointment_price() & confirm_appointment() */}

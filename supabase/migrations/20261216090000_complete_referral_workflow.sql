@@ -276,6 +276,7 @@ declare
   v_user_id uuid := auth.uid();
   v_request_id uuid;
   v_old_status text;
+  v_request_status text;
 begin
   if v_user_id is null or p_ticket_id is null then
     raise exception 'Sign in and a referral ticket are required.';
@@ -300,6 +301,13 @@ begin
   insert into public.appointment_ticket_history (
     appointment_ticket_id, old_status, new_status, changed_by
   ) values (p_ticket_id, v_old_status, 'Declined by citizen', v_user_id);
+
+  select r.status into v_request_status from public.requests r where r.id = v_request_id for update;
+  if v_request_status is distinct from 'Pending' then
+    update public.requests set status = 'Pending', updated_at = pg_catalog.now() where id = v_request_id;
+    insert into public.request_status_history (request_id, old_status, new_status, changed_by)
+    values (v_request_id, v_request_status, 'Pending', v_user_id);
+  end if;
 
   insert into public.account_notifications (
     recipient_user_id, appointment_ticket_id, request_id,
@@ -502,6 +510,8 @@ declare
   v_title text;
   v_message text;
   v_notification_type text;
+  v_request_old_status text;
+  v_request_new_status text;
 begin
   if v_user_id is null or p_ticket_id is null then
     raise exception 'Sign in and an appointment ticket are required.';
@@ -553,6 +563,18 @@ begin
   insert into public.appointment_ticket_history (
     appointment_ticket_id, old_status, new_status, changed_by
   ) values (p_ticket_id, v_old_status, v_new_status, v_user_id);
+
+  v_request_new_status := case p_response
+    when 'Approved' then 'In progress'
+    when 'Rejected' then 'Pending'
+    else 'Under review'
+  end;
+  select r.status into v_request_old_status from public.requests r where r.id = v_request_id for update;
+  if v_request_old_status is distinct from v_request_new_status then
+    update public.requests set status = v_request_new_status, updated_at = pg_catalog.now() where id = v_request_id;
+    insert into public.request_status_history (request_id, old_status, new_status, changed_by)
+    values (v_request_id, v_request_old_status, v_request_new_status, v_user_id);
+  end if;
 
   insert into public.account_notifications (
     recipient_user_id, appointment_ticket_id, request_id,
@@ -606,6 +628,8 @@ declare
   v_notification_type text;
   v_title text;
   v_message text;
+  v_request_old_status text;
+  v_request_new_status text;
 begin
   if v_user_id is null or p_ticket_id is null then
     raise exception 'Sign in and an appointment ticket are required.';
@@ -661,6 +685,14 @@ begin
   insert into public.appointment_ticket_history (
     appointment_ticket_id, old_status, new_status, changed_by
   ) values (p_ticket_id, v_old_status, v_new_status, v_user_id);
+
+  v_request_new_status := case p_decision when 'Accepted' then 'In progress' else 'Pending' end;
+  select r.status into v_request_old_status from public.requests r where r.id = v_request_id for update;
+  if v_request_old_status is distinct from v_request_new_status then
+    update public.requests set status = v_request_new_status, updated_at = pg_catalog.now() where id = v_request_id;
+    insert into public.request_status_history (request_id, old_status, new_status, changed_by)
+    values (v_request_id, v_request_old_status, v_request_new_status, v_user_id);
+  end if;
 
   insert into public.account_notifications (
     recipient_user_id, appointment_ticket_id, request_id,

@@ -181,7 +181,8 @@ test('provider receives a readable generic withdrawal notice after referral acce
   assert.match(body, /recipient_user_id, appointment_ticket_id, request_id/);
   assert.match(body, /om\.user_id, v_ticket\.id, v_request_id/);
   assert.match(body, /referral_consent_withdrawn/);
-  assert.match(workflow, /create policy "organization_admins_read_referral_consent_withdrawal_notifications"[\s\S]*notification_type = 'referral_consent_withdrawn'[\s\S]*om\.user_id = \(select auth\.uid\(\)\)/);
+  assert.match(workflow, /create policy \"organization_admins_read_referral_consent_withdrawal_notifications\"[\\s\\S]*notification_type = 'referral_consent_withdrawn'[\\s\\S]*private\\.organization_can_read_withdrawal_notification\\(appointment_ticket_id\\)/);
+  assert.match(workflow, /create or replace function private\\.organization_can_read_withdrawal_notification[\\s\\S]*security definer[\\s\\S]*auth\\.uid\\(\\) is not null[\\s\\S]*t\\.status = 'Cancelled'/);
   assert.match(workflow, /t\.status = 'Cancelled'/);
 });
 

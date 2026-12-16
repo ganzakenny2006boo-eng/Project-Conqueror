@@ -1,0 +1,748 @@
+-- Referral workflow completion. This migration is committed to the feature branch only.
+-- It has NOT been applied to the production Supabase project.
+-- All writes are authenticated, role/ownership checked, and limited to the
+-- specific request, verified provider, consented ticket and assigned tenant.
+
+create or replace function public.create_appointment_ticket(
+  p_request_id uuid,
+  p_organization_id uuid
+)
+returns table(ticket_id uuid, ticket_code text)
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_service_id uuid;
+  v_request_status text;
+  v_ticket_id uuid;
+  v_ticket_code text;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.active is true
+      and am.admin_role in ('super_admin', 'coordinator', 'support_officer')
+  ) then
+    raise exception 'An active referral coordinator is required.';
+  end if;
+
+  if p_request_id is null or p_organization_id is null then
+    raise exception 'A request and Support Provider are required.';
+  end if;
+
+  select r.citizen_id, r.service_id, r.status
+    into v_citizen_id, v_service_id, v_request_status
+  from public.requests r
+  where r.id = p_request_id
+  for update;
+
+  if not found then
+    raise exception 'Support request not found.';
+  end if;
+
+  if v_request_status in ('Served', 'Unavailable', 'Closed') then
+    raise exception 'This support request is no longer open for referral.';
+  end if;
+
+  if not exists (
+    select 1 from public.organizations o
+    where o.id = p_organization_id and o.verified is true
+  ) then
+    raise exception 'Only a verified Support Provider can receive a referral.';
+  end if;
+
+  if not exists (
+    select 1 from public.organization_members om
+    where om.organization_id = p_organization_id
+      and om.member_role = 'organization_admin'
+      and om.active is true
+  ) then
+    raise exception 'The selected Support Provider has no active authorised administrator.';
+  end if;
+
+  if v_service_id is not null and not exists (
+    select 1 from public.services s
+    where s.id = v_service_id
+      and s.organization_id = p_organization_id
+      and s.active is true
+  ) then
+    raise exception 'The selected Support Provider does not offer the requested service.';
+  end if;
+
+  if exists (
+    select 1 from public.appointment_tickets t
+    where t.request_id = p_request_id
+      and t.status not in ('Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed')
+  ) then
+    raise exception 'This request already has an active referral ticket.';
+  end if;
+
+  insert into public.appointment_tickets (
+    citizen_id, request_id, organization_id, created_by, status
+  )
+  values (
+    v_citizen_id, p_request_id, p_organization_id, v_user_id, 'Draft'
+  )
+  returning id, appointment_tickets.ticket_code
+    into v_ticket_id, v_ticket_code;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (v_ticket_id, null, 'Draft', v_user_id);
+
+  if v_request_status <> 'Under review' then
+    update public.requests
+    set status = 'Under review', updated_at = pg_catalog.now()
+    where id = p_request_id;
+
+    insert into public.request_status_history (
+      request_id, old_status, new_status, changed_by
+    ) values (p_request_id, v_request_status, 'Under review', v_user_id);
+  end if;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, v_ticket_id, p_request_id,
+    'referral_consent_requested',
+    'Review a proposed Support Provider referral',
+    'Project Conqueror has selected a verified Support Provider for your request. Please review the provider and decide whether you consent to sharing your request details.',
+    'in_app', 'pending'
+  );
+
+  return query select v_ticket_id, v_ticket_code;
+end;
+$function$;
+
+revoke all on function public.create_appointment_ticket(uuid, uuid) from public, anon;
+grant execute on function public.create_appointment_ticket(uuid, uuid) to authenticated;
+
+
+create or replace function public.grant_referral_consent(
+  p_ticket_id uuid,
+  p_language text default 'en'
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_organization_name text;
+  v_consent_text text;
+begin
+  if v_user_id is null or p_ticket_id is null then
+    raise exception 'Sign in and a referral ticket are required.';
+  end if;
+
+  if p_language not in ('en', 'rw', 'fr') then
+    raise exception 'Choose a supported language.';
+  end if;
+
+  select t.request_id, t.organization_id, o.name
+    into v_request_id, v_organization_id, v_organization_name
+  from public.appointment_tickets t
+  join public.organizations o on o.id = t.organization_id and o.verified is true
+  join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
+  where t.id = p_ticket_id
+    and t.citizen_id = v_user_id
+    and t.status = 'Draft'
+  for update of t;
+
+  if not found then
+    raise exception 'This referral is not awaiting your consent.';
+  end if;
+
+  if exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_user_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Active consent is already recorded for this referral.';
+  end if;
+
+  v_consent_text := case p_language
+    when 'rw' then
+      'Nemeye ko ibisobanuro by''ubusabe bwanjye bwo gufashwa bisangizwa ' ||
+      v_organization_name ||
+      ' kugira ngo busuzumwe kandi busubizwe ku bijyanye n''ubu busabe. Nzi ko nshobora gukuraho ubu burenganzira.'
+    when 'fr' then
+      'J''autorise le partage des informations de ma demande avec ' ||
+      v_organization_name ||
+      ' afin que ce prestataire puisse examiner ma demande et y répondre. Je comprends que je peux retirer mon consentement.'
+    else
+      'I consent to sharing the information in my support request with ' ||
+      v_organization_name ||
+      ' so this provider can review and respond to my referral. I understand that I can withdraw my consent.'
+  end;
+
+  insert into public.consent_records (
+    citizen_id, request_id, organization_id, consent_given,
+    consent_text, consented_at, withdrawn_at
+  ) values (
+    v_user_id, v_request_id, v_organization_id, true,
+    v_consent_text, pg_catalog.now(), null
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'referral_consent_granted',
+    'Citizen consent recorded',
+    'The citizen has consented to sharing this request with the selected Support Provider. The referral can now be sent.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  return 'Consent recorded';
+end;
+$function$;
+
+revoke all on function public.grant_referral_consent(uuid, text) from public, anon;
+grant execute on function public.grant_referral_consent(uuid, text) to authenticated;
+
+
+create or replace function public.decline_referral_consent(p_ticket_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_request_id uuid;
+  v_old_status text;
+begin
+  if v_user_id is null or p_ticket_id is null then
+    raise exception 'Sign in and a referral ticket are required.';
+  end if;
+
+  select t.request_id, t.status
+    into v_request_id, v_old_status
+  from public.appointment_tickets t
+  where t.id = p_ticket_id
+    and t.citizen_id = v_user_id
+  for update;
+
+  if not found or v_old_status <> 'Draft' then
+    raise exception 'This referral is not awaiting your decision.';
+  end if;
+
+  update public.appointment_tickets
+  set status = 'Declined by citizen',
+      price_decision = 'Declined',
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Declined by citizen', v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'referral_consent_declined',
+    'Citizen did not consent to this referral',
+    'The citizen did not consent to sharing this request with the selected Support Provider. Do not send the referral.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  return 'Referral declined';
+end;
+$function$;
+
+revoke all on function public.decline_referral_consent(uuid) from public, anon;
+grant execute on function public.decline_referral_consent(uuid) to authenticated;
+
+
+create or replace function public.get_provider_referral_details(p_ticket_id uuid)
+returns table (
+  citizen_full_name text,
+  citizen_district text,
+  request_reference text,
+  request_description text,
+  service_name text,
+  request_created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null or p_ticket_id is null then
+    raise exception 'Sign in and a referral ticket are required.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.appointment_tickets t
+    join public.organizations o on o.id = t.organization_id and o.verified is true
+    join public.organization_members om
+      on om.organization_id = t.organization_id
+     and om.user_id = v_user_id
+     and om.active is true
+     and om.member_role = 'organization_admin'
+    join public.consent_records c
+      on c.citizen_id = t.citizen_id
+     and c.request_id = t.request_id
+     and c.organization_id = t.organization_id
+     and c.consent_given is true
+     and c.consented_at is not null
+     and c.withdrawn_at is null
+    where t.id = p_ticket_id
+      and t.status in (
+        'Sent to organization', 'Received by organization',
+        'Awaiting doctor response', 'Awaiting citizen price approval',
+        'Awaiting appointment confirmation', 'Confirmed'
+      )
+  ) then
+    raise exception 'You are not authorised to view this referral summary.';
+  end if;
+
+  return query
+  select c.full_name, c.district, r.reference_number, r.description,
+         s.name, r.created_at
+  from public.appointment_tickets t
+  join public.citizens c on c.id = t.citizen_id
+  join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
+  left join public.services s on s.id = r.service_id
+  where t.id = p_ticket_id;
+end;
+$function$;
+
+revoke all on function public.get_provider_referral_details(uuid) from public, anon;
+grant execute on function public.get_provider_referral_details(uuid) to authenticated;
+
+
+create or replace function public.send_appointment_to_organization(p_ticket_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_ticket_code text;
+  v_old_status text;
+  v_request_id uuid;
+  v_citizen_id uuid;
+  v_organization_id uuid;
+  v_notification_count integer := 0;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.admin_role in ('super_admin', 'coordinator', 'support_officer')
+      and am.active is true
+  ) then
+    raise exception 'An active referral coordinator is required.';
+  end if;
+
+  select t.ticket_code, t.status, t.request_id, t.citizen_id, t.organization_id
+    into v_ticket_code, v_old_status, v_request_id, v_citizen_id, v_organization_id
+  from public.appointment_tickets t
+  join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
+  join public.organizations o on o.id = t.organization_id and o.verified is true
+  where t.id = p_ticket_id
+  for update of t;
+
+  if not found or v_old_status <> 'Draft' then
+    raise exception 'Only a valid draft referral can be sent.';
+  end if;
+
+  if not exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_citizen_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Recorded active citizen consent is required.';
+  end if;
+
+  if not exists (
+    select 1 from public.organization_members om
+    where om.organization_id = v_organization_id
+      and om.member_role = 'organization_admin'
+      and om.active is true
+  ) then
+    raise exception 'No active Support Provider administrator is available.';
+  end if;
+
+  update public.appointment_tickets
+  set status = 'Sent to organization', updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Sent to organization', v_user_id);
+
+  v_notification_count := private.create_appointment_sent_notifications(p_ticket_id);
+  if v_notification_count = 0 then
+    raise exception 'No provider notification could be created.';
+  end if;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    'referral_sent_to_provider',
+    'Your referral has been sent',
+    'Your consented support request has been sent to the selected Support Provider.',
+    'in_app', 'pending'
+  );
+
+  update public.requests
+  set status = 'Awaiting organization response', updated_at = pg_catalog.now()
+  where id = v_request_id;
+
+  return v_ticket_code;
+end;
+$function$;
+
+revoke all on function public.send_appointment_to_organization(uuid) from public, anon;
+grant execute on function public.send_appointment_to_organization(uuid) to authenticated;
+
+
+create or replace function public.respond_to_appointment(
+  p_ticket_id uuid,
+  p_response text,
+  p_notes text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+  v_old_response text;
+  v_new_status text;
+  v_title text;
+  v_message text;
+  v_notification_type text;
+begin
+  if v_user_id is null or p_ticket_id is null then
+    raise exception 'Sign in and an appointment ticket are required.';
+  end if;
+
+  if p_response not in ('Approved', 'Rejected', 'Reschedule requested') then
+    raise exception 'Invalid Support Provider response.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status, t.organization_response
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status, v_old_response
+  from public.appointment_tickets t
+  where t.id = p_ticket_id
+  for update;
+
+  if not found or not private.organization_can_access_ticket(p_ticket_id) then
+    raise exception 'You are not authorised to respond to this referral.';
+  end if;
+
+  if v_old_status not in ('Sent to organization', 'Received by organization')
+     or v_old_response is distinct from 'Pending' then
+    raise exception 'This referral cannot receive another response.';
+  end if;
+
+  if p_response = 'Approved' then
+    v_new_status := 'Received by organization';
+    v_notification_type := 'provider_response_approved';
+    v_title := 'Support Provider accepted the referral';
+    v_message := 'The selected Support Provider has accepted your referral.';
+  elsif p_response = 'Rejected' then
+    v_new_status := 'Declined by organization';
+    v_notification_type := 'provider_response_rejected';
+    v_title := 'Support Provider declined the referral';
+    v_message := 'The selected Support Provider cannot accept this referral.';
+  else
+    v_new_status := 'Reschedule requested';
+    v_notification_type := 'provider_reschedule_requested';
+    v_title := 'Support Provider requested a change';
+    v_message := 'The selected Support Provider has requested a change to the proposed arrangements.';
+  end if;
+
+  update public.appointment_tickets
+  set organization_response = p_response,
+      organization_response_notes = nullif(pg_catalog.btrim(p_notes), ''),
+      status = v_new_status,
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, v_new_status, v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    v_notification_type, v_title, v_message, 'in_app', 'pending'
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'provider_response_received',
+    'Support Provider response received',
+    'A Support Provider has responded to the referral. Review the response and next steps.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  return v_new_status;
+end;
+$function$;
+
+revoke all on function public.respond_to_appointment(uuid, text, text) from public, anon;
+grant execute on function public.respond_to_appointment(uuid, text, text) to authenticated;
+
+
+create or replace function public.decide_appointment_price(
+  p_ticket_id uuid,
+  p_decision text
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+  v_new_status text;
+  v_notification_type text;
+  v_title text;
+  v_message text;
+begin
+  if v_user_id is null or p_ticket_id is null then
+    raise exception 'Sign in and an appointment ticket are required.';
+  end if;
+
+  if p_decision not in ('Accepted', 'Declined') then
+    raise exception 'Choose Accepted or Declined.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status
+  from public.appointment_tickets t
+  join public.requests r on r.id = t.request_id and r.citizen_id = t.citizen_id
+  where t.id = p_ticket_id
+    and t.citizen_id = v_user_id
+    and t.price_decision = 'Pending'
+    and t.agreed_price is not null
+  for update of t;
+
+  if not found or v_old_status <> 'Awaiting citizen price approval' then
+    raise exception 'This price decision is not available to your account.';
+  end if;
+
+  if not exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_citizen_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Active citizen consent is required.';
+  end if;
+
+  if p_decision = 'Accepted' then
+    v_new_status := 'Awaiting appointment confirmation';
+    v_notification_type := 'citizen_accepted_price';
+    v_title := 'Citizen accepted the proposed price';
+    v_message := 'The citizen has accepted the proposed appointment price. Please continue with appointment confirmation.';
+  else
+    v_new_status := 'Declined by citizen';
+    v_notification_type := 'citizen_declined_price';
+    v_title := 'Citizen declined the proposed price';
+    v_message := 'The citizen has declined the proposed appointment price. Please review the appointment.';
+  end if;
+
+  update public.appointment_tickets
+  set price_decision = p_decision, status = v_new_status,
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, v_new_status, v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select om.user_id, p_ticket_id, v_request_id,
+    v_notification_type, v_title, v_message, 'in_app', 'pending'
+  from public.organization_members om
+  where om.organization_id = v_organization_id
+    and om.member_role = 'organization_admin'
+    and om.active is true;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'citizen_price_decision',
+    'Citizen price decision received',
+    'The citizen has recorded a decision on the proposed appointment price.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  return v_new_status;
+end;
+$function$;
+
+revoke all on function public.decide_appointment_price(uuid, text) from public, anon;
+grant execute on function public.decide_appointment_price(uuid, text) to authenticated;
+
+
+create or replace function public.confirm_appointment(
+  p_ticket_id uuid,
+  p_confirmed_at timestamptz,
+  p_location text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.admin_role = 'super_admin'
+      and am.active is true
+  ) then
+    raise exception 'Only an active super administrator can confirm appointments.';
+  end if;
+
+  if p_ticket_id is null or p_confirmed_at is null or p_confirmed_at <= pg_catalog.now() then
+    raise exception 'Choose a future appointment date and time.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status
+  from public.appointment_tickets t
+  where t.id = p_ticket_id
+    and t.price_decision = 'Accepted'
+    and t.organization_response = 'Approved'
+  for update;
+
+  if not found or v_old_status <> 'Awaiting appointment confirmation' then
+    raise exception 'Provider approval and citizen price acceptance are required before confirmation.';
+  end if;
+
+  if not exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_citizen_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Active citizen consent is required for confirmation.';
+  end if;
+
+  update public.appointment_tickets
+  set confirmed_appointment_at = p_confirmed_at,
+      appointment_location = nullif(pg_catalog.btrim(p_location), ''),
+      status = 'Confirmed',
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Confirmed', v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'Your appointment has been confirmed. Sign in to review the appointment details.',
+    'in_app', 'pending'
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select om.user_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'The appointment has been confirmed by Project Conqueror.',
+    'in_app', 'pending'
+  from public.organization_members om
+  where om.organization_id = v_organization_id
+    and om.member_role = 'organization_admin'
+    and om.active is true;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'The appointment has been confirmed. Review the appointment record.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  return 'Confirmed';
+end;
+$function$;
+
+revoke all on function public.confirm_appointment(uuid, timestamptz, text) from public, anon;
+grant execute on function public.confirm_appointment(uuid, timestamptz, text) to authenticated;

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
@@ -252,7 +252,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setSession(nextSession ?? null);
       setUser(nextSession?.user ?? null);
-      resolveUserContext(nextSession?.user ?? null, nextRecovery, isIncompleteRegistration);
+
+      // Supabase auth callbacks run while its auth lock is held. Defer role
+      // lookups so RPC/PostgREST calls cannot deadlock against that lock.
+      window.setTimeout(() => {
+        if (mounted) {
+          void resolveUserContext(nextSession?.user ?? null, nextRecovery, isIncompleteRegistration);
+        }
+      }, 0);
     });
 
     return () => {

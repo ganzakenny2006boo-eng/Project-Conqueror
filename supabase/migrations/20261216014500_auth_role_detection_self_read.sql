@@ -1,7 +1,7 @@
 -- Project Conqueror
--- Draft only: self-row SELECT access for authenticated role resolution.
--- Target: fix/auth-role-detection
--- This file has NOT been executed against the production database.
+-- Applied to the existing Supabase production project on 2026-12-16.
+-- Source branch: fix/auth-role-detection
+-- The rollback section below is documentation only; do not run without approval.
 --
 -- Pre-conditions verified on 2026-12-16:
 --   * both tables have user_id UUID NOT NULL and active BOOLEAN NOT NULL

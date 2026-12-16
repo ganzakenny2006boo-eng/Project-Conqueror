@@ -29,7 +29,7 @@ import type {
   ServiceRow,
 } from '../types/database';
 
-type AdminTab = 'overview' | 'providers' | 'services' | 'requests' | 'appointments' | 'audit';
+type AdminTab = 'overview' | 'providers' | 'services' | 'requests' | 'appointments' | 'audit' | 'notifications';
 
 export function AdminPortalPage() {
   const { t } = useLanguage();

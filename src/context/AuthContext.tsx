@@ -4,6 +4,7 @@ import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
   checkIsActiveAdmin,
   fetchCitizenProfile,
+  ensureCitizenProfile,
   fetchProviderMemberships,
   fetchProviderOrganization,
   resolveOwnAdminRole,
@@ -206,6 +207,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } else {
             setAccountKind('citizen');
           }
+          setLoading(false);
+          return;
+        }
+
+        // New citizen OAuth/email registrations are provisioned automatically.
+        // Administrator and provider memberships were checked above and always win.
+        const authProvider = String(activeUser.app_metadata?.provider ?? '');
+        const accountType = String(activeUser.user_metadata?.account_type ?? '');
+        const shouldProvisionCitizen = authProvider === 'google' || accountType === 'citizen';
+        if (shouldProvisionCitizen) {
+          const metadata = activeUser.user_metadata ?? {};
+          const emailName = activeUser.email?.split('@')[0]?.replace(/[._-]+/g, ' ').trim();
+          const fullName = String(metadata.full_name ?? metadata.name ?? emailName ?? 'Citizen').trim();
+          const language = String(metadata.preferred_language ?? 'en');
+          const district = metadata.district ? String(metadata.district) : null;
+          const profileRes = await ensureCitizenProfile({
+            id: activeUser.id,
+            full_name: fullName || 'Citizen',
+            preferred_language: ['en', 'rw', 'fr'].includes(language) ? language : 'en',
+            district,
+          });
+          if (!isCurrentResolution()) return;
+          if (profileRes.error || !profileRes.data) {
+            setCitizenProfile(null);
+            setAccountKind('unassigned');
+            setAuthError(profileRes.error ?? 'unavailable');
+            setLoading(false);
+            return;
+          }
+          setCitizenProfile(profileRes.data);
+          if (profileRes.data.preferred_language) {
+            setLanguage(normalizeLanguage(profileRes.data.preferred_language));
+          }
+          setAccountKind('citizen');
           setLoading(false);
           return;
         }

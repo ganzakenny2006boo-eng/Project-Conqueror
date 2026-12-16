@@ -77,6 +77,7 @@ test('all 6 existing public RPC names and parameter signatures match Supabase co
   assert.deepEqual(byName.get('decide_appointment_price'), ['p_ticket_id', 'p_decision']);
   assert.deepEqual(byName.get('confirm_appointment'), ['p_ticket_id', 'p_confirmed_at', 'p_location']);
   assert.deepEqual(byName.get('is_active_admin'), []);
+  assert.deepEqual(byName.get('get_provider_org_staff'), ['p_organization_id']);
 
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
   assert.match(serviceSrc, /\.rpc\('send_appointment_to_organization',\s*\{\s*p_ticket_id:/);

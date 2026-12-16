@@ -141,6 +141,14 @@ export interface TranslationDictionary {
     sendRecoveryOtpButton: string;
     verifyRecoveryOtpButton: string;
     updatePasswordButton: string;
+    resendRecoveryOtp: string;
+    resendWait: string;
+    resendReady: string;
+    recoveryEmailSent: string;
+    passwordRequirements: string;
+    showPassword: string;
+    hidePassword: string;
+    passwordResetSuccess: string;
     returnToLogin: string;
     incompleteSessionWarning: string;
     recoverySessionWarning: string;

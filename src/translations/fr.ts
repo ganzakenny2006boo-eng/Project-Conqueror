@@ -481,6 +481,8 @@ export const fr: TranslationDictionary = {
       confirmDateLabel: 'Date et heure confirmées',
       confirmLocationLabel: 'Lieu confirmé',
       submitConfirm: 'Confirmer le rendez-vous',
+      rescheduleCoordinationNotice: 'Vérifiez que les nouvelles modalités ont été convenues avec le prestataire avant de rouvrir cette orientation.',
+      resendAfterReschedule: 'Renvoyer au prestataire pour une nouvelle réponse'
     },
     auditUnavailableBody: 'Vous n’avez pas actuellement l’autorisation de consulter les journaux d’audit.',
   },
@@ -489,6 +491,7 @@ export const fr: TranslationDictionary = {
     referral_consent_granted: { title: 'Consentement du citoyen enregistré', message: 'Le citoyen a autorisé le partage de sa demande et l’orientation a été envoyée au prestataire sélectionné.' },
     referral_consent_declined: { title: 'Orientation non autorisée', message: 'Le citoyen n’a pas autorisé le partage de sa demande. N’envoyez pas l’orientation.' },
     referral_consent_withdrawn: { title: 'Consentement à l’orientation retiré', message: 'Le consentement a été retiré. L’orientation a été annulée et le prestataire ne peut plus y accéder via Project Conqueror.' },
+    referral_resubmitted_after_reschedule: { title: 'Orientation renvoyée au prestataire', message: 'Après la coordination du changement demandé, l’orientation a été renvoyée au prestataire pour une nouvelle réponse.' },
     referral_sent_to_provider: { title: 'Orientation envoyée', message: 'Votre demande de soutien, dont vous avez autorisé le partage, a été envoyée au Prestataire de soutien sélectionné.' },
     appointment_sent_to_organization: { title: 'Nouvelle orientation reçue', message: 'Une nouvelle orientation autorisée par le citoyen est disponible pour votre organisation.' },
     provider_response_approved: { title: 'Le Prestataire de soutien accepte l’orientation', message: 'Le Prestataire de soutien sélectionné a accepté votre orientation.' },

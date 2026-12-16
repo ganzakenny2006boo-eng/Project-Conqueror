@@ -140,6 +140,15 @@ export interface AdminMemberRow {
   created_at: string;
 }
 
+export interface ProviderReferralDetails {
+  citizen_full_name: string;
+  citizen_district: string | null;
+  request_reference: string;
+  request_description: string;
+  service_name: string | null;
+  request_created_at: string;
+}
+
 export interface AppointmentTicketRow {
   id: string;
   ticket_code: string;

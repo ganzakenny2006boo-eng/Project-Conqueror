@@ -351,6 +351,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
             aria-selected={mode === tab}
             onClick={() => {
               setMode(tab);
+              if (tab === 'recovery') setRecStep(1);
               setError(null);
               setNotice(null);
             }}
@@ -408,6 +409,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   type="button"
                   onClick={() => {
                     setMode('recovery');
+                    setRecStep(1);
                     setError(null);
                   }}
                   className="text-xs font-medium text-brand hover:underline"

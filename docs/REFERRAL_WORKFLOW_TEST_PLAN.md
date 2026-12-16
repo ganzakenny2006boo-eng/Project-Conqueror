@@ -21,7 +21,7 @@ Use a test-only provider organisation whose name begins TEST ONLY — DO NOT CON
 2. Citizen can browse the verified Support Provider directory and active services, then submit a private support request.
 3. An active super admin, coordinator or support officer chooses a verified provider and creates a draft referral ticket.
 4. The citizen receives an in-app notification and sees the selected provider and the full consent statement in their preferred language.
-5. The citizen must explicitly tick the consent checkbox. Granting consent records the exact provider-specific consent text and timestamp, then sends the referral to the provider. Declining consent closes that draft referral without sharing the request.
+5. The citizen must explicitly tick the consent checkbox. Granting consent records the exact provider-specific consent text and timestamp, then sends the referral to the provider. Declining consent closes that draft referral without sharing the request. Withdrawing previously granted consent is handled by a dedicated RPC: it serialises against provider/admin actions, cancels active tickets, blocks further provider access, notifies the parties and writes an audit record.
 6. Only the assigned organisation's active organisation administrator can read the consented referral summary and respond. The summary contains the citizen's name, district, request reference, request description and selected service; it does not return the citizen's email or phone.
 7. Provider response is recorded; the citizen and authorised administrators receive in-app notifications.
 8. An active super admin proposes the RWF price after provider approval. The citizen accepts or declines.
@@ -35,6 +35,10 @@ Use separate authenticated sessions and verify that:
 - A citizen cannot call provider referral-summary RPCs.
 - A provider administrator cannot read a ticket assigned to another organisation.
 - A provider administrator cannot read a ticket before the citizen consents.
+- After consent withdrawal, the assigned provider cannot read the ticket, referral summary, or consent-gated notifications, and cannot respond, propose a price or confirm.
+- A second concurrent provider/admin action waiting on the consent row fails after a withdrawal commits; if the action obtains the lock first, the withdrawal waits and then cancels the referral.
+- An unauthorised citizen cannot withdraw another citizen's consent; a second withdrawal attempt fails without changing records.
+- Authenticated clients cannot directly update consent columns; withdrawal must use the audited RPC.
 - A provider administrator cannot access internal administrator notes.
 - A provider cannot propose prices or confirm appointments.
 - A coordinator/support officer cannot propose prices or confirm appointments.
@@ -48,11 +52,19 @@ For each step, capture the test account role, test ticket code, status before/af
 
 Test the same journey with English, Kinyarwanda and French selected. Confirm the consent statement and all in-app notification copy are displayed in the selected language.
 
+## Consent withdrawal and concurrency scenarios
+
+1. Withdraw consent while a referral is still Draft: the ticket is cancelled, the provider receives no referral details, the citizen and admins are notified, and an audit entry is written.
+2. Withdraw consent after provider receipt but before provider response: the ticket is cancelled; provider summary, ticket row and provider notification queries return no rows; provider response RPC fails.
+3. Race withdrawal against provider response, price proposal, citizen price decision and appointment confirmation using two database sessions. Verify the ticket/consent row locks serialise the operations and no action succeeds after withdrawal commits.
+4. Withdraw consent after confirmation: the platform marks the referral ticket Cancelled and notifies citizen, provider and admins. Verify this platform status does not claim that any external clinical appointment or provider-held copy has been physically erased.
+5. Verify the provider cannot access any subsequent referral information through REST, RPC, realtime or notification queries after withdrawal.
+
 ## Current test blockers
 
 - Production has no provider organisations, services, requests, appointment tickets or consent records. This is intentional; no test data has been inserted there.
 - No Supabase development branch exists yet. Creating one currently has a quoted cost of USD $0.01344 per hour. It has not been created because paid infrastructure requires owner approval.
-- The migration has not been applied to a database, so the new RPCs are not available in production.
+- The migration has not been applied to an isolated database, so the new RPCs have not been executed or integration-tested. They are not available in production.
 - No isolated test Auth accounts exist yet. They must be created in the development branch before the role-based API and UI journey can be executed.
 - GitHub CI verifies TypeScript, automated repository tests and the production build. It does not replace authenticated browser or database integration tests.
 

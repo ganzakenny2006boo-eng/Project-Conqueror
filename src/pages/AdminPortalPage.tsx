@@ -10,16 +10,21 @@ import {
   fetchAdminOrganizations,
   fetchAdminRequests,
   fetchAdminServices,
+  fetchVerifiedProviders,
+  fetchActivePublicServices,
+  fetchAccountNotifications,
   rpcConfirmAppointment,
   rpcProposeAppointmentPrice,
-  rpcSendAppointmentToOrganization,
+  rpcCreateAppointmentTicket,
   type SafeServiceError,
 } from '../services/supabaseService';
 import { formatServiceError } from '../translations';
 import type {
+  AccountNotificationRow,
   AppointmentTicketRow,
   AuditLogRow,
   OrganizationRow,
+  PublicServiceWithProvider,
   RequestRow,
   ServiceRow,
 } from '../types/database';
@@ -28,7 +33,7 @@ type AdminTab = 'overview' | 'providers' | 'services' | 'requests' | 'appointmen
 
 export function AdminPortalPage() {
   const { t } = useLanguage();
-  const { adminRole } = useAuth();
+  const { adminRole, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(true);
@@ -37,6 +42,10 @@ export function AdminPortalPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
+  const [verifiedProviders, setVerifiedProviders] = useState<OrganizationRow[]>([]);
+  const [publicServices, setPublicServices] = useState<PublicServiceWithProvider[]>([]);
+  const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
+  const [selectedProviderByRequest, setSelectedProviderByRequest] = useState<Record<string, string>>({});
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
@@ -59,7 +68,7 @@ export function AdminPortalPage() {
     setAuditError(null);
 
     const canReadOversightData = isSuperAdmin || isAuditor;
-    const [orgRes, srvRes, reqRes, appRes] = await Promise.all([
+    const [orgRes, srvRes, reqRes, appRes, verifiedRes, publicServiceRes, notificationRes] = await Promise.all([
       canReadOversightData
         ? fetchAdminOrganizations()
         : Promise.resolve({ data: [], error: null }),
@@ -68,16 +77,22 @@ export function AdminPortalPage() {
         : Promise.resolve({ data: [], error: null }),
       fetchAdminRequests(),
       fetchAdminAppointmentTickets(),
+      fetchVerifiedProviders(),
+      fetchActivePublicServices(),
+      user ? fetchAccountNotifications(user.id) : Promise.resolve({ data: [], error: null }),
     ]);
 
     if (appRes.error) {
       setAppointmentsError(appRes.error);
     }
 
-    const firstError = orgRes.error || srvRes.error || reqRes.error;
+    const firstError = orgRes.error || srvRes.error || reqRes.error || appRes.error || verifiedRes.error || publicServiceRes.error || notificationRes.error;
     if (firstError) setError(formatServiceError(firstError, t));
 
     setOrganizations(orgRes.data ?? []);
+    setVerifiedProviders(verifiedRes.data ?? []);
+    setPublicServices(publicServiceRes.data ?? []);
+    setNotifications(notificationRes.data ?? []);
     setServices(srvRes.data ?? []);
     setRequests(reqRes.data ?? []);
     setAppointments(appRes.data ?? []);
@@ -89,22 +104,32 @@ export function AdminPortalPage() {
     }
 
     setLoading(false);
-  }, [adminRole, isSuperAdmin, isAuditor, t]);
+  }, [adminRole, isSuperAdmin, isAuditor, t, user]);
 
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
 
-  const handleSendToOrganization = async (ticketId: string) => {
+  const handleCreateReferral = async (requestId: string) => {
     if (isAuditor) return;
+    const organizationId = selectedProviderByRequest[requestId];
+    if (!organizationId) {
+      setError(t.common.requiredField);
+      return;
+    }
     setError(null);
     setActionMessage(null);
-    const res = await rpcSendAppointmentToOrganization(ticketId);
+    const res = await rpcCreateAppointmentTicket(requestId, organizationId);
     if (res.error) {
       setError(formatServiceError(res.error, t));
       return;
     }
     setActionMessage(t.common.successSaved);
+    setSelectedProviderByRequest((prev) => {
+      const next = { ...prev };
+      delete next[requestId];
+      return next;
+    });
     await loadAdminData();
   };
 
@@ -157,6 +182,7 @@ export function AdminPortalPage() {
     { id: 'requests', label: t.adminPortal.nav.requests, visible: true },
     { id: 'appointments', label: t.adminPortal.nav.appointments, visible: true },
     { id: 'audit', label: t.adminPortal.nav.audit, visible: canSeeAudit },
+    { id: 'notifications', label: t.adminPortal.nav.notifications, visible: true },
   ];
 
   return (
@@ -325,15 +351,55 @@ export function AdminPortalPage() {
                     </div>
                   ) : (
                     <div className="divide-y divide-border rounded-lg border border-border bg-card">
-                      {requests.map((req) => (
-                        <div key={req.id} className="p-4 space-y-1 text-sm">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-xs text-ink">{req.reference_number}</span>
-                            <StatusText label={req.status} tone="neutral" />
+                      {requests.map((req) => {
+                        const matchingServiceProviderIds = new Set(
+                          publicServices
+                            .filter((service) => service.id === req.service_id)
+                            .map((service) => service.organization_id)
+                        );
+                        const providerOptions = req.service_id
+                          ? verifiedProviders.filter((provider) => matchingServiceProviderIds.has(provider.id))
+                          : verifiedProviders;
+
+                        return (
+                          <div key={req.id} className="p-4 space-y-3 text-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-xs text-ink">{req.reference_number}</span>
+                              <StatusText label={req.status} tone="neutral" />
+                            </div>
+                            <p className="text-xs text-ink-muted">{req.description}</p>
+                            {!isAuditor && !appointments.some((ticket) => ticket.request_id === req.id && !['Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed'].includes(ticket.status)) && (
+                              <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row">
+                                <label className="sr-only" htmlFor={`provider-for-${req.id}`}>
+                                  {t.adminPortal.requestActions.selectProviderLabel}
+                                </label>
+                                <select
+                                  id={`provider-for-${req.id}`}
+                                  value={selectedProviderByRequest[req.id] ?? ''}
+                                  onChange={(e) => setSelectedProviderByRequest((prev) => ({ ...prev, [req.id]: e.target.value }))}
+                                  className="h-10 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                                >
+                                  <option value="">{t.adminPortal.requestActions.selectProviderLabel}</option>
+                                  {providerOptions.map((provider) => (
+                                    <option key={provider.id} value={provider.id}>{provider.name}</option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCreateReferral(req.id)}
+                                  disabled={!selectedProviderByRequest[req.id] || providerOptions.length === 0}
+                                  className="h-10 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                                >
+                                  {t.adminPortal.requestActions.createReferralButton}
+                                </button>
+                              </div>
+                            )}
+                            {!isAuditor && !appointments.some((ticket) => ticket.request_id === req.id && !['Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed'].includes(ticket.status)) && providerOptions.length === 0 && (
+                              <p className="text-xs text-ink-muted">{t.adminPortal.requestActions.noVerifiedProviders}</p>
+                            )}
                           </div>
-                          <p className="text-xs text-ink-muted">{req.description}</p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -395,16 +461,11 @@ export function AdminPortalPage() {
                             </div>
                           </dl>
 
-                          {!isAuditor && ticket.status === 'Draft' && (
-                            <div className="pt-1">
-                              <button
-                                type="button"
-                                onClick={() => handleSendToOrganization(ticket.id)}
-                                className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
-                              >
-                                {t.adminPortal.sendToOrgButton}
-                              </button>
-                            </div>
+                          {ticket.status === 'Draft' && (
+                            <BackendNotice
+                              title={t.adminPortal.requestActions.awaitingConsent}
+                              body={t.adminPortal.requestActions.awaitingConsent}
+                            />
                           )}
 
                           {/* Authorised Super Administrator controls only: propose_appointment_price() & confirm_appointment() */}
@@ -473,6 +534,30 @@ export function AdminPortalPage() {
                               </div>
                             </div>
                           )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'notifications' && (
+                <div className="space-y-4">
+                  <h2 className="font-serif text-xl font-semibold text-ink">
+                    {t.adminPortal.nav.notifications}
+                  </h2>
+                  {notifications.length === 0 ? (
+                    <div className="rounded-lg border border-border bg-card p-6 text-sm text-ink-muted">
+                      {t.adminPortal.notificationsEmptyTitle}
+                      <p className="mt-1">{t.adminPortal.notificationsEmptyBody}</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border rounded-lg border border-border bg-card">
+                      {notifications.map((notification) => (
+                        <article key={notification.id} className="space-y-1 p-4">
+                          <p className="text-sm font-semibold text-ink">{notification.title}</p>
+                          <p className="text-sm text-ink-muted">{notification.message}</p>
+                          <p className="text-xs text-ink-muted">{new Date(notification.created_at).toLocaleString()}</p>
                         </article>
                       ))}
                     </div>

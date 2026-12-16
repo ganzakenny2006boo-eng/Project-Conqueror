@@ -166,6 +166,7 @@ export interface TranslationDictionary {
       emailNotConfirmed: string;
       rateLimit: string;
       invalidCode: string;
+      expiredCode: string;
       recoveryVerificationRequired: string;
       genericAuthError: string;
     };

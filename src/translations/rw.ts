@@ -486,8 +486,8 @@ export const rw: TranslationDictionary = {
   legal: {
     privacyTitle: 'Politiki y’Ibanga n’Umutekano',
     privacyBody: [
-      'Project Conqueror irinda ubusabe bw’ubuzima bwo mu mutwe ikoresheje uburinzi bukomeye ku rubuga hose.',
-      'Umwirondoro w’umuturage, ubusabe, uburenganzira, ubutumwa, na gahunda bibonwa gusa na nyirabyo ndetse n’Umutanga Ubufasha wahawe uburenganzira.',
+      'Project Conqueror igamije kugabanya abashobora kubona amakuru bwite ikoresheje inshingano z’abakoresha n’uburenganzira bwo muri sisitemu. Urubuga ruracyageragezwa mbere yo gutangira gukorera rubanda.',
+      'Abaturage bashobora kubona amakuru ajyanye na konti zabo gusa. Abatanga Ubufasha n’abayobozi bashobora kubona gusa amakuru bemerewe n’inshingano zabo ndetse n’uburenganzira bwatanzwe. Amakuru y’imbere mu kazi ntahabwa abaturage.',
       'Amapaji rusange agaragaza gusa Abatanga Ubufasha bemejwe na serivisi zikora z’ibigo byemejwe.',
     ],
     termsTitle: 'Amabwiriza y’Ikoreshwa',
@@ -498,8 +498,8 @@ export const rw: TranslationDictionary = {
     ],
     accessibilityTitle: 'Korohera Bose',
     accessibilityBody: [
-      'Project Conqueror yubatswe ku buryo isomeka neza, ikoreshwa na clavier, igira urumuri n’umwijima, kandi ikora mu Kinyarwanda, Icyongereza, n’Igifaransa.',
-      'Ibikorwa byose bigaragara neza ku mashini nini, mudasobwa ngendanwa, na telefoni.',
+      'Urubuga rufite amahitamo y’indimi: Ikinyarwanda, Icyongereza n’Igifaransa, hamwe n’uburyo bw’urumuri n’umwijima. Hari igenzura ryikora ry’inyandiko z’indimi, ariko haracyakenewe ko abantu bazisuzuma.',
+      'Imiterere y’urubuga igamije guhuza na mudasobwa na telefoni. Igerageza ryimbitse rya clavier, abasoma ibiri kuri mudasobwa, uburyo bwo korohereza abafite ubumuga n’ibikoresho nyakuri riracyakenewe.',
     ],
   },
 };

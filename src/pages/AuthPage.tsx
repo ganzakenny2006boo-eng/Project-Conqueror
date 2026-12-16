@@ -18,6 +18,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const {
     user,
     accountKind,
+    authError,
     isRecoverySession,
     isIncompleteRegistration,
     markRecoverySession,
@@ -308,6 +309,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       </div>
 
       {error && <ErrorBanner message={error} />}
+      {!error && authError && <ErrorBanner message={t.auth.roleCheckFailedError} />}
       {notice && (
         <div className="rounded-lg border border-border bg-brand-pale px-4 py-3 text-sm text-ink">
           {notice}

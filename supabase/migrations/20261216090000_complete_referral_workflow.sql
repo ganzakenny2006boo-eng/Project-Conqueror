@@ -389,6 +389,23 @@ begin
       appointment_ticket_id, old_status, new_status, changed_by
     ) values (v_ticket.id, v_ticket.status, 'Cancelled', v_user_id);
 
+    -- The ordinary provider-notification policy is consent-gated.  This
+    -- narrowly scoped withdrawal notice is separately readable by the
+    -- assigned active provider admin so the revocation is actually visible.
+    insert into public.account_notifications (
+      recipient_user_id, appointment_ticket_id, request_id,
+      notification_type, title, message, channel, delivery_status
+    )
+    select om.user_id, v_ticket.id, v_request_id,
+      'referral_consent_withdrawn',
+      'Referral consent withdrawn',
+      'The citizen has withdrawn consent. Stop further processing and do not access this referral through Project Conqueror.',
+      'in_app', 'pending'
+    from public.organization_members om
+    where om.organization_id = v_organization_id
+      and om.member_role = 'organization_admin'
+      and om.active is true;
+
     v_ticket_count := v_ticket_count + 1;
   end loop;
 
@@ -434,19 +451,6 @@ begin
   insert into public.account_notifications (
     recipient_user_id, request_id, notification_type, title, message, channel, delivery_status
   )
-  select om.user_id, v_request_id,
-    'referral_consent_withdrawn',
-    'Referral consent withdrawn',
-    'The citizen has withdrawn consent. Stop further processing and do not access this referral through Project Conqueror.',
-    'in_app', 'pending'
-  from public.organization_members om
-  where om.organization_id = v_organization_id
-    and om.member_role = 'organization_admin'
-    and om.active is true;
-
-  insert into public.account_notifications (
-    recipient_user_id, request_id, notification_type, title, message, channel, delivery_status
-  )
   select am.user_id, v_request_id,
     'referral_consent_withdrawn',
     'Referral consent withdrawn',
@@ -474,6 +478,30 @@ grant execute on function public.withdraw_referral_consent(uuid) to authenticate
 -- Prevent direct client updates from bypassing the audited withdrawal RPC.
 revoke update (consent_given, withdrawn_at)
   on table public.consent_records from public, anon, authenticated;
+
+-- Allow the assigned provider admin to see only the generic withdrawal notice
+-- after consent has been revoked; ordinary referral reads remain consent-gated.
+create policy "organization_admins_read_referral_consent_withdrawal_notifications"
+on public.account_notifications
+for select
+to authenticated
+using (
+  recipient_user_id = (select auth.uid())
+  and notification_type = 'referral_consent_withdrawn'
+  and appointment_ticket_id is not null
+  and exists (
+    select 1
+    from public.appointment_tickets t
+    join public.organization_members om
+      on om.organization_id = t.organization_id
+     and om.user_id = (select auth.uid())
+     and om.member_role = 'organization_admin'
+     and om.active is true
+    where t.id = account_notifications.appointment_ticket_id
+      and t.status = 'Cancelled'
+  )
+);
+
 
 -- The old administrator-send endpoint is superseded by grant_referral_consent,
 -- which sends only after the citizen explicitly approves the provider-specific

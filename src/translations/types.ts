@@ -405,6 +405,8 @@ export interface TranslationDictionary {
       confirmDateLabel: string;
       confirmLocationLabel: string;
       submitConfirm: string;
+      rescheduleCoordinationNotice: string;
+      resendAfterReschedule: string;
     };
     auditUnavailableBody: string;
   };

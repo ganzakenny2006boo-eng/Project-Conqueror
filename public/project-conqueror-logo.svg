@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" role="img" aria-labelledby="title desc">
   <title id="title">Project Conqueror</title>
   <desc id="desc">Dark teal C symbol with a golden yellow dot, vertical separator, and PROJECT CONQUEROR wordmark.</desc>
+  <rect width="560" height="112" fill="#FFFFFF"/>
   <path d="M73 22C64 12 51 7 37 7C17 7 5 23 5 48s12 41 32 41c14 0 27-5 36-15" fill="none" stroke="#005456" stroke-width="8" stroke-linecap="square"/>
   <circle cx="74" cy="25" r="8" fill="#F5AD32"/>
   <path d="M108 12V100" stroke="#005456" stroke-width="2"/>

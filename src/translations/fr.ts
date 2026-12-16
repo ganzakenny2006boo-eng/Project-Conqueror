@@ -483,6 +483,22 @@ export const fr: TranslationDictionary = {
     },
     auditUnavailableBody: 'Vous n’avez pas actuellement l’autorisation de consulter les journaux d’audit.',
   },
+  systemNotifications: {
+    referral_consent_requested: { title: 'Examiner une orientation proposée', message: 'Un Prestataire de soutien vérifié a été sélectionné. Consultez ses informations et décidez si vous autorisez le partage de votre demande.' },
+    referral_consent_granted: { title: 'Consentement du citoyen enregistré', message: 'Le citoyen a autorisé le partage de sa demande et l’orientation a été envoyée au prestataire sélectionné.' },
+    referral_consent_declined: { title: 'Orientation non autorisée', message: 'Le citoyen n’a pas autorisé le partage de sa demande. N’envoyez pas l’orientation.' },
+    referral_sent_to_provider: { title: 'Orientation envoyée', message: 'Votre demande de soutien, dont vous avez autorisé le partage, a été envoyée au Prestataire de soutien sélectionné.' },
+    appointment_sent_to_organization: { title: 'Nouvelle orientation reçue', message: 'Une nouvelle orientation autorisée par le citoyen est disponible pour votre organisation.' },
+    provider_response_approved: { title: 'Le Prestataire de soutien accepte l’orientation', message: 'Le Prestataire de soutien sélectionné a accepté votre orientation.' },
+    provider_response_rejected: { title: 'Le Prestataire de soutien refuse l’orientation', message: 'Le Prestataire de soutien sélectionné ne peut pas accepter cette orientation.' },
+    provider_reschedule_requested: { title: 'Modification demandée par le prestataire', message: 'Le Prestataire de soutien a demandé une modification des modalités proposées.' },
+    provider_response_received: { title: 'Réponse du Prestataire de soutien reçue', message: 'Un Prestataire de soutien a répondu à l’orientation. Consultez la réponse et les prochaines étapes.' },
+    appointment_price_proposed: { title: 'Tarif de rendez-vous proposé', message: 'Un tarif proposé est disponible. Connectez-vous pour l’accepter ou le refuser.' },
+    citizen_accepted_price: { title: 'Le citoyen accepte le tarif proposé', message: 'Le citoyen a accepté le tarif proposé. Le rendez-vous peut passer à l’étape de confirmation.' },
+    citizen_declined_price: { title: 'Le citoyen refuse le tarif proposé', message: 'Le citoyen a refusé le tarif proposé. Examinez les prochaines étapes.' },
+    citizen_price_decision: { title: 'Décision du citoyen sur le tarif reçue', message: 'Le citoyen a enregistré sa décision concernant le tarif proposé.' },
+    appointment_confirmed: { title: 'Rendez-vous confirmé', message: 'Le rendez-vous est confirmé. Connectez-vous pour consulter les détails.' },
+  },
   statuses: {
     appointment: {
       Draft: 'Brouillon',

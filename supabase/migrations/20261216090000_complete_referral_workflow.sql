@@ -1141,6 +1141,12 @@ begin
   where t.id = p_ticket_id
     and t.organization_response = 'Approved'
     and t.price_decision = 'Pending'
+    and exists (
+      select 1 from public.organization_members om
+      where om.organization_id = t.organization_id
+        and om.member_role = 'organization_admin'
+        and om.active is true
+    )
   for update of t;
 
   if not found or v_old_status <> 'Received by organization' then

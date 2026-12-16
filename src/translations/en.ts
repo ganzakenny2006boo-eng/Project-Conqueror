@@ -488,6 +488,7 @@ export const en: TranslationDictionary = {
     referral_consent_requested: { title: 'Review a proposed referral', message: 'A verified Support Provider has been selected. Review the provider and decide whether to share your support request.' },
     referral_consent_granted: { title: 'Citizen consent recorded', message: 'The citizen consented to sharing the request and the referral was sent to the selected provider.' },
     referral_consent_declined: { title: 'Referral not authorised', message: 'The citizen did not consent to sharing the request. Do not send the referral.' },
+    referral_consent_withdrawn: { title: 'Referral consent withdrawn', message: 'Consent has been withdrawn. The referral was cancelled and provider access through Project Conqueror is blocked.' },
     referral_sent_to_provider: { title: 'Referral sent', message: 'Your consented support request has been sent to the selected Support Provider.' },
     appointment_sent_to_organization: { title: 'New referral received', message: 'A new consented referral is available for your organisation to review.' },
     provider_response_approved: { title: 'Support Provider accepted the referral', message: 'The selected Support Provider has accepted your referral.' },

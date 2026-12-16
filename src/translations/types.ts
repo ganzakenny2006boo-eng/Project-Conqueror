@@ -277,6 +277,14 @@ export interface TranslationDictionary {
       locationLabel: string;
       priceLabel: string;
       priceDecisionLabel: string;
+      consentTitle: string;
+      consentBody: string;
+      consentCheckboxLabel: string;
+      consentButton: string;
+      declineReferralButton: string;
+      consentRequiredNotice: string;
+      consentSentSuccess: string;
+      consentDeclinedSuccess: string;
       acceptPriceButton: string;
       declinePriceButton: string;
       emptyTitle: string;
@@ -343,6 +351,15 @@ export interface TranslationDictionary {
       notesLabel: string;
       submitResponse: string;
     };
+    referralDetails: {
+      title: string;
+      citizenNameLabel: string;
+      districtLabel: string;
+      requestReferenceLabel: string;
+      requestDescriptionLabel: string;
+      serviceLabel: string;
+      unavailableNotice: string;
+    };
     emptyReferrals: string;
     emptyNotifications: string;
     emptyServices: string;
@@ -366,11 +383,20 @@ export interface TranslationDictionary {
       requests: string;
       appointments: string;
       audit: string;
+      notifications: string;
     };
     readOnlyAuditorNotice: string;
     superAdminOnlyNotice: string;
     appointmentsBlockedNotice: string;
     sendToOrgButton: string;
+    requestActions: {
+      selectProviderLabel: string;
+      createReferralButton: string;
+      noVerifiedProviders: string;
+      awaitingConsent: string;
+    };
+    notificationsEmptyTitle: string;
+    notificationsEmptyBody: string;
     appointmentActions: {
       proposePriceLabel: string;
       currencyLabel: string;
@@ -381,6 +407,7 @@ export interface TranslationDictionary {
     };
     auditUnavailableBody: string;
   };
+  systemNotifications: Record<string, { title: string; message: string }>;
   statuses: {
     appointment: Record<AppointmentStatus, string>;
     priceDecision: {

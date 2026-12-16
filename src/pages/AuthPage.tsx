@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { BackendNotice } from '../components/BackendNotice';
-import { BrandEmblem } from '../components/BrandMark';
+import { BrandWordmark } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -51,10 +52,19 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [recOtp, setRecOtp] = useState('');
   const [recPassword, setRecPassword] = useState('');
   const [recConfirmPassword, setRecConfirmPassword] = useState('');
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [showRecoveryPassword, setShowRecoveryPassword] = useState(false);
+  const [showRecoveryConfirm, setShowRecoveryConfirm] = useState(false);
 
   useEffect(() => {
     setPortalEntry(initialPortal);
   }, [initialPortal]);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
 
   useEffect(() => {
     if (isRecoverySession) {
@@ -164,14 +174,41 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
 
     setRecStep(2);
-    setNotice(t.auth.verifyRecoveryOtpButton);
+    setRecOtp('');
+    setResendSeconds(60);
+    // Keep the response generic so the interface does not reveal whether an email is registered.
+    setNotice(t.auth.recoveryEmailSent);
+  };
+
+
+  const handleResendRecoveryOtp = async () => {
+    if (resendSeconds > 0 || busy) return;
+    const client = getSupabaseClient();
+    if (!client) {
+      setError(t.auth.livePausedAuthNotice);
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const { error: resendError } = await client.auth.resetPasswordForEmail(recEmail.trim(), {
+      redirectTo: `${window.location.origin}/auth/citizen`,
+    });
+    setBusy(false);
+    if (resendError) {
+      setError(mapAuthError(resendError, t));
+      return;
+    }
+    setRecOtp('');
+    setResendSeconds(60);
+    setNotice(t.auth.recoveryEmailSent);
   };
 
   const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!recOtp.trim()) {
+    if (!/^\\d{6}$/.test(recOtp)) {
       setError(t.auth.validation.otpRequired);
       return;
     }
@@ -185,7 +222,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setBusy(true);
     const { error: verifyErr } = await client.auth.verifyOtp({
       email: recEmail.trim(),
-      token: recOtp.trim(),
+      token: recOtp,
       type: 'recovery',
     });
     setBusy(false);
@@ -197,12 +234,18 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
     markRecoverySession(true);
     setRecStep(3);
+    setNotice(null);
   };
 
   const handleSaveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    if (!isRecoverySession) {
+      setError(t.auth.errors.recoveryVerificationRequired);
+      setRecStep(2);
+      return;
+    }
     if (recPassword.length < 8) {
       setError(t.auth.validation.passwordMin);
       return;
@@ -229,11 +272,11 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     // Recovery sessions must terminate and return the user to normal sign-in
     await signOut();
     setBusy(false);
-    setRecStep(1);
+    setRecStep(4);
     setRecPassword('');
     setRecConfirmPassword('');
-    setMode('login');
-    setNotice(t.common.successSaved);
+    setMode('recovery');
+    setNotice(t.auth.passwordResetSuccess);
   };
 
   const entryPointList: PortalEntryPoint[] = ['citizen', 'provider', 'admin'];
@@ -242,10 +285,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:py-14 space-y-6">
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
-          <BrandEmblem className="h-7 w-7 shrink-0" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-brand">
-            {t.meta.brandName}
-          </span>
+          <BrandWordmark className="h-12 w-full max-w-[290px]" />
         </div>
         <h1 className="font-serif text-3xl font-semibold text-ink">{t.auth.title}</h1>
         <p className="text-sm leading-relaxed text-ink-muted">{t.auth.subtitle}</p>
@@ -580,9 +620,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   required
                   value={recEmail}
                   onChange={(e) => setRecEmail(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
                 />
+                <button type="button" onClick={() => setShowRecoveryConfirm((value) => !value)} aria-label={showRecoveryConfirm ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">{showRecoveryConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                </div>
               </div>
+              <p className="text-xs text-ink-muted">{t.auth.passwordRequirements}</p>
               <button
                 type="submit"
                 disabled={busy}
@@ -603,19 +646,26 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   id="rec-otp"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
                   required
                   value={recOtp}
-                  onChange={(e) => setRecOtp(e.target.value)}
+                  onChange={(e) => setRecOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))}
                   className="h-10 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm text-ink"
                 />
               </div>
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || recOtp.length !== 6}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 {t.auth.verifyRecoveryOtpButton}
               </button>
+              <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
+                <span>{resendSeconds > 0 ? t.auth.resendWait.replace('{seconds}', String(resendSeconds)) : t.auth.resendReady}</span>
+                <button type="button" disabled={busy || resendSeconds > 0} onClick={handleResendRecoveryOtp} className="font-semibold text-brand hover:underline disabled:opacity-50">{t.auth.resendRecoveryOtp}</button>
+              </div>
             </form>
           )}
 
@@ -625,23 +675,27 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <label htmlFor="rec-new-pw" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.passwordLabel}
                 </label>
+                <div className="relative">
                 <input
                   id="rec-new-pw"
-                  type="password"
+                  type={showRecoveryPassword ? 'text' : 'password'}
                   required
                   minLength={8}
                   value={recPassword}
                   onChange={(e) => setRecPassword(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
                 />
+                <button type="button" onClick={() => setShowRecoveryPassword((value) => !value)} aria-label={showRecoveryPassword ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">{showRecoveryPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+                </div>
               </div>
               <div>
                 <label htmlFor="rec-confirm-pw" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.confirmPasswordLabel}
                 </label>
+                <div className="relative">
                 <input
                   id="rec-confirm-pw"
-                  type="password"
+                  type={showRecoveryConfirm ? 'text' : 'password'}
                   required
                   minLength={8}
                   value={recConfirmPassword}
@@ -659,16 +713,18 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
             </form>
           )}
 
-          <button
+          {recStep === 4 && <button type="button" onClick={() => { setMode('login'); setRecStep(1); setNotice(null); setLoginEmail(recEmail); }} className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">{t.auth.returnToLogin}</button>}
+          {recStep !== 4 && <button
             type="button"
             onClick={() => {
               setMode('login');
               setRecStep(1);
+              setNotice(null);
             }}
             className="text-xs font-medium text-brand hover:underline"
           >
             {t.auth.returnToLogin}
-          </button>
+          </button>}
         </div>
       )}
     </div>

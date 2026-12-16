@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" role="img" aria-labelledby="title desc">
+  <title id="title">Project Conqueror</title>
+  <desc id="desc">Dark teal C symbol with a golden yellow dot, vertical separator, and PROJECT CONQUEROR wordmark.</desc>
+  <path d="M73 22C64 12 51 7 37 7C17 7 5 23 5 48s12 41 32 41c14 0 27-5 36-15" fill="none" stroke="#005456" stroke-width="8" stroke-linecap="square"/>
+  <circle cx="74" cy="25" r="8" fill="#F5AD32"/>
+  <path d="M108 12V100" stroke="#005456" stroke-width="2"/>
+  <text x="132" y="42" fill="#005456" font-family="Public Sans,Arial,sans-serif" font-size="19" font-weight="400" letter-spacing="7">PROJECT</text>
+  <text x="130" y="86" fill="#005456" font-family="Public Sans,Arial,sans-serif" font-size="40" font-weight="800" letter-spacing="1.1">CONQUEROR</text>
+</svg>

@@ -487,8 +487,8 @@ export const en: TranslationDictionary = {
   legal: {
     privacyTitle: 'Privacy & Confidentiality Notice',
     privacyBody: [
-      'Project Conqueror protects sensitive mental-health support requests through strict access controls across the entire platform.',
-      'Citizen profiles, support requests, consent records, notifications, and appointment tickets are accessible only to the authenticated owner and explicitly consented Support Providers.',
+      'Project Conqueror is designed to restrict personal information using account roles and database permissions. The platform is still undergoing testing before public launch.',
+      'Citizens can access their own account records. Support Providers and administrators may access only records permitted by their assigned role and the applicable consent state. Internal note fields are restricted from citizen access.',
       'Public pages display only verified Support Providers and active services linked to verified organisations.',
     ],
     termsTitle: 'Terms of Use',
@@ -499,8 +499,8 @@ export const en: TranslationDictionary = {
     ],
     accessibilityTitle: 'Accessibility Commitment',
     accessibilityBody: [
-      'Project Conqueror is built for clear reading, keyboard navigation, high-contrast light and dark modes, and full trilingual support in English, Kinyarwanda, and French.',
-      'All interactive controls maintain clear focus indicators, readable typography, and consistent structure across desktop, tablet, and mobile devices.',
+      'The interface provides English, Kinyarwanda, and French language options, plus light and dark themes. Automated translation checks are in place; full human translation review is still required.',
+      'The layout uses responsive design patterns. Full keyboard, screen-reader, accessibility, and real-device testing must be completed before claiming complete accessibility.',
     ],
   },
 };

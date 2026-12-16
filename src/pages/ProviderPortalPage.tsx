@@ -8,6 +8,7 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   fetchAccountNotifications,
   fetchProviderAppointments,
+  fetchProviderReferralDetails,
   fetchProviderServices,
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
@@ -19,6 +20,7 @@ import type {
   AppointmentTicketRow,
   OrganizationMemberRow,
   OrganizationResponse,
+  ProviderReferralDetails,
   ServiceRow,
 } from '../types/database';
 
@@ -42,6 +44,7 @@ export function ProviderPortalPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
+  const [referralDetails, setReferralDetails] = useState<Record<string, ProviderReferralDetails>>({});
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [staff, setStaff] = useState<OrganizationMemberRow[]>([]);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
@@ -79,6 +82,15 @@ export function ProviderPortalPage() {
       setError(formatServiceError(firstError, t));
     }
 
+    const detailResults = await Promise.all(
+      (appRes.data ?? []).map(async (ticket) => {
+        const detail = await fetchProviderReferralDetails(ticket.id);
+        return detail.data ? ([ticket.id, detail.data] as const) : null;
+      })
+    );
+    setReferralDetails(
+      Object.fromEntries(detailResults.filter((entry): entry is NonNullable<typeof entry> => entry !== null))
+    );
     setAppointments(appRes.data ?? []);
     setServices(srvRes.data ?? []);
     setStaff(staffRes.data ?? []);
@@ -240,6 +252,36 @@ export function ProviderPortalPage() {
                             />
                           </div>
 
+                          {referralDetails[ticket.id] && (
+                            <section className="space-y-3 rounded-md bg-surface p-4">
+                              <h3 className="text-sm font-semibold text-ink">
+                                {t.providerPortal.referralDetails.title}
+                              </h3>
+                              <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                                <div>
+                                  <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.citizenNameLabel}</dt>
+                                  <dd className="text-ink">{referralDetails[ticket.id].citizen_full_name}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.districtLabel}</dt>
+                                  <dd className="text-ink">{referralDetails[ticket.id].citizen_district || '—'}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.requestReferenceLabel}</dt>
+                                  <dd className="font-mono text-ink">{referralDetails[ticket.id].request_reference}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.serviceLabel}</dt>
+                                  <dd className="text-ink">{referralDetails[ticket.id].service_name || '—'}</dd>
+                                </div>
+                                <div className="sm:col-span-2">
+                                  <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.requestDescriptionLabel}</dt>
+                                  <dd className="whitespace-pre-wrap text-ink">{referralDetails[ticket.id].request_description}</dd>
+                                </div>
+                              </dl>
+                            </section>
+                          )}
+
                           <dl className="grid gap-3 text-xs sm:grid-cols-3 text-ink-muted">
                             <div>
                               <dt>{t.citizenDashboard.appointments.priceLabel}</dt>
@@ -264,7 +306,7 @@ export function ProviderPortalPage() {
                           </dl>
 
                           {/* Respond to referral (strictly limited to organization_admin) */}
-                          {isOrgAdmin ? (
+                          {isOrgAdmin && ticket.status === 'Sent to organization' && ticket.organization_response === 'Pending' ? (
                             <div className="border-t border-border pt-4 max-w-md space-y-2">
                               <label className="block text-xs font-medium text-ink">
                                 {t.providerPortal.respondForm.responseLabel}

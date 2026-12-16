@@ -76,7 +76,7 @@ export function Header() {
         </nav>
 
         {/* Zone 3: Language, Theme, and Primary Action */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           <label htmlFor="header-lang-select" className="sr-only">
             {t.nav.languageLabel}
           </label>
@@ -135,7 +135,7 @@ export function Header() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? t.nav.closeMenu : t.nav.menu}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-ink md:hidden shrink-0"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-ink lg:hidden shrink-0"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -143,7 +143,7 @@ export function Header() {
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="border-t border-border bg-card px-4 py-4 md:hidden">
+        <div className="border-t border-border bg-card px-4 py-4 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
             {navItems.map((item) => {
               const active = pathname === item.to;

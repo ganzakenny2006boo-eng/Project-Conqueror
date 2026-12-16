@@ -169,8 +169,17 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setBusy(false);
 
     if (recErr) {
-      setError(mapAuthError(recErr, t));
-      return;
+      const message = (recErr.message ?? '').toLowerCase();
+      const isUnknownAccount = message.includes('user not found') || message.includes('email not found');
+      const isRateLimited = recErr.code === 'over_email_send_rate_limit' || recErr.code === 'over_request_rate_limit' || message.includes('rate limit');
+      if (!isUnknownAccount && isRateLimited) {
+        setError(t.auth.errors.rateLimit);
+        return;
+      }
+      if (!isUnknownAccount) {
+        setError(mapAuthError(recErr, t));
+        return;
+      }
     }
 
     setRecStep(2);

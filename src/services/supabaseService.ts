@@ -531,6 +531,77 @@ export async function fetchAdminAuditLogs(): Promise<ServiceResult<AuditLogRow[]
   return { data: (data ?? []) as AuditLogRow[], error: null };
 }
 
+export interface CreatedReferralTicket {
+  ticket_id: string;
+  ticket_code: string;
+}
+
+export interface ProviderReferralDetails {
+  citizen_full_name: string;
+  citizen_district: string | null;
+  request_reference: string;
+  request_description: string;
+  service_name: string | null;
+  request_created_at: string;
+}
+
+export async function rpcCreateAppointmentTicket(
+  requestId: string,
+  organizationId: string
+): Promise<ServiceResult<CreatedReferralTicket[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('create_appointment_ticket', {
+    p_request_id: requestId,
+    p_organization_id: organizationId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as CreatedReferralTicket[], error: null };
+}
+
+export async function rpcGrantReferralConsent(
+  ticketId: string,
+  language: 'en' | 'rw' | 'fr'
+): Promise<ServiceResult<unknown>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('grant_referral_consent', {
+    p_ticket_id: ticketId,
+    p_language: language,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data, error: null };
+}
+
+export async function rpcDeclineReferralConsent(
+  ticketId: string
+): Promise<ServiceResult<unknown>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('decline_referral_consent', {
+    p_ticket_id: ticketId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data, error: null };
+}
+
+export async function fetchProviderReferralDetails(
+  ticketId: string
+): Promise<ServiceResult<ProviderReferralDetails>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('get_provider_referral_details', {
+    p_ticket_id: ticketId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: (row as ProviderReferralDetails | null) ?? null, error: null };
+}
+
 export async function rpcDecideAppointmentPrice(
   ticketId: string,
   decision: Extract<PriceDecision, 'Accepted' | 'Declined'>

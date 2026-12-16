@@ -279,6 +279,7 @@ export interface TranslationDictionary {
       priceDecisionLabel: string;
       consentTitle: string;
       consentBody: string;
+      consentSuffix: string;
       consentCheckboxLabel: string;
       consentButton: string;
       declineReferralButton: string;

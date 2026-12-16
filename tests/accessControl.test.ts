@@ -73,7 +73,7 @@ test('AdminPortalPage isolates super_admin pricing/confirm controls and keeps au
   assert.match(adminSrc, /const isAuditor = adminRole === 'auditor'/);
 
   // Mutation handlers guard by role
-  assert.match(adminSrc, /const handleSendToOrganization = async \(ticketId: string\) => \{\s*if \(isAuditor\) return;/);
+  assert.match(adminSrc, /const handleCreateReferral = async \(requestId: string\) => \{\s*if \(isAuditor\) return;/);
   assert.match(adminSrc, /const handleProposePrice = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
   assert.match(adminSrc, /const handleConfirmAppointment = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
 

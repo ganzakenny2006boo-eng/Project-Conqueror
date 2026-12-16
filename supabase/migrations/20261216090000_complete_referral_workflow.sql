@@ -137,12 +137,14 @@ declare
   v_organization_id uuid;
   v_organization_name text;
   v_consent_text text;
+  v_notification_count integer := 0;
+  v_request_status text;
 begin
   if v_user_id is null or p_ticket_id is null then
     raise exception 'Sign in and a referral ticket are required.';
   end if;
 
-  if p_language not in ('en', 'rw', 'fr') then
+  if p_language is null or p_language not in ('en', 'rw', 'fr') then
     raise exception 'Choose a supported language.';
   end if;
 
@@ -195,6 +197,46 @@ begin
     v_consent_text, pg_catalog.now(), null
   );
 
+  -- Consent is the explicit gate: only now is the ticket sent to the provider.
+  update public.appointment_tickets
+  set status = 'Sent to organization', updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, 'Draft', 'Sent to organization', v_user_id);
+
+  v_notification_count := private.create_appointment_sent_notifications(p_ticket_id);
+  if v_notification_count = 0 then
+    raise exception 'No authorised provider notification could be created.';
+  end if;
+
+  select r.status into v_request_status
+  from public.requests r
+  where r.id = v_request_id
+  for update;
+
+  if v_request_status is distinct from 'Awaiting organization response' then
+    update public.requests
+    set status = 'Awaiting organization response', updated_at = pg_catalog.now()
+    where id = v_request_id;
+
+    insert into public.request_status_history (
+      request_id, old_status, new_status, changed_by
+    ) values (v_request_id, v_request_status, 'Awaiting organization response', v_user_id);
+  end if;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_user_id, p_ticket_id, v_request_id,
+    'referral_sent_to_provider',
+    'Your referral has been sent',
+    'Your consented support request has been sent to the selected Support Provider.',
+    'in_app', 'pending'
+  );
+
   insert into public.account_notifications (
     recipient_user_id, appointment_ticket_id, request_id,
     notification_type, title, message, channel, delivery_status
@@ -202,13 +244,13 @@ begin
   select am.user_id, p_ticket_id, v_request_id,
     'referral_consent_granted',
     'Citizen consent recorded',
-    'The citizen has consented to sharing this request with the selected Support Provider. The referral can now be sent.',
+    'The citizen has consented and the referral has been sent to the selected Support Provider.',
     'in_app', 'pending'
   from public.admin_members am
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
 
-  return 'Consent recorded';
+  return 'Referral sent to Support Provider';
 end;
 $function$;
 
@@ -244,7 +286,6 @@ begin
 
   update public.appointment_tickets
   set status = 'Declined by citizen',
-      price_decision = 'Declined',
       updated_at = pg_catalog.now()
   where id = p_ticket_id;
 

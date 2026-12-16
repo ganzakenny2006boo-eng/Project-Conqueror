@@ -336,8 +336,7 @@ BEGIN
     RETURN v_ticket_code;
 
 END;
-$function$
-
+$function$;
 
 COMMIT;
 

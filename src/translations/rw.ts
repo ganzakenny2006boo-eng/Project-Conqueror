@@ -483,7 +483,7 @@ export const rw: TranslationDictionary = {
     auditUnavailableBody: 'Ntabwo ufite uburenganzira bwo kureba inyandiko z’ubugenzuzi ubu.',
   },
   systemNotifications: {
-    referral_consent_requested: { title: 'Suzuma koherezwa kw’ubusabe', message: 'Um We Mutanga Ubufasha wemejwe yaratoranyijwe. Suzuma uwo mutanga ubufasha maze uhitemo niba wemera ko asangizwa ubusabe bwawe.' },
+    referral_consent_requested: { title: 'Suzuma koherezwa kw’ubusabe', message: 'Umutanga Ubufasha wemejwe yaratoranyijwe. Suzuma uwo mutanga ubufasha maze uhitemo niba wemera ko asangizwa ubusabe bwawe.' },
     referral_consent_granted: { title: 'Uburenganzira bw’umuturage bwanditswe', message: 'Umuturage yemeye ko ubusabe busangizwa umutanga ubufasha kandi bwoherejwe kuri we.' },
     referral_consent_declined: { title: 'Kohereza ubusabe ntibyemewe', message: 'Umuturage ntiyemeye ko ubusabe busangizwa umutanga ubufasha. Ntubwohereze.' },
     referral_sent_to_provider: { title: 'Ubusabe bwoherejwe', message: 'Ubusabe bwawe wemeye ko busangizwa umutanga ubufasha bwoherejwe kuri we.' },

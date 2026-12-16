@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const ROOT = process.cwd();
+const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const migration = read('supabase/migrations/20261217100000_fk_indexes_and_rls_initplan.sql');
+
+test('database hardening migration adds exactly the 14 missing FK indexes', () => {
+  const expected = [
+    'idx_account_notifications_request_id',
+    'idx_appointment_ticket_history_changed_by',
+    'idx_appointment_tickets_created_by',
+    'idx_audit_logs_actor_id',
+    'idx_consent_records_citizen_id',
+    'idx_consent_records_organization_id',
+    'idx_consent_records_request_id',
+    'idx_notifications_citizen_id',
+    'idx_notifications_request_id',
+    'idx_request_status_history_changed_by',
+    'idx_request_status_history_request_id',
+    'idx_requests_citizen_id',
+    'idx_requests_service_id',
+    'idx_services_organization_id',
+  ];
+  const found = [...migration.matchAll(/create index if not exists (idx_[a-z0-9_]+)/g)].map((m) => m[1]);
+  assert.equal(found.length, 14);
+  assert.deepEqual(found.sort(), [...expected].sort());
+  assert.equal((migration.match(/create index if not exists/g) ?? []).length, 14);
+});
+
+test('RLS optimisation changes only the eight identified citizen-owned policies', () => {
+  const expected = [
+    '"Citizens can create their own profile"',
+    '"Citizens can update their own profile"',
+    '"Citizens can view their own profile"',
+    '"Citizens can view their own consent records"',
+    '"Citizens can view their own notifications"',
+    '"Citizens can view their own request history"',
+    '"Citizens can submit their own requests"',
+    '"Citizens can view their own requests"',
+  ];
+  const found = [...migration.matchAll(/alter policy ("[^"]+")/g)].map((m) => m[1]);
+  assert.equal(found.length, 8);
+  assert.deepEqual(found.sort(), [...expected].sort());
+  assert.equal(migration.includes('drop policy'), false);
+  assert.equal(migration.includes('create policy'), false);
+  assert.match(migration, /with check \(\(select auth\.uid\(\)\) = id\)/);
+  assert.match(migration, /requests\.citizen_id = \(select auth\.uid\(\)\)/);
+});
+
+test('consent remains the only route that dispatches a citizen referral to a provider', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const consentStart = workflow.indexOf('create or replace function public.grant_referral_consent');
+  const consentEnd = workflow.indexOf('$function$;', consentStart);
+  const consentBody = workflow.slice(consentStart, consentEnd);
+  assert.ok(consentStart >= 0 && consentEnd > consentStart);
+  assert.match(consentBody, /t\.citizen_id = v_user_id/);
+  assert.match(consentBody, /t\.status = 'Draft'/);
+  assert.match(consentBody, /insert into public\.consent_records/);
+  assert.match(consentBody, /private\.create_appointment_sent_notifications\(p_ticket_id\)/);
+  assert.match(workflow, /create or replace function public\.decline_referral_consent/);
+});
+
+test('citizen, provider and administrator boundaries remain explicit in referral RPCs', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  assert.match(workflow, /t\.citizen_id = v_user_id/);
+  assert.match(workflow, /om\.organization_id = v_organization_id/);
+  assert.match(workflow, /om\.member_role = 'organization_admin'/);
+  assert.match(workflow, /admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
+  assert.match(workflow, /admin_role = 'super_admin'/);
+  assert.match(workflow, /revoke all on function public\.get_provider_referral_details\(uuid\) from public, anon/);
+});
+
+test('private appointment notes are not exposed to citizens or broad table queries', () => {
+  const citizen = read('src/pages/CitizenDashboardPage.tsx');
+  const service = read('src/services/supabaseService.ts');
+  const provider = read('src/pages/ProviderPortalPage.tsx');
+  assert.equal(citizen.includes('organization_response_notes'), false);
+  assert.equal(citizen.includes('fetchAuthorizedAppointmentNotes'), false);
+  assert.doesNotMatch(service, /\.select\([^)]*(?:organization_response_notes|\bnotes\b)/);
+  assert.match(service, /get_authorized_appointment_notes/);
+  assert.match(provider, /internal|not shared with citizen/i);
+});
+
+test('appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.confirm_appointment(');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(body, /t\.price_decision = 'Accepted'/);
+  assert.match(body, /t\.organization_response = 'Approved'/);
+  assert.match(body, /c\.consent_given is true/);
+  assert.match(body, /status = 'Confirmed'/);
+  assert.match(body, /appointment_confirmed/);
+});

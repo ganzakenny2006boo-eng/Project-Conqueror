@@ -318,6 +318,31 @@ export async function fetchRequestHistory(requestIds: string[]): Promise<Service
   return { data: (data ?? []) as RequestStatusHistoryRow[], error: null };
 }
 
+export interface InternalAppointmentNote {
+  note_source: 'provider_response' | 'appointment_history' | 'request_history';
+  note: string;
+  created_at: string;
+  author_user_id: string | null;
+}
+
+/**
+ * Server-authorized retrieval of internal notes.
+ * The database RPC permits active super admins to see all notes and
+ * consented organisation admins to see only their own organisation response.
+ * Citizens and ordinary provider staff are rejected by the database function.
+ */
+export async function fetchAuthorizedAppointmentNotes(
+  ticketId: string
+): Promise<ServiceResult<InternalAppointmentNote[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('get_authorized_appointment_notes', {
+    p_ticket_id: ticketId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as InternalAppointmentNote[], error: null };
+}
+
 export async function fetchAppointmentHistory(
   ticketIds: string[]
 ): Promise<ServiceResult<AppointmentTicketHistoryRow[]>> {

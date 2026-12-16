@@ -193,3 +193,21 @@ test('consent withdrawal revokes all active consent rows for the same request an
   const body = workflow.slice(start, end);
   assert.match(body, /where citizen_id = v_user_id[\s\S]*request_id = v_request_id[\s\S]*organization_id = v_organization_id[\s\S]*consent_given is true[\s\S]*withdrawn_at is null/i);
 });
+
+
+test('provider reschedule requests have a consent-gated administrator reopen path', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.reopen_rescheduled_referral');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(body, /admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
+  assert.match(body, /t\.status = 'Reschedule requested'/);
+  assert.match(body, /t\.organization_response = 'Reschedule requested'/);
+  assert.match(body, /perform 1 from public\.consent_records[\s\S]*for update/);
+  assert.match(body, /set status = 'Sent to organization'[\s\S]*organization_response = 'Pending'/);
+  assert.match(body, /referral_resubmitted_after_reschedule/);
+  const admin = read('src/pages/AdminPortalPage.tsx');
+  assert.match(admin, /ticket\.status === 'Reschedule requested'/);
+  assert.match(admin, /rpcReopenRescheduledReferral/);
+});

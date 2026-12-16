@@ -18,7 +18,7 @@ import {
   rpcCreateAppointmentTicket,
   type SafeServiceError,
 } from '../services/supabaseService';
-import { formatServiceError } from '../translations';
+import { getNotificationCopy, formatServiceError } from '../translations';
 import type {
   AccountNotificationRow,
   AppointmentTicketRow,
@@ -553,13 +553,16 @@ export function AdminPortalPage() {
                     </div>
                   ) : (
                     <div className="divide-y divide-border rounded-lg border border-border bg-card">
-                      {notifications.map((notification) => (
+                      {notifications.map((notification) => {
+                        const copy = getNotificationCopy(notification.notification_type, notification.title, notification.message, t);
+                        return (
                         <article key={notification.id} className="space-y-1 p-4">
-                          <p className="text-sm font-semibold text-ink">{notification.title}</p>
-                          <p className="text-sm text-ink-muted">{notification.message}</p>
+                          <p className="text-sm font-semibold text-ink">{copy.title}</p>
+                          <p className="text-sm text-ink-muted">{copy.message}</p>
                           <p className="text-xs text-ink-muted">{new Date(notification.created_at).toLocaleString()}</p>
                         </article>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -161,7 +161,7 @@ test('legacy administrator referral-send RPC is no longer callable by clients', 
 
 test('price acceptance and confirmation require a currently verified provider with an active administrator', () => {
   const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
-  for (const name of ['decide_appointment_price', 'confirm_appointment']) {
+  for (const name of ['propose_appointment_price', 'decide_appointment_price', 'confirm_appointment']) {
     const start = workflow.indexOf(`create or replace function public.${name}(`);
     const end = workflow.indexOf('$function$;', start);
     const body = workflow.slice(start, end);

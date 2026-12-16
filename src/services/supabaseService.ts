@@ -294,7 +294,7 @@ export async function fetchCitizenAppointments(citizenId: string): Promise<Servi
   const { data, error } = await client
     .from('appointment_tickets')
     .select(
-      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, organization_response_notes, created_at, updated_at, organization_response'
+      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, created_at, updated_at, organization_response'
     )
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
@@ -310,7 +310,7 @@ export async function fetchRequestHistory(requestIds: string[]): Promise<Service
 
   const { data, error } = await client
     .from('request_status_history')
-    .select('id, request_id, old_status, new_status, changed_by, notes, created_at')
+    .select('id, request_id, old_status, new_status, changed_by, created_at')
     .in('request_id', requestIds)
     .order('created_at', { ascending: false });
 
@@ -327,7 +327,7 @@ export async function fetchAppointmentHistory(
 
   const { data, error } = await client
     .from('appointment_ticket_history')
-    .select('id, appointment_ticket_id, old_status, new_status, changed_by, notes, created_at')
+    .select('id, appointment_ticket_id, old_status, new_status, changed_by, created_at')
     .in('appointment_ticket_id', ticketIds)
     .order('created_at', { ascending: false });
 
@@ -386,7 +386,7 @@ export async function fetchProviderAppointments(
   const { data, error } = await client
     .from('appointment_tickets')
     .select(
-      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, organization_response_notes, created_at, updated_at, organization_response'
+      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, created_at, updated_at, organization_response'
     )
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });
@@ -484,7 +484,7 @@ export async function fetchAdminAppointmentTickets(): Promise<ServiceResult<Appo
   const { data, error } = await client
     .from('appointment_tickets')
     .select(
-      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, organization_response_notes, created_at, updated_at, organization_response'
+      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, created_at, updated_at, organization_response'
     )
     .order('created_at', { ascending: false });
 

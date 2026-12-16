@@ -487,8 +487,8 @@ export const fr: TranslationDictionary = {
   legal: {
     privacyTitle: 'Politique de confidentialité',
     privacyBody: [
-      'Project Conqueror protège les demandes liées à la santé mentale grâce à des contrôles d’accès stricts sur l’ensemble de la plateforme.',
-      'Les profils citoyens, demandes, consentements, notifications et tickets ne sont accessibles qu’à leur titulaire et aux Prestataires autorisés par consentement.',
+      'Project Conqueror vise à limiter l’accès aux informations personnelles au moyen des rôles des comptes et des autorisations de la base de données. La plateforme est encore en phase de test avant son lancement public.',
+      'Les citoyens peuvent consulter leurs propres informations de compte. Les Prestataires de soutien et les administrateurs ne peuvent accéder qu’aux données autorisées par leur rôle et l’état du consentement applicable. Les champs de notes internes sont interdits d’accès aux citoyens.',
       'Les pages publiques n’affichent que les Prestataires de soutien vérifiés et leurs services actifs.',
     ],
     termsTitle: 'Conditions d’utilisation',
@@ -499,8 +499,8 @@ export const fr: TranslationDictionary = {
     ],
     accessibilityTitle: 'Engagement d’accessibilité',
     accessibilityBody: [
-      'Project Conqueror est conçu pour une lecture confortable, une navigation complète au clavier, un contraste élevé en mode clair ou sombre, et un support complet en anglais, kinyarwanda et français.',
-      'L’interface s’adapte aux ordinateurs, tablettes et téléphones mobiles.',
+      'L’interface propose l’anglais, le kinyarwanda et le français, ainsi que des thèmes clair et sombre. Des contrôles automatisés des traductions existent, mais une révision humaine complète reste nécessaire.',
+      'La mise en page utilise des principes de conception adaptative. Des tests complets au clavier, avec lecteurs d’écran, d’accessibilité et sur appareils réels restent nécessaires avant de revendiquer une accessibilité complète.',
     ],
   },
 };

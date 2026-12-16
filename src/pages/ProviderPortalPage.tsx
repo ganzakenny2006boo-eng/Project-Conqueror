@@ -344,11 +344,11 @@ export function ProviderPortalPage() {
                                 {t.providerPortal.respondForm.submitResponse}
                               </button>
                             </div>
-                          ) : (
+                          ) : !isOrgAdmin ? (
                             <p className="border-t border-border pt-3 text-xs leading-relaxed text-ink-muted">
                               {t.providerPortal.limitedRoleReadOnlyNotice}
                             </p>
-                          )}
+                          ) : null}
                         </article>
                       ))}
                     </div>

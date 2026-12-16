@@ -780,7 +780,8 @@ export function CitizenDashboardPage() {
                                     {t.citizenDashboard.appointments.consentBody}{' '}
                                     <span className="font-semibold text-ink">
                                       {providerNameById.get(ticket.organization_id) ?? t.common.supportProviderFallback}
-                                    </span>
+                                    </span>{' '}
+                                    {t.citizenDashboard.appointments.consentSuffix}
                                   </p>
                                 </div>
                                 <label className="flex items-start gap-2 text-sm text-ink">

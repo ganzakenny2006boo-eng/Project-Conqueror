@@ -134,3 +134,40 @@ test('provider, citizen and administrator workflow actions lock active consent a
     assert.match(body, /if not found then[\s\S]*active citizen consent is required/i, `${name} must fail closed if consent is withdrawn`);
   }
 });
+
+
+test('consent withdrawal uses an audited RPC and cancels active referral tickets', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(body, /c\.citizen_id = v_user_id/);
+  assert.match(body, /for update/i);
+  assert.match(body, /set consent_given = false[\s\S]*withdrawn_at = pg_catalog\.now\(\)/i);
+  assert.match(body, /set status = 'Cancelled'/);
+  assert.match(body, /referral_consent_withdrawn/);
+  assert.match(body, /referral_consent_withdrawn', 'consent_record'/);
+  assert.match(workflow, /revoke update \(consent_given, withdrawn_at\)[\s\S]*from public, anon, authenticated/i);
+  const service = read('src/services/supabaseService.ts');
+  assert.match(service, /rpc\('withdraw_referral_consent'/);
+  assert.doesNotMatch(service, /\.from\('consent_records'\)[\s\S]{0,200}\.update\(/);
+});
+
+test('legacy administrator referral-send RPC is no longer callable by clients', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  assert.match(workflow, /revoke all on function public\.send_appointment_to_organization\(uuid\)[\s\S]*from public, anon, authenticated/i);
+});
+
+test('price acceptance and confirmation require a currently verified provider with an active administrator', () => {
+  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  for (const name of ['decide_appointment_price', 'confirm_appointment']) {
+    const start = workflow.indexOf(`create or replace function public.${name}(`);
+    const end = workflow.indexOf('$function$;', start);
+    const body = workflow.slice(start, end);
+    assert.ok(start >= 0 && end > start, `missing function: ${name}`);
+    assert.match(body, /join public\.organizations o on o\.id = t\.organization_id and o\.verified is true/);
+    assert.match(body, /om\.member_role = 'organization_admin'/);
+    assert.match(body, /om\.active is true/);
+  }
+});

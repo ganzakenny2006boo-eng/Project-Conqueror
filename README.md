@@ -85,4 +85,5 @@
 - [Authentication Architecture (`docs/AUTHENTICATION.md`)](./docs/AUTHENTICATION.md)
 - [Roles & Permissions (`docs/ROLES_AND_PERMISSIONS.md`)](./docs/ROLES_AND_PERMISSIONS.md)
 - [Backend Readiness & Required Work (`docs/BACKEND_READINESS.md`)](./docs/BACKEND_READINESS.md)
+- [Current Readiness & Scalability Assessment (`docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md`)](./docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md)
 - [Error-Handling Strategy (`docs/ERROR_HANDLING_STRATEGY.md`)](./docs/ERROR_HANDLING_STRATEGY.md)

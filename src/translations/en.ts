@@ -487,7 +487,7 @@ export const en: TranslationDictionary = {
   legal: {
     privacyTitle: 'Privacy & Confidentiality Notice',
     privacyBody: [
-      'Project Conqueror is designed to restrict personal information using account roles and database permissions. The platform is still undergoing testing before public launch.',
+      'Project Conqueror is designed to restrict personal information using account roles and access controls. The platform is still undergoing testing before public launch.',
       'Citizens can access their own account records. Support Providers and administrators may access only records permitted by their assigned role and the applicable consent state. Internal note fields are restricted from citizen access.',
       'Public pages display only verified Support Providers and active services linked to verified organisations.',
     ],

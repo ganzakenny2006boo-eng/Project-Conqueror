@@ -219,6 +219,8 @@ export const en: TranslationDictionary = {
         description: 'For authorised platform coordinators, support officers, and administrators.',
       },
     },
+    registrationEmailSent: 'Check your email and follow the confirmation link to activate your citizen account.',
+    registrationCreatedNotice: 'Your citizen account has been created. Opening your dashboard…',
     registrationBlockedTitle: 'Citizen email registration',
     registrationBlockedBody: 'Create a citizen account using your email address and password.',
     roleConflictCitizenGuard:

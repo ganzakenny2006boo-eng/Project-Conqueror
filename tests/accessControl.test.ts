@@ -31,6 +31,7 @@ test('AuthPage enables verified email/password citizen signup and does not use O
   assert.match(authSrc, /client\.auth\.signUp\(/);
   assert.match(authSrc, /emailRedirectTo:/);
   assert.match(authSrc, /account_type: 'citizen'/);
+  assert.match(authSrc, /pc_google_citizen_intent/);
   assert.match(authSrc, /regPassword\.length < 8/);
   assert.match(authSrc, /regPassword !== regConfirmPassword/);
   assert.equal(authSrc.includes('client.auth.signInWithOtp'), false);

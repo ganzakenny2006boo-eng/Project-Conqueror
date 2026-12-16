@@ -189,7 +189,7 @@ export function CitizenDashboardPage() {
     setError(null);
     setWithdrawError(null);
     setActionMessage(null);
-    const res = await withdrawCitizenConsent(consentId, citizenProfile.id);
+    const res = await withdrawCitizenConsent(consentId);
     if (res.error) {
       setWithdrawError(res.error);
       setError(

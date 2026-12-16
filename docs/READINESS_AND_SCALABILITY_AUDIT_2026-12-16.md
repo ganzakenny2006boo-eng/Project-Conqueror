@@ -65,7 +65,7 @@ There is no staff-messaging table or messaging UI in the current 13-table schema
 
 ## 6. What is working and what is not
 
-Latest completed CI for branch commit a2900e228654567a126a43b4a51b921886429236 passed TypeScript, automated tests and the Vite production build.
+Latest completed CI for branch commit 8d759f6e15a1c4ebce1034af27aa72c0ddf8ab3f passed TypeScript, automated tests and the Vite production build. The tests include checks for tablet navigation breakpoints and production-bundled homepage images. Run: https://github.com/ganzakenny2006boo-eng/Project-Conqueror/actions/runs/49695608808
 
 Read-only Supabase checks confirmed project health, RLS status, current policies, selected grants, no provider/service/request/ticket records, and denial of SELECT on the three internal-note columns.
 

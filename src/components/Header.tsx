@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { Link, useRouter } from '../routes/RouterContext';
 import type { LanguageCode } from '../types/database';
-import { BrandEmblem } from './BrandMark';
+import { BrandWordmark } from './BrandMark';
 
 export function Header() {
   const { pathname, navigate } = useRouter();
@@ -51,10 +51,7 @@ export function Header() {
           to="/"
           className="flex items-center gap-2.5 text-ink hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
         >
-          <BrandEmblem className="h-7 w-7 shrink-0" />
-          <span className="font-serif text-lg font-semibold tracking-tight whitespace-nowrap">
-            {t.meta.brandName}
-          </span>
+          <BrandWordmark className="h-9 w-[205px] sm:w-[235px]" />
         </Link>
 
         {/* Zone 2: Concise single-line navigation links */}

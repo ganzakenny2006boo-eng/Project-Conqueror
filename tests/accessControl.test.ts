@@ -26,18 +26,26 @@ test('RouteGuard enforces fail-closed role verification and blocks recovery/inco
   assert.match(guardSrc, /if\s*\(accountKind\s*!==\s*'citizen'\s*\|\|\s*!citizenProfile\)/);
 });
 
-test('AuthPage blocks unsafe client-side signInWithOtp registration and guards Google profile creation', () => {
+test('AuthPage enables verified email/password citizen signup and does not use OTP signup', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
-
-  // Must not invoke client.auth.signInWithOtp
+  assert.match(authSrc, /client\.auth\.signUp\(/);
+  assert.match(authSrc, /emailRedirectTo:/);
+  assert.match(authSrc, /account_type: 'citizen'/);
+  assert.match(authSrc, /regPassword\.length < 8/);
+  assert.match(authSrc, /regPassword !== regConfirmPassword/);
   assert.equal(authSrc.includes('client.auth.signInWithOtp'), false);
-
-  // Google citizen completion re-verifies admin/provider roles fail-closed
-  assert.match(authSrc, /if\s*\(adminCheck\.error\s*\|\|\s*providerCheck\.error\s*\|\|\s*citizenCheck\.error\)/);
-  assert.match(authSrc, /if\s*\(adminCheck\.data === true\s*\|\|\s*\(providerCheck\.data && providerCheck\.data\.length > 0\)\)/);
-
-  // All three sign-in entry points exist visibly
+  assert.equal(authSrc.includes('reg-email-disabled'), false);
+  assert.equal(authSrc.includes('registrationBlockedTitle'), false);
   assert.match(authSrc, /const entryPointList: PortalEntryPoint\[\] = \['citizen', 'provider', 'admin'\]/);
+});
+
+test('AuthContext auto-provisions Google/email citizens only after admin and provider role checks', () => {
+  const authSrc = readSrc('src/context/AuthContext.tsx');
+  const adminCheck = authSrc.indexOf('checkIsActiveAdmin()');
+  const providerCheck = authSrc.indexOf('fetchProviderMemberships(activeUser.id)');
+  const autoProvision = authSrc.indexOf('ensureCitizenProfile({');
+  assert.ok(adminCheck >= 0 && providerCheck > adminCheck && autoProvision > providerCheck);
+  assert.match(authSrc, /authProvider === 'google' \|\| accountType === 'citizen'/);
 });
 
 test('ProviderPortalPage keeps single unified portal and restricts admin actions to organization_admin', () => {

@@ -41,7 +41,10 @@ export function mapAuthError(err: { message?: string; code?: string } | null | u
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || msg.includes('rate limit')) {
     return t.auth.errors.rateLimit;
   }
-  if (code === 'otp_expired' || msg.includes('token has expired') || msg.includes('invalid token') || msg.includes('otp')) {
+  if (code === 'otp_expired' || msg.includes('expired') || msg.includes('has expired')) {
+    return t.auth.errors.expiredCode;
+  }
+  if (msg.includes('invalid token') || msg.includes('invalid otp') || msg.includes('otp')) {
     return t.auth.errors.invalidCode;
   }
   return t.auth.errors.genericAuthError;

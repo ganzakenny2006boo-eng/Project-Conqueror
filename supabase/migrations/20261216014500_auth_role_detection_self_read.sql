@@ -10,13 +10,11 @@
 --   * authenticated and anon currently have no effective table privileges
 --   * no authenticated INSERT or UPDATE privilege exists
 --
--- IMPORTANT APPLICATION IMPACT:
--- ProviderPortalPage currently calls fetchProviderStaffMembers(organizationId)
--- for organization_admin accounts. That query expects to read other members
--- in the same organization. The strict self-only policy below intentionally
--- prevents that query from returning other users' rows. Resolve that UI
--- requirement through a separately authorised server-side workflow, or
--- explicitly defer the staff list feature, before applying this migration.
+-- APPLICATION IMPACT:
+-- The provider portal now calls get_provider_org_staff(organizationId) for
+-- organization_admin accounts. This SECURITY DEFINER RPC checks active
+-- membership and exact organisation identity before returning staff rows.
+-- Ordinary doctors and staff continue to receive only their own membership.
 --
 -- No INSERT, DELETE, or role-management permission is granted.
 

@@ -409,11 +409,15 @@ begin
     v_ticket_count := v_ticket_count + 1;
   end loop;
 
+  -- Revoke every active record for this citizen/request/provider tuple.
+  -- The provider access helper uses EXISTS, so leaving a duplicate active
+  -- record would otherwise keep the referral visible after one row is withdrawn.
   update public.consent_records
   set consent_given = false,
       withdrawn_at = pg_catalog.now()
-  where id = p_consent_id
-    and citizen_id = v_user_id
+  where citizen_id = v_user_id
+    and request_id = v_request_id
+    and organization_id = v_organization_id
     and consent_given is true
     and withdrawn_at is null;
 

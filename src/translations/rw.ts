@@ -219,9 +219,8 @@ export const rw: TranslationDictionary = {
         description: 'Ku bahuzabikorwa n’abayobozi bemewe bashinzwe kugenzura urubuga.',
       },
     },
-    registrationBlockedTitle: 'Kwiyandikisha Gushya hakoreshejwe Imeyili Ntibiboneka Ubu',
-    registrationBlockedBody:
-      'Kwiyandikisha gushya kw’abaturage hakoreshejwe imeyili ntikurafungurwa ubu. Abafite konti bashobora kwinjira bisanzwe, gusubiza ijambobanga, cyangwa gukomeza na Google.',
+    registrationBlockedTitle: 'Kwiyandikisha k’umuturage hakoreshejwe imeyili',
+    registrationBlockedBody: 'Fungura konti y’umuturage ukoresheje imeyili yawe n’ijambobanga.',
     roleConflictCitizenGuard:
       'Konti yawe ifite inshingano y’Umutanga Ubufasha cyangwa Umuyobozi kandi ntiyemerewe gukora umwirondoro w’umuturage.',
     roleCheckFailedError:

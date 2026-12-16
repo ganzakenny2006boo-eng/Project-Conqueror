@@ -114,6 +114,10 @@ begin
     'in_app', 'pending'
   );
 
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'referral_ticket_created', 'appointment_ticket', v_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', p_request_id, 'organization_id', p_organization_id));
+
   return query select v_ticket_id, v_ticket_code;
 end;
 $function$;
@@ -250,6 +254,10 @@ begin
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
 
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'referral_consent_granted_and_sent', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', v_request_id, 'organization_id', v_organization_id, 'language', p_language));
+
   return 'Referral sent to Support Provider';
 end;
 $function$;
@@ -305,6 +313,10 @@ begin
   from public.admin_members am
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'referral_consent_declined', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', v_request_id));
 
   return 'Referral declined';
 end;
@@ -362,7 +374,7 @@ begin
   end if;
 
   return query
-  select c.full_name, c.district, r.reference_number, r.description,
+  select c.full_name, c.district, r.reference_number, coalesce(r.description, ''),
          s.name, r.created_at
   from public.appointment_tickets t
   join public.citizens c on c.id = t.citizen_id
@@ -495,7 +507,7 @@ begin
     raise exception 'Sign in and an appointment ticket are required.';
   end if;
 
-  if p_response not in ('Approved', 'Rejected', 'Reschedule requested') then
+  if p_response is null or p_response not in ('Approved', 'Rejected', 'Reschedule requested') then
     raise exception 'Invalid Support Provider response.';
   end if;
 
@@ -563,6 +575,10 @@ begin
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
 
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'provider_referral_response', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('response', p_response, 'organization_id', v_organization_id));
+
   return v_new_status;
 end;
 $function$;
@@ -595,7 +611,7 @@ begin
     raise exception 'Sign in and an appointment ticket are required.';
   end if;
 
-  if p_decision not in ('Accepted', 'Declined') then
+  if p_decision is null or p_decision not in ('Accepted', 'Declined') then
     raise exception 'Choose Accepted or Declined.';
   end if;
 
@@ -670,6 +686,10 @@ begin
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
 
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'citizen_price_decision', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('decision', p_decision, 'organization_id', v_organization_id));
+
   return v_new_status;
 end;
 $function$;
@@ -678,7 +698,37 @@ revoke all on function public.decide_appointment_price(uuid, text) from public, 
 grant execute on function public.decide_appointment_price(uuid, text) to authenticated;
 
 
-create or replace function public.confirm_appointment(
+create or replace function public.propose_appointment_price(
+  p_ticket_id uuid,
+  p_price numeric,
+  p_currency text default 'RWF'
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.admin_role = 'super_admin'
+      and am.active is true
+  ) then
+    raise exception 'Only an active super administrator can propose a price.';
+  end if;
+
+  if p_ticket_id is null or p_price is null or p_price < 0 then
+    raise exception 'A valid non-negative price is required.';
+  end if;
+
+  if p_currency is null or p_currency !~ '^[A-Z]{3}
   p_ticket_id uuid,
   p_confirmed_at timestamptz,
   p_location text default null
@@ -704,8 +754,9 @@ begin
     raise exception 'Only an active super administrator can confirm appointments.';
   end if;
 
-  if p_ticket_id is null or p_confirmed_at is null or p_confirmed_at <= pg_catalog.now() then
-    raise exception 'Choose a future appointment date and time.';
+  if p_ticket_id is null or p_confirmed_at is null or p_confirmed_at <= pg_catalog.now()
+     or p_location is null or pg_catalog.btrim(p_location) = '' then
+    raise exception 'Choose a future appointment date, time and location.';
   end if;
 
   select t.citizen_id, t.request_id, t.organization_id, t.status
@@ -780,6 +831,188 @@ begin
   from public.admin_members am
   where am.active is true
     and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'appointment_confirmed', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', v_request_id, 'organization_id', v_organization_id));
+
+  return 'Confirmed';
+end;
+$function$;
+
+revoke all on function public.confirm_appointment(uuid, timestamptz, text) from public, anon;
+grant execute on function public.confirm_appointment(uuid, timestamptz, text) to authenticated;
+ then
+    raise exception 'Use a valid three-letter currency code.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status
+  from public.appointment_tickets t
+  join public.organizations o on o.id = t.organization_id and o.verified is true
+  where t.id = p_ticket_id
+    and t.organization_response = 'Approved'
+    and t.price_decision = 'Pending'
+  for update of t;
+
+  if not found or v_old_status <> 'Received by organization' then
+    raise exception 'The verified provider must approve the referral before a price is proposed.';
+  end if;
+
+  if not exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_citizen_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Active citizen consent is required.';
+  end if;
+
+  update public.appointment_tickets
+  set agreed_price = p_price,
+      currency = p_currency,
+      price_decision = 'Pending',
+      status = 'Awaiting citizen price approval',
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Awaiting citizen price approval', v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    'appointment_price_proposed',
+    'Appointment price available',
+    'A proposed price is available for your appointment. Please sign in to review and accept or decline it.',
+    'in_app', 'pending'
+  );
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'appointment_price_proposed', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('price', p_price, 'currency', p_currency, 'organization_id', v_organization_id));
+
+  return 'Awaiting citizen price approval';
+end;
+$function$;
+
+revoke all on function public.propose_appointment_price(uuid, numeric, text) from public, anon;
+grant execute on function public.propose_appointment_price(uuid, numeric, text) to authenticated;
+
+
+create or replace function public.confirm_appointment(
+  p_ticket_id uuid,
+  p_confirmed_at timestamptz,
+  p_location text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_citizen_id uuid;
+  v_request_id uuid;
+  v_organization_id uuid;
+  v_old_status text;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id
+      and am.admin_role = 'super_admin'
+      and am.active is true
+  ) then
+    raise exception 'Only an active super administrator can confirm appointments.';
+  end if;
+
+  if p_ticket_id is null or p_confirmed_at is null or p_confirmed_at <= pg_catalog.now()
+     or p_location is null or pg_catalog.btrim(p_location) = '' then
+    raise exception 'Choose a future appointment date, time and location.';
+  end if;
+
+  select t.citizen_id, t.request_id, t.organization_id, t.status
+    into v_citizen_id, v_request_id, v_organization_id, v_old_status
+  from public.appointment_tickets t
+  where t.id = p_ticket_id
+    and t.price_decision = 'Accepted'
+    and t.organization_response = 'Approved'
+  for update;
+
+  if not found or v_old_status <> 'Awaiting appointment confirmation' then
+    raise exception 'Provider approval and citizen price acceptance are required before confirmation.';
+  end if;
+
+  if not exists (
+    select 1 from public.consent_records c
+    where c.citizen_id = v_citizen_id
+      and c.request_id = v_request_id
+      and c.organization_id = v_organization_id
+      and c.consent_given is true
+      and c.consented_at is not null
+      and c.withdrawn_at is null
+  ) then
+    raise exception 'Active citizen consent is required for confirmation.';
+  end if;
+
+  update public.appointment_tickets
+  set confirmed_appointment_at = p_confirmed_at,
+      appointment_location = nullif(pg_catalog.btrim(p_location), ''),
+      status = 'Confirmed',
+      updated_at = pg_catalog.now()
+  where id = p_ticket_id;
+
+  insert into public.appointment_ticket_history (
+    appointment_ticket_id, old_status, new_status, changed_by
+  ) values (p_ticket_id, v_old_status, 'Confirmed', v_user_id);
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  ) values (
+    v_citizen_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'Your appointment has been confirmed. Sign in to review the appointment details.',
+    'in_app', 'pending'
+  );
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select om.user_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'The appointment has been confirmed by Project Conqueror.',
+    'in_app', 'pending'
+  from public.organization_members om
+  where om.organization_id = v_organization_id
+    and om.member_role = 'organization_admin'
+    and om.active is true;
+
+  insert into public.account_notifications (
+    recipient_user_id, appointment_ticket_id, request_id,
+    notification_type, title, message, channel, delivery_status
+  )
+  select am.user_id, p_ticket_id, v_request_id,
+    'appointment_confirmed',
+    'Appointment confirmed',
+    'The appointment has been confirmed. Review the appointment record.',
+    'in_app', 'pending'
+  from public.admin_members am
+  where am.active is true
+    and am.admin_role in ('super_admin', 'coordinator', 'support_officer');
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'appointment_confirmed', 'appointment_ticket', p_ticket_id,
+    pg_catalog.jsonb_build_object('request_id', v_request_id, 'organization_id', v_organization_id));
 
   return 'Confirmed';
 end;

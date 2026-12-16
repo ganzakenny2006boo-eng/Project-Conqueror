@@ -158,3 +158,95 @@ test('Homepage images are imported so Vite includes them in the production bundl
   assert.match(homeSrc, /import healthcareImage from '\.\.\/assets\/images\/rwanda_healthcare_listening_[^']+\.jpg'/);
   assert.doesNotMatch(homeSrc, /['"]\/src\/assets\/images\//);
 });
+
+test('Citizen referral sharing requires explicit consent and can be declined before provider access', () => {
+  const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+
+  assert.match(citizenSrc, /ticket\.status === 'Draft'/);
+  assert.match(citizenSrc, /checked=\{Boolean\(consentChecks\[ticket\.id\]\)\}/);
+  assert.match(citizenSrc, /if \(!consentChecks\[ticketId\]\)/);
+  assert.match(citizenSrc, /rpcGrantReferralConsent\(ticketId, profileLang\)/);
+  assert.match(citizenSrc, /rpcDeclineReferralConsent\(ticketId\)/);
+  assert.match(serviceSrc, /\.rpc\('grant_referral_consent'/);
+  assert.match(serviceSrc, /\.rpc\('decline_referral_consent'/);
+  assert.match(migration, /create or replace function public\.create_appointment_ticket/);
+  assert.match(migration, /create or replace function public\.grant_referral_consent/);
+  assert.match(migration, /private\.create_appointment_sent_notifications\(p_ticket_id\)/);
+  assert.match(migration, /create or replace function public\.decline_referral_consent/);
+  assert.match(migration, /revoke all on function public\.grant_referral_consent\(uuid, text\) from public, anon/);
+});
+
+test('Administrators can prepare referrals only for verified providers and receive workflow notifications', () => {
+  const adminSrc = readSrc('src/pages/AdminPortalPage.tsx');
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+
+  assert.match(adminSrc, /fetchVerifiedProviders\(\)/);
+  assert.match(adminSrc, /fetchActivePublicServices\(\)/);
+  assert.match(adminSrc, /providerOptions = req\.service_id/);
+  assert.match(adminSrc, /rpcCreateAppointmentTicket\(requestId, organizationId\)/);
+  assert.match(adminSrc, /activeTab === 'notifications'/);
+  assert.match(serviceSrc, /\.rpc\('create_appointment_ticket'/);
+  assert.match(migration, /o\.verified is true/);
+  assert.match(migration, /admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
+  assert.match(migration, /appointment_tickets.*organization_id/s);
+});
+
+test('Provider referral summaries are returned only through the consent- and organisation-checked RPC', () => {
+  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+
+  assert.match(providerSrc, /fetchProviderReferralDetails\(ticket\.id\)/);
+  assert.match(providerSrc, /referralDetails\[ticket\.id\]\.request_description/);
+  assert.match(providerSrc, /isOrgAdmin && ticket\.status === 'Sent to organization'/);
+  assert.match(serviceSrc, /\.rpc\('get_provider_referral_details'/);
+  assert.match(migration, /create or replace function public\.get_provider_referral_details/);
+  assert.match(migration, /om\.member_role = 'organization_admin'/);
+  assert.match(migration, /c\.consent_given is true/);
+  assert.match(migration, /o\.verified is true/);
+  assert.match(migration, /revoke all on function public\.get_provider_referral_details\(uuid\) from public, anon/);
+  assert.doesNotMatch(migration, /citizen_email|phone_number/);
+});
+
+test('Appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {
+  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const confirmStart = migration.indexOf('create or replace function public.confirm_appointment(');
+  const confirmEnd = migration.indexOf('$function$;', confirmStart);
+  const confirmSql = migration.slice(confirmStart, confirmEnd);
+
+  assert.match(confirmSql, /t\.price_decision = 'Accepted'/);
+  assert.match(confirmSql, /t\.organization_response = 'Approved'/);
+  assert.match(confirmSql, /v_old_status <> 'Awaiting appointment confirmation'/);
+  assert.match(confirmSql, /c\.consent_given is true/);
+  assert.match(confirmSql, /status = 'Confirmed'/);
+  assert.match(confirmSql, /appointment_confirmed/);
+});
+
+test('Referral workflow notification copy is localized for English, Kinyarwanda and French', () => {
+  const en = readSrc('src/translations/en.ts');
+  const rw = readSrc('src/translations/rw.ts');
+  const fr = readSrc('src/translations/fr.ts');
+  for (const key of [
+    'referral_consent_requested',
+    'referral_consent_granted',
+    'referral_consent_declined',
+    'referral_sent_to_provider',
+    'provider_response_approved',
+    'provider_response_rejected',
+    'appointment_price_proposed',
+    'citizen_accepted_price',
+    'citizen_declined_price',
+    'appointment_confirmed',
+  ]) {
+    assert.match(en, new RegExp(key));
+    assert.match(rw, new RegExp(key));
+    assert.match(fr, new RegExp(key));
+  }
+  assert.match(readSrc('src/translations/index.ts'), /getNotificationCopy/);
+  assert.match(readSrc('src/pages/CitizenDashboardPage.tsx'), /getNotificationCopy\(n\.notification_type/);
+  assert.match(readSrc('src/pages/ProviderPortalPage.tsx'), /getNotificationCopy\(n\.notification_type/);
+  assert.match(readSrc('src/pages/AdminPortalPage.tsx'), /getNotificationCopy\(notification\.notification_type/);
+});

@@ -75,6 +75,10 @@ test('service and auth error formatters return non-technical localized messages 
     );
     assert.equal(
       mapAuthError({ message: 'Token has expired or is invalid' }, t),
+      t.auth.errors.expiredCode
+    );
+    assert.equal(
+      mapAuthError({ message: 'Invalid OTP code' }, t),
       t.auth.errors.invalidCode
     );
   }

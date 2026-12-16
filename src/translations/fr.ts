@@ -422,7 +422,7 @@ export const fr: TranslationDictionary = {
     overviewNoticeTitle: 'Informations sur l’espace Prestataire',
     respondForm: {
       responseLabel: 'Réponse de l’organisation',
-      notesLabel: 'Notes de réponse',
+      notesLabel: 'Notes internes du prestataire (non communiquées au citoyen)',
       submitResponse: 'Envoyer la réponse',
     },
     referralDetails: {

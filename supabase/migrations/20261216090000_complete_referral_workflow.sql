@@ -485,6 +485,29 @@ revoke update (consent_given, withdrawn_at)
 
 -- Allow the assigned provider admin to see only the generic withdrawal notice
 -- after consent has been revoked; ordinary referral reads remain consent-gated.
+create or replace function private.organization_can_read_withdrawal_notification(p_ticket_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select auth.uid() is not null and exists (
+    select 1
+    from public.appointment_tickets t
+    join public.organization_members om
+      on om.organization_id = t.organization_id
+     and om.user_id = (select auth.uid())
+     and om.member_role = 'organization_admin'
+     and om.active is true
+    where t.id = p_ticket_id
+      and t.status = 'Cancelled'
+  );
+$function$;
+
+revoke all on function private.organization_can_read_withdrawal_notification(uuid) from public, anon;
+grant execute on function private.organization_can_read_withdrawal_notification(uuid) to authenticated;
+
 create policy "organization_admins_read_referral_consent_withdrawal_notifications"
 on public.account_notifications
 for select
@@ -493,17 +516,7 @@ using (
   recipient_user_id = (select auth.uid())
   and notification_type = 'referral_consent_withdrawn'
   and appointment_ticket_id is not null
-  and exists (
-    select 1
-    from public.appointment_tickets t
-    join public.organization_members om
-      on om.organization_id = t.organization_id
-     and om.user_id = (select auth.uid())
-     and om.member_role = 'organization_admin'
-     and om.active is true
-    where t.id = account_notifications.appointment_ticket_id
-      and t.status = 'Cancelled'
-  )
+  and private.organization_can_read_withdrawal_notification(appointment_ticket_id)
 );
 
 

@@ -106,8 +106,9 @@ test('database schema usage respects exact column names and appointment status e
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
   // requests default status is Pending
   assert.match(serviceSrc, /status:\s*'Pending'/);
-  // organization_members uses member_role, not role
-  assert.match(serviceSrc, /\.from\('organization_members'\)\s*\n\s*\.select\('id, organization_id, user_id, member_role, active, created_at'\)/);
+  // Provider memberships are self-read only; cross-member staff lists use a scoped RPC.
+  assert.match(serviceSrc, /\.from\('organization_members'\)\s*\n\s*\.select\('id, organization_id, user_id, member_role, active, created_at'\)\s*\n\s*\.eq\('user_id'/);
+  assert.match(serviceSrc, /\.rpc\('get_provider_org_staff',\s*\{\s*p_organization_id:/);
   // citizens query never selects invented email/phone columns
   assert.match(serviceSrc, /\.from\('citizens'\)\s*\n\s*\.select\('id, full_name, preferred_language, district, created_at'\)/);
 });

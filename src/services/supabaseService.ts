@@ -141,6 +141,25 @@ export async function createCitizenProfile(payload: {
   return { data: data as CitizenRow, error: null };
 }
 
+export async function ensureCitizenProfile(payload: {
+  id: string;
+  full_name: string;
+  preferred_language: string;
+  district?: string | null;
+}): Promise<ServiceResult<CitizenRow>> {
+  const existing = await fetchCitizenProfile(payload.id);
+  if (existing.error || existing.data) return existing;
+
+  const created = await createCitizenProfile(payload);
+  if (created.data) return created;
+
+  // A concurrent OAuth callback may have inserted the same profile.
+  // Re-read by the auth user ID instead of creating a duplicate.
+  const afterInsert = await fetchCitizenProfile(payload.id);
+  if (afterInsert.data) return afterInsert;
+  return created;
+}
+
 export async function updateCitizenProfile(
   userId: string,
   payload: { full_name: string; preferred_language: string; district: string | null }

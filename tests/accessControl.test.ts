@@ -123,21 +123,19 @@ test('Password recovery requires a six-digit Supabase recovery OTP before passwo
   assert.match(authSrc, /recoverySessionData\.session/);
 });
 
-test('Official Project Conqueror logo assets and wordmark are used across shared navigation and auth', () => {
+test('Official Project Conqueror logo asset is used across shared navigation and auth', () => {
   const brandSrc = readSrc('src/components/BrandMark.tsx');
   const headerSrc = readSrc('src/components/Header.tsx');
   const footerSrc = readSrc('src/components/Footer.tsx');
   const authSrc = readSrc('src/pages/AuthPage.tsx');
   const htmlSrc = readSrc('index.html');
-  assert.match(brandSrc, /#005456/);
-  assert.match(brandSrc, /#F5AD32/);
-  assert.match(brandSrc, /BrandWordmark/);
-  assert.match(headerSrc, /BrandWordmark/);
-  assert.match(footerSrc, /BrandWordmark/);
-  assert.match(authSrc, /BrandWordmark/);
-  assert.match(readSrc('public/project-conqueror-logo.svg'), /CONQUEROR/);
-  assert.match(readSrc('public/favicon.svg'), /#F5AD32/);
-  assert.match(htmlSrc, /href="\/favicon\.svg"/);
+  assert.match(brandSrc, /PROJECT_CONQUEROR_LOGO_SRC = '\/assets\/aistudio\/Project_Conqueror_Logo_f90cbbdb\.png'/);
+  assert.match(brandSrc, /export function BrandLogo/);
+  assert.match(headerSrc, /<BrandLogo/);
+  assert.match(footerSrc, /<BrandLogo/);
+  assert.match(authSrc, /<BrandLogo/);
+  assert.match(htmlSrc, /href="\/assets\/aistudio\/Project_Conqueror_Logo_f90cbbdb\.png"/);
+  assert.match(htmlSrc, /apple-touch-icon/);
 });
 
 test('Header keeps navigation available on tablet widths as well as mobile and desktop', () => {

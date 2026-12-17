@@ -112,7 +112,7 @@ test('provider referral details checks consent and membership in the same statem
   assert.ok(start >= 0 && end > start && returnQuery >= 0);
   assert.match(body.slice(returnQuery), /exists \(\s*select 1 from public\.organization_members/s);
   assert.match(body.slice(returnQuery), /exists \(\s*select 1 from public\.consent_records/s);
-  assert.match(body.slice(returnQuery), /c\.withdrawn_at is null/);
+  assert.match(body.slice(returnQuery), /cr\.withdrawn_at is null/);
   assert.match(body.slice(returnQuery), /if not found then[\s\S]*not authorised to view this referral summary/i);
   assert.equal(body.slice(0, returnQuery).includes('if not exists'), false);
 });
@@ -154,9 +154,18 @@ test('consent withdrawal uses an audited RPC and cancels active referral tickets
   assert.doesNotMatch(service, /\.from\('consent_records'\)[\s\S]{0,200}\.update\(/);
 });
 
-test('legacy administrator referral-send RPC is no longer callable by clients', () => {
+test('legacy referral-send RPC is restricted to active coordinators and consented verified referrals', () => {
   const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
-  assert.match(workflow, /revoke all on function public\.send_appointment_to_organization\(uuid\)[\s\S]*from public, anon, authenticated/i);
+  const start = workflow.indexOf('create or replace function public.send_appointment_to_organization');
+  const end = workflow.indexOf('$function$;', start);
+  const body = workflow.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(body, /am\.admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
+  assert.match(body, /am\.active is true/);
+  assert.match(body, /o\.verified is true/);
+  assert.match(body, /c\.consent_given is true/);
+  assert.match(body, /c\.consented_at is not null/);
+  assert.match(body, /c\.withdrawn_at is null/);
 });
 
 test('price acceptance and confirmation require a currently verified provider with an active administrator', () => {
@@ -181,8 +190,19 @@ test('provider receives a readable generic withdrawal notice after referral acce
   assert.match(body, /recipient_user_id, appointment_ticket_id, request_id/);
   assert.match(body, /om\.user_id, v_ticket\.id, v_request_id/);
   assert.match(body, /referral_consent_withdrawn/);
-  assert.match(workflow, /create policy \"organization_admins_read_referral_consent_withdrawal_notifications\"[\\s\\S]*notification_type = 'referral_consent_withdrawn'[\\s\\S]*private\\.organization_can_read_withdrawal_notification\\(appointment_ticket_id\\)/);
-  assert.match(workflow, /create or replace function private\\.organization_can_read_withdrawal_notification[\\s\\S]*security definer[\\s\\S]*auth\\.uid\\(\\) is not null[\\s\\S]*t\\.status = 'Cancelled'/);
+  const policyStart = workflow.indexOf('create policy "organization_admins_read_referral_consent_withdrawal_notifications"');
+  const policyEnd = workflow.indexOf(';', policyStart);
+  const policy = workflow.slice(policyStart, policyEnd);
+  assert.ok(policyStart >= 0 && policyEnd > policyStart);
+  assert.match(policy, /notification_type = 'referral_consent_withdrawn'/);
+  assert.match(policy, /private\.organization_can_read_withdrawal_notification\(appointment_ticket_id\)/);
+  const helperStart = workflow.indexOf('create or replace function private.organization_can_read_withdrawal_notification');
+  const helperEnd = workflow.indexOf('$function$;', helperStart);
+  const helper = workflow.slice(helperStart, helperEnd);
+  assert.match(helper, /security definer/);
+  assert.match(helper, /auth\.uid\(\) is not null/);
+  assert.match(helper, /t\.status = 'Cancelled'/);
+  assert.match(workflow, /t\.status = 'Cancelled'/);
   assert.match(workflow, /t\.status = 'Cancelled'/);
 });
 
@@ -205,7 +225,7 @@ test('provider reschedule requests have a consent-gated administrator reopen pat
   assert.match(body, /admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
   assert.match(body, /t\.status = 'Reschedule requested'/);
   assert.match(body, /t\.organization_response = 'Reschedule requested'/);
-  assert.match(body, /join public\.requests r on r\.id = t\.request_id and r\.citizen_id = t\.citizen_id/);
+  assert.match(body, /join public\.requests\s+r\s+on\s+r\.id = t\.request_id\s+and\s+r\.citizen_id = t\.citizen_id/);
   assert.match(body, /perform 1 from public\.consent_records[\s\S]*for update/);
   assert.match(body, /set status = 'Sent to organization'[\s\S]*organization_response = 'Pending'/);
   assert.match(body, /referral_resubmitted_after_reschedule/);

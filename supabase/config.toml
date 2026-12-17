@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.invite-provider-staff]
 verify_jwt = true
+
+[functions.complete-provider-staff-password-setup]
+verify_jwt = true

@@ -287,6 +287,7 @@ test('Initial administrator password setup is forced and performed only by a tru
   assert.match(functionSrc, /callerClient\.rpc\("is_allowlisted_admin_identity"\)/);
   assert.match(functionSrc, /auth\.admin\.updateUserById/);
   assert.match(functionSrc, /must_change_password: false/);
+  assert.match(functionSrc, /password_setup_from_invite !== true/);
   assert.match(migration, /after update of raw_app_meta_data on auth\.users/);
   assert.match(migration, /set active = true, must_change_password = false/);
   assert.doesNotMatch(functionSrc, /console\.log\([^)]*password/i);

@@ -22,7 +22,11 @@ export function ProviderApplyPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
-  const [evidenceMessage, setEvidenceMessage] = useState('');\n  const [evidence, setEvidence] = useState<ProviderEvidenceFile[]>([]);\n  const [evidenceKind, setEvidenceKind] = useState<ProviderEvidenceKind>('organisation_registration');\n  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);\n  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [evidenceMessage, setEvidenceMessage] = useState('');
+  const [evidence, setEvidence] = useState<ProviderEvidenceFile[]>([]);
+  const [evidenceKind, setEvidenceKind] = useState<ProviderEvidenceKind>('organisation_registration');
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [form, setForm] = useState<ProviderApplicationInput>({
     organizationName:'', providerType:'institution', contactEmail:user?.email ?? '', phone:'',
     website:'', address:'', description:'', registrationReference:'', professionalCredentialReference:'',
@@ -36,13 +40,27 @@ export function ProviderApplyPage() {
     setNotifications((notificationResult.data ?? []).filter((n) => (n.notification_type ?? '').startsWith('provider_application_')));
     setLoading(false);
   }, [user, c.error]);
-  useEffect(() => { void load(); }, [load]);\n  const loadEvidence = useCallback(async () => {\n    if (!user || !application) { setEvidence([]); return; }\n    const result = await listProviderApplicationEvidence(user.id, application.id);\n    if (result.data) setEvidence(result.data);\n  }, [user, application]);\n  useEffect(() => { void loadEvidence(); }, [loadEvidence]);\n  const downloadEvidence = async (path: string) => {
+  useEffect(() => { void load(); }, [load]);
+  const loadEvidence = useCallback(async () => {
+    if (!user || !application) { setEvidence([]); return; }
+    const result = await listProviderApplicationEvidence(user.id, application.id);
+    if (result.data) setEvidence(result.data);
+  }, [user, application]);
+  useEffect(() => { void loadEvidence(); }, [loadEvidence]);
+  const downloadEvidence = async (path: string) => {
     const opened = window.open('about:blank', '_blank');
     const result = await createProviderEvidenceSignedUrl(path);
     if (result.data && opened) opened.location.href = result.data;
     else opened?.close();
   };
-  const handleEvidenceUpload = async () => {\n    if (!user || !application || !evidenceFile) return;\n    setError(''); setEvidenceMessage(''); setUploadingEvidence(true);\n    const result = await uploadProviderApplicationEvidence(user.id, application.id, evidenceKind, evidenceFile);\n    if (result.error) setError(c.uploadError);\n    else { setEvidenceFile(null); await loadEvidence(); setEvidenceMessage(c.uploadSuccess); }\n    setUploadingEvidence(false);\n  };
+  const handleEvidenceUpload = async () => {
+    if (!user || !application || !evidenceFile) return;
+    setError(''); setEvidenceMessage(''); setUploadingEvidence(true);
+    const result = await uploadProviderApplicationEvidence(user.id, application.id, evidenceKind, evidenceFile);
+    if (result.error) setError(c.uploadError);
+    else { setEvidenceFile(null); await loadEvidence(); setEvidenceMessage(c.uploadSuccess); }
+    setUploadingEvidence(false);
+  };
   useEffect(() => { if (user?.email) setForm((v) => ({...v, contactEmail: v.contactEmail || user.email || ''})); }, [user]);
   const update = (key: keyof ProviderApplicationInput, value: string) => setForm((v) => ({...v, [key]:value}));
   const handleSubmit = async (event: FormEvent) => {

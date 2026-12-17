@@ -315,8 +315,6 @@ test('Provider staff invitations require organisation-admin authority and explic
   assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
   assert.match(edge, /inviteUserByEmail/);
   assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
-  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
-  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
   assert.match(providerSrc, /sendProviderStaffInvitation/);
   assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);
   assert.match(invitationPage, /acceptProviderStaffInvitation/);

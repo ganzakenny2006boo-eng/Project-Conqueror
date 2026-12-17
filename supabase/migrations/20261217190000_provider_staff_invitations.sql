@@ -299,6 +299,7 @@ declare
 begin
   select * into v_invitation
   from private.organization_staff_invitations i
+  join auth.users u on u.id = v_user_id and lower(u.email) = i.email and u.email_confirmed_at is not null
   where i.id = p_invitation_id
     and i.invited_user_id = v_user_id
     and i.status = 'pending'
@@ -336,17 +337,15 @@ as $function$
 declare
   v_invitation private.organization_staff_invitations%rowtype;
 begin
-  select * into v_invitation
-  from private.organization_staff_invitations i
-  where i.email = lower(btrim(new.email))
-    and i.invited_user_id is null
-    and i.status = 'pending'
-    and i.expires_at > now()
-  order by i.created_at desc
-  limit 1
-  for update;
-
-  if found then
+  for v_invitation in
+    select * from private.organization_staff_invitations i
+    where i.email = lower(btrim(new.email))
+      and i.invited_user_id is null
+      and i.status = 'pending'
+      and i.expires_at > now()
+    order by i.created_at desc
+    for update
+  loop
     update private.organization_staff_invitations
     set invited_user_id = new.id
     where id = v_invitation.id;
@@ -359,15 +358,11 @@ begin
       'A Support Provider organisation has invited you to join its team. Sign in to review the invitation.',
       'in_app', 'pending'
     );
-  end if;
+  end loop;
   return new;
 end;
 $function$;
 
-drop trigger if exists attach_pending_provider_staff_invitation on auth.users;
-create trigger attach_pending_provider_staff_invitation
-after insert on auth.users
-for each row execute function private.attach_pending_provider_staff_invitation();
 
 revoke all on function public.create_provider_staff_invitation(uuid,text,text) from public, anon;
 revoke all on function public.cancel_provider_staff_invitation(uuid) from public, anon;

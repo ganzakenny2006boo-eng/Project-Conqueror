@@ -229,6 +229,14 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       return;
     }
 
+    // Administrator recovery is verified together with the new password by the
+    // server function. This prevents a browser-only recovery flag from completing setup.
+    if (portalEntry === 'admin') {
+      setRecStep(3);
+      setNotice(null);
+      return;
+    }
+
     setBusy(true);
     const { error: verifyErr } = await client.auth.verifyOtp({
       email: recEmail.trim(),
@@ -250,6 +258,44 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const handleSaveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (portalEntry === 'admin') {
+      if (recPassword.length < 12) {
+        setError('Administrator passwords must contain at least 12 characters.');
+        return;
+      }
+      if (recPassword !== recConfirmPassword) {
+        setError(t.auth.validation.passwordMismatch);
+        return;
+      }
+      const client = getSupabaseClient();
+      if (!client) {
+        setError(t.auth.livePausedAuthNotice);
+        return;
+      }
+      setBusy(true);
+      const { data, error: setupError } = await client.functions.invoke('complete-admin-password-setup', {
+        body: {
+          recoveryOtp: true,
+          email: recEmail.trim(),
+          token: recOtp,
+          password: recPassword,
+        },
+      });
+      setBusy(false);
+      if (setupError || data?.success !== true) {
+        setError(setupError ? mapAuthError(setupError, t) : 'The code is invalid, expired, or this account is not authorised for administrator access.');
+        return;
+      }
+      markRecoverySession(false);
+      setRecStep(4);
+      setRecOtp('');
+      setRecPassword('');
+      setRecConfirmPassword('');
+      setMode('recovery');
+      setNotice('Your administrator password is set. You can now sign in with your new password.');
+      return;
+    }
 
     if (!isRecoverySession) {
       setError(t.auth.errors.recoveryVerificationRequired);
@@ -705,7 +751,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                     type={showRecoveryPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={8}
+                    minLength={portalEntry === 'admin' ? 12 : 8}
                     value={recPassword}
                     onChange={(e) => setRecPassword(e.target.value)}
                     className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
@@ -745,7 +791,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-ink-muted">{t.auth.passwordRequirements}</p>
+              <p className="text-xs text-ink-muted">{portalEntry === 'admin' ? 'Administrator passwords must contain at least 12 characters.' : t.auth.passwordRequirements}</p>
               <button
                 type="submit"
                 disabled={busy || !recPassword || !recConfirmPassword}

@@ -181,6 +181,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setProviderMemberships(memberRes.data);
           const orgRes = await fetchProviderOrganization(primaryMembership.organization_id);
           if (!isCurrentResolution()) return;
+          // An active membership alone is not enough to establish a usable
+          // provider identity. Fail closed if its organisation cannot be read
+          // or no longer exists; do not expose a partially resolved portal.
+          if (orgRes.error || !orgRes.data) {
+            clearRoleState();
+            setAuthError(orgRes.error ?? 'role_unverified');
+            setLoading(false);
+            return;
+          }
           setProviderOrganization(orgRes.data);
           setAccountKind('provider');
           setCitizenProfile(null);

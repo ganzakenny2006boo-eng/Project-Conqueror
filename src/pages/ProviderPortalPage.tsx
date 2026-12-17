@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BackendNotice } from '../components/BackendNotice';
 import { BrandEmblem } from '../components/BrandMark';
 import { EmptyState } from '../components/EmptyState';
@@ -12,6 +12,7 @@ import {
   fetchProviderServices,
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
+  rpcSaveProviderService,
   type SafeServiceError,
 } from '../services/supabaseService';
 import { getNotificationCopy, formatServiceError } from '../translations';
@@ -24,6 +25,12 @@ import type {
   ServiceRow,
 } from '../types/database';
 
+const serviceCopy = {
+  en: { intro:'Manage the services your organisation offers. Public visibility still requires separate provider verification.', add:'Add a service', edit:'Edit', name:'Service name', description:'Description', category:'Support category', location:'Service location', active:'Visible when your organisation is publicly verified', save:'Save service', cancel:'Cancel', deactivate:'Deactivate', activate:'Activate', },
+  rw: { intro:'Genzura serivisi ikigo cyanyu gitanga. Kugaragara ku rubuga rusange bisaba ko ikigo kibanza kugenzurwa ukwacyo.', add:'Ongeraho serivisi', edit:'Hindura', name:'Izina rya serivisi', description:'Ibisobanuro', category:'Icyiciro cy’ubufasha', location:'Aho serivisi itangirwa', active:'Izagaragara ikigo kimaze kugenzurwa no gushyirwa ku rutonde', save:'Bika serivisi', cancel:'Reka', deactivate:'Hagarika', activate:'Ongera ukore', },
+  fr: { intro:'Gérez les services proposés par votre organisation. La visibilité publique nécessite une vérification distincte du prestataire.', add:'Ajouter un service', edit:'Modifier', name:'Nom du service', description:'Description', category:'Catégorie de soutien', location:'Lieu du service', active:'Visible uniquement après vérification publique de votre organisation', save:'Enregistrer le service', cancel:'Annuler', deactivate:'Désactiver', activate:'Activer', },
+} as const;
+
 type ProviderTab =
   | 'overview'
   | 'referrals'
@@ -34,7 +41,7 @@ type ProviderTab =
   | 'profile';
 
 export function ProviderPortalPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user, activeProviderMembership, providerOrganization } = useAuth();
 
   const [activeTab, setActiveTab] = useState<ProviderTab>('overview');
@@ -46,6 +53,8 @@ export function ProviderPortalPage() {
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
   const [referralDetails, setReferralDetails] = useState<Record<string, ProviderReferralDetails>>({});
   const [services, setServices] = useState<ServiceRow[]>([]);
+  const [serviceDraft, setServiceDraft] = useState<{ id: string | null; name: string; description: string; category: string; location: string; active: boolean }>({ id: null, name: '', description: '', category: '', location: '', active: true });
+  const [serviceSaving, setServiceSaving] = useState(false);
   const [staff, setStaff] = useState<OrganizationMemberRow[]>([]);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
 
@@ -113,6 +122,45 @@ export function ProviderPortalPage() {
       setError(formatServiceError(res.error, t));
       return;
     }
+    setActionMessage(t.common.successSaved);
+    await loadProviderData();
+  };
+
+  const handleServiceSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeProviderMembership || !isOrgAdmin) return;
+    if (serviceDraft.name.trim().length < 2) { setError(t.common.requiredField); return; }
+    setError(null); setActionMessage(null); setServiceSaving(true);
+    const result = await rpcSaveProviderService({
+      organizationId: activeProviderMembership.organization_id,
+      serviceId: serviceDraft.id,
+      name: serviceDraft.name.trim(),
+      description: serviceDraft.description.trim(),
+      category: serviceDraft.category.trim(),
+      location: serviceDraft.location.trim(),
+      active: serviceDraft.active,
+    });
+    setServiceSaving(false);
+    if (result.error) { setError(formatServiceError(result.error, t)); return; }
+    setServiceDraft({ id: null, name: '', description: '', category: '', location: '', active: true });
+    setActionMessage(t.common.successSaved);
+    await loadProviderData();
+  };
+
+  const editService = (service?: ServiceRow) => setServiceDraft(service ? {
+    id: service.id, name: service.name, description: service.description ?? '',
+    category: service.category ?? '', location: service.location ?? '', active: service.active,
+  } : { id: null, name: '', description: '', category: '', location: '', active: true });
+
+  const toggleService = async (service: ServiceRow) => {
+    if (!activeProviderMembership || !isOrgAdmin) return;
+    setError(null); setActionMessage(null);
+    const result = await rpcSaveProviderService({
+      organizationId: activeProviderMembership.organization_id, serviceId: service.id,
+      name: service.name, description: service.description ?? '', category: service.category ?? '',
+      location: service.location ?? '', active: !service.active,
+    });
+    if (result.error) { setError(formatServiceError(result.error, t)); return; }
     setActionMessage(t.common.successSaved);
     await loadProviderData();
   };
@@ -394,30 +442,27 @@ export function ProviderPortalPage() {
 
               {activeTab === 'services' && (
                 <div className="space-y-4">
-                  <h2 className="font-serif text-xl font-semibold text-ink">
-                    {t.providerPortal.nav.services}
-                  </h2>
-                  {services.length === 0 ? (
-                    <EmptyState
-                      title={t.providerPortal.emptyServices}
-                      description={t.servicesPage.noFeesNotice}
-                    />
-                  ) : (
+                  <div><h2 className="font-serif text-xl font-semibold text-ink">{t.providerPortal.nav.services}</h2><p className="mt-1 text-sm text-ink-muted">{serviceCopy[language].intro}</p></div>
+                  {isOrgAdmin && <form onSubmit={handleServiceSave} className="space-y-3 rounded-lg border border-border bg-card p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-serif text-lg font-semibold text-ink">{serviceDraft.id ? serviceCopy[language].edit : serviceCopy[language].add}</h3>{serviceDraft.id && <button type="button" onClick={() => editService()} className="text-xs text-brand underline">{serviceCopy[language].cancel}</button>}</div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-xs text-ink-muted">{serviceCopy[language].name}<input required minLength={2} maxLength={160} value={serviceDraft.name} onChange={e=>setServiceDraft(v=>({...v,name:e.target.value}))} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"/></label>
+                      <label className="text-xs text-ink-muted">{serviceCopy[language].category}<input maxLength={120} value={serviceDraft.category} onChange={e=>setServiceDraft(v=>({...v,category:e.target.value}))} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"/></label>
+                      <label className="text-xs text-ink-muted sm:col-span-2">{serviceCopy[language].description}<textarea rows={3} maxLength={2000} value={serviceDraft.description} onChange={e=>setServiceDraft(v=>({...v,description:e.target.value}))} className="mt-1 w-full rounded-md border border-border bg-surface p-3 text-sm text-ink"/></label>
+                      <label className="text-xs text-ink-muted sm:col-span-2">{serviceCopy[language].location}<input maxLength={300} value={serviceDraft.location} onChange={e=>setServiceDraft(v=>({...v,location:e.target.value}))} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"/></label>
+                    </div>
+                    <label className="flex items-start gap-2 text-xs text-ink-muted"><input type="checkbox" checked={serviceDraft.active} onChange={e=>setServiceDraft(v=>({...v,active:e.target.checked}))} className="mt-0.5"/><span>{serviceCopy[language].active}</span></label>
+                    <button disabled={serviceSaving} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{serviceSaving ? t.common.loading : serviceCopy[language].save}</button>
+                  </form>}
+                  {services.length === 0 ? <EmptyState title={t.providerPortal.emptyServices} description={t.servicesPage.noFeesNotice}/> : (
                     <div className="grid gap-4 md:grid-cols-2">
-                      {services.map((s) => (
-                        <article key={s.id} className="rounded-lg border border-border bg-card p-5 space-y-2">
-                          <div className="flex items-center justify-between text-xs text-ink-muted">
-                            <span>{s.category || t.servicesPage.categoryLabel}</span>
-                            <StatusText
-                              label={s.active ? t.common.activeLabel : t.common.inactiveLabel}
-                              tone={s.active ? 'success' : 'neutral'}
-                            />
-                          </div>
-                          <h3 className="font-serif text-lg font-semibold text-ink">{s.name}</h3>
-                          {s.description && <p className="text-sm text-ink-muted">{s.description}</p>}
-                          {s.location && <p className="text-xs text-ink-muted">{s.location}</p>}
-                        </article>
-                      ))}
+                      {services.map((s) => <article key={s.id} className="rounded-lg border border-border bg-card p-5 space-y-2">
+                        <div className="flex items-center justify-between text-xs text-ink-muted"><span>{s.category || t.servicesPage.categoryLabel}</span><StatusText label={s.active ? t.common.activeLabel : t.common.inactiveLabel} tone={s.active ? 'success' : 'neutral'}/></div>
+                        <h3 className="font-serif text-lg font-semibold text-ink">{s.name}</h3>
+                        {s.description && <p className="text-sm text-ink-muted">{s.description}</p>}
+                        {s.location && <p className="text-xs text-ink-muted">{s.location}</p>}
+                        {isOrgAdmin && <div className="flex gap-3 border-t border-border pt-3"><button type="button" onClick={()=>editService(s)} className="text-xs font-semibold text-brand underline">{serviceCopy[language].edit}</button><button type="button" onClick={()=>void toggleService(s)} className="text-xs font-semibold text-ink-muted underline">{s.active ? serviceCopy[language].deactivate : serviceCopy[language].activate}</button></div>}
+                      </article>)}
                     </div>
                   )}
                 </div>

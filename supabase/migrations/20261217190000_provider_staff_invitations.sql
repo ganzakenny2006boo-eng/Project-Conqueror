@@ -62,7 +62,7 @@ begin
     raise exception 'Enter a valid staff email address.';
   end if;
 
-  if p_member_role not in ('doctor','staff') then
+  if p_member_role is null or p_member_role not in ('doctor','staff') then
     raise exception 'Choose an allowed Support Provider staff role.';
   end if;
 

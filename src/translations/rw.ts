@@ -425,6 +425,15 @@ export const rw: TranslationDictionary = {
       notesLabel: 'Inyandiko z’imbere mu kigo (ntizisangizwa umuturage)',
       submitResponse: 'Ohereza Igisubizo',
     },
+    scheduleForm: {
+      title: 'Tanga itariki n’igihe bya gahunda',
+      dateLabel: 'Itariki n’igihe biteganyijwe',
+      locationLabel: 'Aho gahunda izabera',
+      currentProposal: 'Gahunda ikigo cyatanze',
+      submit: 'Ohereza gahunda',
+      update: 'Hindura gahunda yatanzwe',
+      awaitingAdmin: 'Gahunda yatanzwe itegereje kwemezwa n’ubuyobozi.',
+    },
     referralDetails: {
       title: 'Amakuru y’ubusabe yasangijwe ikigo cyanyu',
       citizenNameLabel: 'Umuturage',

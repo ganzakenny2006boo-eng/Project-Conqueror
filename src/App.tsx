@@ -8,7 +8,6 @@ import { AdminPortalPage } from './pages/AdminPortalPage';
 import { AuthPage } from './pages/AuthPage';
 import { CitizenDashboardPage } from './pages/CitizenDashboardPage';
 import { HomePage } from './pages/HomePage';
-import { DemoPreviewPage } from './pages/DemoPreviewPage';
 import { LegalPage } from './pages/LegalPage';
 import { ProviderApplyPage } from './pages/ProviderApplyPage';
 import { ProviderPortalPage } from './pages/ProviderPortalPage';
@@ -39,8 +38,6 @@ function AppShell() {
     switch (pathname) {
       case '/':
         return <HomePage />;
-      case '/demo':
-        return <DemoPreviewPage />;
       case '/providers':
         return <ProvidersPage />;
       case '/services':

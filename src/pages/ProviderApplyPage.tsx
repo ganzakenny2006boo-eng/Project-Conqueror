@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
 import { fetchOwnProviderApplication, submitProviderApplication, type ProviderApplicationInput } from '../services/supabaseService';
 import type { ProviderApplicationRow } from '../types/database';
-import { formatServiceError } from '../translations';
 
 const copy = {
   en: { signIn:'Sign in to apply', signInBody:'A verified account is required to submit and track an application.', form:'Application details', name:'Organisation or professional name', type:'Provider category', institution:'Institution (hospital, clinic or NGO)', independent:'Independent professional', email:'Official contact email', phone:'Telephone', website:'Website (optional)', address:'District and physical address', description:'Mental-health support services', registration:'Organisation registration reference (optional)', credential:'Professional credential reference (optional)', submit:'Submit application', pending:'Your application is awaiting review.', approved:'Your application was approved. Your Support Provider access is active.', rejected:'Your application was not approved. Review the feedback below before submitting a new application.', notes:'Administrator feedback', submitted:'Application submitted successfully.', loading:'Loading your application…', status:'Application status', created:'Submitted', required:'Please complete all required fields.', descHint:'Describe the support offered, intended service users and languages. Do not include patient information.', error:'We could not load or submit your application. Please try again.', },
@@ -29,14 +28,14 @@ export function ProviderApplyPage() {
     if (!user) { setLoading(false); return; }
     setLoading(true);
     const result = await fetchOwnProviderApplication();
-    if (result.error) setError(formatServiceError(result.error, (await import('../context/LanguageContext')).useLanguage as never));
+    if (result.error) setError(c.error);
     else setApplication(result.data);
     setLoading(false);
   }, [user]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (user?.email) setForm((v) => ({...v, contactEmail: v.contactEmail || user.email || ''})); }, [user]);
   const update = (key: keyof ProviderApplicationInput, value: string) => setForm((v) => ({...v, [key]:value}));
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault(); setError(''); setSuccess(false);
     if (!form.organizationName.trim() || !form.contactEmail.trim() || !form.phone.trim() || !form.address.trim() || form.description.trim().length < 20) { setError(c.required); return; }
     setBusy(true);

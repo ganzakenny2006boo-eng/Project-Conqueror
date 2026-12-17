@@ -7,6 +7,7 @@ import { getSupabaseClient } from '../lib/supabaseClient';
 const copy = {
   en: {
     title: 'Secure your administrator account',
+    current: 'Current temporary password',
     intro: 'Before opening the administrator workspace, replace your temporary setup password with a new private password.',
     password: 'New password',
     confirm: 'Confirm new password',
@@ -20,6 +21,7 @@ const copy = {
   },
   rw: {
     title: 'Rinda konti yawe y’ubuyobozi',
+    current: 'Ijambo ry’ibanga ukoresha ubu',
     intro: 'Mbere yo gufungura ahakorerwa ubuyobozi, simbuza ijambo ry’ibanga ry’agateganyo irindi rishya kandi ry’ibanga.',
     password: 'Ijambo ry’ibanga rishya',
     confirm: 'Emeza ijambo ry’ibanga rishya',
@@ -33,6 +35,7 @@ const copy = {
   },
   fr: {
     title: 'Sécurisez votre compte administrateur',
+    current: 'Mot de passe temporaire actuel',
     intro: 'Avant d’accéder à l’espace d’administration, remplacez le mot de passe temporaire par un nouveau mot de passe privé.',
     password: 'Nouveau mot de passe',
     confirm: 'Confirmer le nouveau mot de passe',
@@ -51,6 +54,7 @@ export function AdminPasswordSetupPage() {
   const { signOut } = useAuth();
   const { navigate } = useRouter();
   const t = copy[language];
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,16 +64,19 @@ export function AdminPasswordSetupPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    if (!currentPassword) { setError(t.failed); return; }
     if (password.length < 12) { setError(t.minimum); return; }
+    if (password === currentPassword) { setError(t.mismatch); return; }
     if (password !== confirmation) { setError(t.mismatch); return; }
     const client = getSupabaseClient();
     if (!client) { setError(t.failed); return; }
     setBusy(true);
     const { data, error: invokeError } = await client.functions.invoke('complete-admin-password-setup', {
-      body: { password },
+      body: { currentPassword, password },
     });
     setBusy(false);
     if (invokeError || data?.success !== true) { setError(t.failed); return; }
+    setCurrentPassword('');
     setPassword('');
     setConfirmation('');
     setComplete(true);
@@ -95,6 +102,10 @@ export function AdminPasswordSetupPage() {
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
+            <label className="block space-y-1 text-sm font-medium text-ink">
+              <span>{t.current}</span>
+              <input type="password" required autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
+            </label>
             <label className="block space-y-1 text-sm font-medium text-ink">
               <span>{t.password}</span>
               <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />

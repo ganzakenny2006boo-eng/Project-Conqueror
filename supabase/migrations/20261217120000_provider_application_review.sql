@@ -7,7 +7,7 @@ create table if not exists public.provider_applications (
   id uuid primary key default gen_random_uuid(),
   applicant_user_id uuid not null references auth.users(id) on delete cascade,
   organization_name text not null,
-  provider_type text not null,
+  provider_type text not null check (provider_type in ('institution', 'independent_professional')),
   contact_email text not null,
   phone text not null,
   website text,
@@ -191,6 +191,18 @@ begin
   end if;
 
   if p_decision = 'approved' then
+    -- Re-check role state at decision time: an applicant may have gained another
+    -- privileged role while the application was waiting for review.
+    if exists (
+      select 1 from public.admin_members am
+      where am.user_id = v_application.applicant_user_id and am.active is true
+    ) or exists (
+      select 1 from public.organization_members om
+      where om.user_id = v_application.applicant_user_id and om.active is true
+    ) then
+      raise exception 'Applicant already has an active privileged membership.';
+    end if;
+
     insert into public.organizations (
       name, description, email, phone, website, address, verified, provider_type
     ) values (

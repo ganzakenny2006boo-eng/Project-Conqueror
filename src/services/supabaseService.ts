@@ -865,3 +865,18 @@ export async function rpcSaveProviderService(payload: {
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: String(data), error: null };
 }
+
+
+export async function markOwnNotificationRead(
+  notificationId: string,
+  kind: 'account' | 'citizen'
+): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('mark_own_notification_read', {
+    p_notification_id: notificationId,
+    p_notification_kind: kind,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}

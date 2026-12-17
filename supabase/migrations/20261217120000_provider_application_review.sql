@@ -30,6 +30,10 @@ create table if not exists public.provider_applications (
   constraint provider_applications_phone_length check (char_length(btrim(phone)) between 6 and 40),
   constraint provider_applications_address_length check (char_length(btrim(address)) between 3 and 300),
   constraint provider_applications_description_length check (char_length(btrim(description)) between 20 and 3000),
+  constraint provider_applications_verification_reference check (
+    (provider_type = 'institution' and nullif(btrim(registration_reference), '') is not null)
+    or (provider_type = 'independent_professional' and nullif(btrim(professional_credential_reference), '') is not null)
+  ),
   constraint provider_applications_review_consistency check (
     (application_status = 'pending' and reviewed_by is null and reviewed_at is null and organization_id is null)
     or (application_status = 'approved' and reviewed_by is not null and reviewed_at is not null and organization_id is not null)
@@ -101,6 +105,11 @@ begin
     or p_address is null or char_length(btrim(p_address)) not between 3 and 300
     or p_description is null or char_length(btrim(p_description)) not between 20 and 3000 then
     raise exception 'Complete all required fields using the stated length limits.';
+  end if;
+
+  if (p_provider_type = 'institution' and nullif(btrim(p_registration_reference), '') is null)
+    or (p_provider_type = 'independent_professional' and nullif(btrim(p_professional_credential_reference), '') is null) then
+    raise exception 'Provide the institution registration reference or professional credential reference required for this provider category.';
   end if;
 
   if p_website is not null and (char_length(btrim(p_website)) > 300 or p_website !~* '^https?://') then

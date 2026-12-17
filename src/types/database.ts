@@ -52,6 +52,19 @@ export interface CitizenRow {
 
 export type ProviderApplicationStatus = 'pending' | 'approved' | 'rejected';
 
+export interface ProviderStaffInvitationRow {
+  id: string;
+  email: string;
+  member_role: 'doctor' | 'staff';
+  created_at: string;
+  expires_at: string;
+}
+
+export interface MyProviderStaffInvitationRow extends ProviderStaffInvitationRow {
+  organization_id: string;
+  organization_name: string;
+}
+
 export interface ProviderApplicationRow {
   id: string;
   applicant_user_id: string;

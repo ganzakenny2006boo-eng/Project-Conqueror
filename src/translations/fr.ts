@@ -516,6 +516,7 @@ export const fr: TranslationDictionary = {
     provider_response_rejected: { title: 'Le Prestataire de soutien refuse l’orientation', message: 'Le Prestataire de soutien sélectionné ne peut pas accepter cette orientation.' },
     provider_reschedule_requested: { title: 'Modification demandée par le prestataire', message: 'Le Prestataire de soutien a demandé une modification des modalités proposées.' },
     provider_response_received: { title: 'Réponse du Prestataire de soutien reçue', message: 'Un Prestataire de soutien a répondu à l’orientation. Consultez la réponse et les prochaines étapes.' },
+    provider_schedule_proposed: { title: 'Proposition de rendez-vous reçue', message: 'Le Prestataire de soutien a proposé une date, une heure et un lieu. Consultez les détails en attendant la confirmation finale.' },
     appointment_price_proposed: { title: 'Tarif de rendez-vous proposé', message: 'Un tarif proposé est disponible. Connectez-vous pour l’accepter ou le refuser.' },
     citizen_accepted_price: { title: 'Le citoyen accepte le tarif proposé', message: 'Le citoyen a accepté le tarif proposé. Le rendez-vous peut passer à l’étape de confirmation.' },
     citizen_declined_price: { title: 'Le citoyen refuse le tarif proposé', message: 'Le citoyen a refusé le tarif proposé. Examinez les prochaines étapes.' },

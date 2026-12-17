@@ -4,6 +4,7 @@ import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
   checkIsActiveAdmin,
   checkIsAllowlistedAdminIdentity,
+  checkHasMyProviderStaffInvitations,
   fetchCitizenProfile,
   ensureCitizenProfile,
   fetchProviderMemberships,
@@ -231,7 +232,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // 3. Check Citizen profile
+        // 3. Check for an invitation that the signed-in user must explicitly accept.
+        const providerInvitationRes = await checkHasMyProviderStaffInvitations();
+        if (!isCurrentResolution()) return;
+        if (providerInvitationRes.error) {
+          clearRoleState();
+          setAuthError(providerInvitationRes.error);
+          setLoading(false);
+          return;
+        }
+        if (providerInvitationRes.data === true) {
+          setCitizenProfile(null);
+          setAccountKind('provider_invitation_pending');
+          setIsActiveAdminFlag(false);
+          setAdminRole(null);
+          setLoading(false);
+          return;
+        }
+
+        // 4. Check Citizen profile
         const citizenRes = await fetchCitizenProfile(activeUser.id);
         if (!isCurrentResolution()) return;
         if (citizenRes.error) {

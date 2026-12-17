@@ -113,7 +113,7 @@ export function ProviderInvitationsPage() {
         {!user ? <><BackendNotice title={t.signIn} body={t.back} /><Link to="/auth" className="text-sm font-semibold text-brand underline">{t.back}</Link></> : null}
         {message && <p role="status" className="border border-green-300 p-3 text-sm text-green-800">{message}</p>}
         {error && <p role="alert" className="border border-red-300 p-3 text-sm text-red-800">{error}</p>}
-        {user?.app_metadata?.must_set_provider_password === true ? (
+        {user?.app_metadata?.must_set_provider_password === true && rows.length > 0 ? (
           <section className="space-y-4 border border-border bg-card p-6">
             <div><h2 className="font-serif text-xl font-semibold text-ink">{t.passwordTitle}</h2><p className="mt-2 text-sm leading-6 text-ink-muted">{t.passwordIntro}</p></div>
             <form onSubmit={setInitialProviderPassword} className="space-y-3">

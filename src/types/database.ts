@@ -69,6 +69,7 @@ export interface ProviderApplicationRow {
   reviewed_by: string | null;
   reviewed_at: string | null;
   organization_id: string | null;
+  publicly_listed_at: string | null;
   created_at: string;
   updated_at: string;
 }

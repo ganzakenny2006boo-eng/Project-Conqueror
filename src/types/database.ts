@@ -49,6 +49,30 @@ export interface CitizenRow {
   created_at: string;
 }
 
+
+export type ProviderApplicationStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ProviderApplicationRow {
+  id: string;
+  applicant_user_id: string;
+  organization_name: string;
+  provider_type: string;
+  contact_email: string;
+  phone: string;
+  website: string | null;
+  address: string;
+  description: string;
+  registration_reference: string | null;
+  professional_credential_reference: string | null;
+  application_status: ProviderApplicationStatus;
+  review_notes: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  organization_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface OrganizationRow {
   id: string;
   name: string;

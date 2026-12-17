@@ -487,9 +487,9 @@ export const fr: TranslationDictionary = {
       proposePriceLabel: 'Tarif proposé',
       currencyLabel: 'Devise',
       submitPrice: 'Proposer le tarif',
-      confirmDateLabel: 'Date et heure confirmées',
-      confirmLocationLabel: 'Lieu confirmé',
-      submitConfirm: 'Confirmer le rendez-vous',
+      confirmDateLabel: 'Date et heure proposées par le prestataire',
+      confirmLocationLabel: 'Lieu proposé par le prestataire',
+      submitConfirm: 'Confirmer la proposition du prestataire',
       rescheduleCoordinationNotice: 'Vérifiez que les nouvelles modalités ont été convenues avec le prestataire avant de rouvrir cette orientation.',
       resendAfterReschedule: 'Renvoyer au prestataire pour une nouvelle réponse',
       awaitingProviderSchedule: 'En attente d’une proposition de date, d’heure et de lieu du prestataire.'

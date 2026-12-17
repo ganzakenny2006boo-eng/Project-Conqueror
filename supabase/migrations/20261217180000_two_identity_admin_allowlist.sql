@@ -129,7 +129,7 @@ begin
   if lower(coalesce(old.email, '')) <> lower(coalesce(new.email, '')) and (
     exists (
       select 1 from public.admin_members am
-      where am.user_id = old.id and am.active is true
+      where am.user_id = old.id
     ) and exists (
       select 1 from private.admin_email_allowlist a
       where a.email = lower(btrim(old.email)) and a.enabled is true

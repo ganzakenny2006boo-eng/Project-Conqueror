@@ -33,3 +33,10 @@ Keep Supabase's built-in email send/rate limits enabled. The application additio
 ## Important
 
 The connected Supabase project tools available to this implementation can inspect the project and database, but do not expose a supported action for editing hosted Auth email templates or hosted Auth provider settings. Therefore the application code and this exact template are prepared, but a project owner must save the template and confirm the Auth OTP length/expiry in the Supabase Dashboard. No database migration is needed.
+
+
+## Administrator first-password setup by six-digit OTP
+
+For an allowlisted administrator whose account is marked `must_change_password`, the administrator login recovery flow now submits the email, six-digit recovery token, and chosen password to the `complete-admin-password-setup` Edge Function. The function verifies the one-time recovery token with Supabase Auth on the server, checks `is_allowlisted_admin_identity()`, confirms the Auth account still requires initial setup, then updates the password and trusted Auth metadata together. The function performs its own authentication checks; deploy it with gateway JWT verification disabled only because it verifies either a one-time recovery OTP or a valid bearer session internally. Never remove those checks.
+
+Administrator password length is at least 12 characters. The six-digit token is single-use and expires according to Supabase Auth settings.

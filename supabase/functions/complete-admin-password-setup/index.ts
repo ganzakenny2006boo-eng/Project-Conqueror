@@ -76,7 +76,7 @@ Deno.serve(async (request: Request) => {
     if (currentPasswordError || currentPassword === password) {
       return respond(400, { error: "Verify your current password and choose a different new password." });
     }
-  } else if (!(currentUser.user as typeof currentUser.user & { invited_at?: string }).invited_at) {
+  } else if (currentUser.user.app_metadata?.password_setup_from_invite !== true) {
     return respond(400, { error: "Enter your current password, or use the secure invitation link for a new account." });
   }
 
@@ -89,6 +89,7 @@ Deno.serve(async (request: Request) => {
       app_metadata: {
         ...currentUser.user.app_metadata,
         must_change_password: false,
+        password_setup_from_invite: false,
         password_setup_completed_at: new Date().toISOString(),
       },
     },

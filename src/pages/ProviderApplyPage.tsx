@@ -21,7 +21,8 @@ export function ProviderApplyPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);\n  const [evidence, setEvidence] = useState<ProviderEvidenceFile[]>([]);\n  const [evidenceKind, setEvidenceKind] = useState<ProviderEvidenceKind>('organisation_registration');\n  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);\n  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [evidenceMessage, setEvidenceMessage] = useState('');\n  const [evidence, setEvidence] = useState<ProviderEvidenceFile[]>([]);\n  const [evidenceKind, setEvidenceKind] = useState<ProviderEvidenceKind>('organisation_registration');\n  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);\n  const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [form, setForm] = useState<ProviderApplicationInput>({
     organizationName:'', providerType:'institution', contactEmail:user?.email ?? '', phone:'',
     website:'', address:'', description:'', registrationReference:'', professionalCredentialReference:'',
@@ -35,7 +36,7 @@ export function ProviderApplyPage() {
     setNotifications((notificationResult.data ?? []).filter((n) => (n.notification_type ?? '').startsWith('provider_application_')));
     setLoading(false);
   }, [user, c.error]);
-  useEffect(() => { void load(); }, [load]);\n  const loadEvidence = useCallback(async () => {\n    if (!user || !application) { setEvidence([]); return; }\n    const result = await listProviderApplicationEvidence(user.id, application.id);\n    if (result.data) setEvidence(result.data);\n  }, [user, application]);\n  useEffect(() => { void loadEvidence(); }, [loadEvidence]);\n  const handleEvidenceUpload = async () => {\n    if (!user || !application || !evidenceFile) return;\n    setError(''); setUploadingEvidence(true);\n    const result = await uploadProviderApplicationEvidence(user.id, application.id, evidenceKind, evidenceFile);\n    if (result.error) setError(c.uploadError);\n    else { setEvidenceFile(null); await loadEvidence(); setSuccess(true); }\n    setUploadingEvidence(false);\n  };
+  useEffect(() => { void load(); }, [load]);\n  const loadEvidence = useCallback(async () => {\n    if (!user || !application) { setEvidence([]); return; }\n    const result = await listProviderApplicationEvidence(user.id, application.id);\n    if (result.data) setEvidence(result.data);\n  }, [user, application]);\n  useEffect(() => { void loadEvidence(); }, [loadEvidence]);\n  const handleEvidenceUpload = async () => {\n    if (!user || !application || !evidenceFile) return;\n    setError(''); setEvidenceMessage(''); setUploadingEvidence(true);\n    const result = await uploadProviderApplicationEvidence(user.id, application.id, evidenceKind, evidenceFile);\n    if (result.error) setError(c.uploadError);\n    else { setEvidenceFile(null); await loadEvidence(); setEvidenceMessage(c.uploadSuccess); }\n    setUploadingEvidence(false);\n  };
   useEffect(() => { if (user?.email) setForm((v) => ({...v, contactEmail: v.contactEmail || user.email || ''})); }, [user]);
   const update = (key: keyof ProviderApplicationInput, value: string) => setForm((v) => ({...v, [key]:value}));
   const handleSubmit = async (event: FormEvent) => {
@@ -57,6 +58,7 @@ export function ProviderApplyPage() {
     {!user ? <section className="rounded-lg border border-border bg-card p-6"><p className="text-sm text-ink-muted">{c.signInBody}</p><Link to="/auth/citizen" className="mt-4 inline-flex rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white">{c.signIn}</Link></section> : loading ? <p className="text-sm text-ink-muted">{c.loading}</p> : <>
       {error && <p role="alert" className="rounded-md border border-red-300 p-3 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{c.submitted}</p>}
+      {evidenceMessage && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{evidenceMessage}</p>}
       {notifications.length > 0 && <section className="space-y-2 rounded-lg border border-border bg-card p-5"><h2 className="font-serif text-lg font-semibold text-ink">{language === 'fr' ? 'Notifications' : language === 'rw' ? 'Ubutumwa' : 'Notifications'}</h2>{notifications.map((n) => { const notice = getNotificationCopy(n.notification_type, n.title, n.message, t); return <article key={n.id} className="border-t border-border pt-3"><p className="text-sm font-semibold text-ink">{notice.title}</p><p className="mt-1 text-sm text-ink-muted">{notice.message}</p></article>; })}</section>}
       {application && <section className="space-y-3 rounded-lg border border-border bg-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-xl font-semibold text-ink">{c.status}</h2><span className="rounded-full border border-border px-3 py-1 text-xs font-semibold uppercase">{application.application_status === 'pending' ? c.pendingLabel : application.application_status === 'approved' ? c.approvedLabel : c.rejectedLabel}</span></div>

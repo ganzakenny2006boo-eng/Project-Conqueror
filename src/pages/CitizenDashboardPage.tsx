@@ -144,6 +144,10 @@ export function CitizenDashboardPage() {
       fetchRequestHistory(reqRows.map((r) => r.id)),
       fetchAppointmentHistory(appRows.map((a) => a.id)),
     ]);
+    if (reqHistRes.error || appHistRes.error) {
+      const historyError = reqHistRes.error || appHistRes.error;
+      if (historyError) setError(formatServiceError(historyError, t));
+    }
     setRequestHistory(reqHistRes.data ?? []);
     setAppointmentHistory(appHistRes.data ?? []);
     setLoading(false);

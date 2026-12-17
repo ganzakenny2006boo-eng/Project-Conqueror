@@ -27,7 +27,7 @@ Deno.serve(async (request: Request) => {
 
   const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!currentPassword || currentPassword.length > 128) return respond(400, { error: "Your current password is required." });
+  if (currentPassword.length > 128) return respond(400, { error: "The current password is too long." });
   if (password.length < 12 || password.length > 128) {
     return respond(400, { error: "Choose a password between 12 and 128 characters." });
   }
@@ -49,14 +49,6 @@ Deno.serve(async (request: Request) => {
     return respond(401, { error: "Your sign-in session could not be verified." });
   }
 
-  const { error: currentPasswordError } = await callerClient.auth.signInWithPassword({
-    email: userData.user.email,
-    password: currentPassword,
-  });
-  if (currentPasswordError || currentPassword === password) {
-    return respond(400, { error: "Verify your current password and choose a different new password." });
-  }
-
   // The database allowlist RPC is the source of truth for pending setup. No browser metadata,
   // user_metadata or client-provided email/role is trusted here.
   const { data: isAuthorised, error: roleError } = await callerClient.rpc("is_allowlisted_admin_identity");
@@ -74,6 +66,18 @@ Deno.serve(async (request: Request) => {
   }
   if (currentUser.user.app_metadata?.must_change_password !== true) {
     return respond(409, { error: "Initial password setup is not required for this account." });
+  }
+
+  if (currentPassword) {
+    const { error: currentPasswordError } = await callerClient.auth.signInWithPassword({
+      email: userData.user.email,
+      password: currentPassword,
+    });
+    if (currentPasswordError || currentPassword === password) {
+      return respond(400, { error: "Verify your current password and choose a different new password." });
+    }
+  } else if (!(currentUser.user as typeof currentUser.user & { invited_at?: string }).invited_at) {
+    return respond(400, { error: "Enter your current password, or use the secure invitation link for a new account." });
   }
 
   // Password and trusted app_metadata are changed together server-side.

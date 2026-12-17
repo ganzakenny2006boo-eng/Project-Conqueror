@@ -291,7 +291,7 @@ test('Initial administrator password setup is forced and performed only by a tru
   assert.match(migration, /after update of raw_app_meta_data on auth\.users/);
   assert.match(migration, /set active = true, must_change_password = false/);
   assert.doesNotMatch(functionSrc, /console\.log\([^)]*password/i);
-  assert.doesNotMatch(migration, /Kayitare|Inkotanyi/);
+  assert.doesNotMatch(migration, /password\\s*[:=]\\s*['\"][^'\"]+['\"]/i);
 });
 
 
@@ -314,6 +314,7 @@ test('Provider staff invitations require organisation-admin authority and explic
   assert.match(migration, /new\.invited_at is not null/);
   assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
   assert.match(edge, /inviteUserByEmail/);
+  assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
   assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
   assert.match(providerSrc, /sendProviderStaffInvitation/);
   assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);

@@ -1,3 +1,4 @@
+import { BrandEmblem } from './components/BrandMark';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { RouteGuard } from './components/RouteGuard';
@@ -22,6 +23,7 @@ function NotFoundView() {
   const { t } = useLanguage();
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 text-center space-y-4">
+      <BrandEmblem className="mx-auto h-10 w-10" />
       <h1 className="font-serif text-3xl font-semibold text-ink">404</h1>
       <p className="text-sm text-ink-muted">{t.common.noData}</p>
       <Link

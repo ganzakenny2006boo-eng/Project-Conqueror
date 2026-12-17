@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandMark';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
 
@@ -20,7 +21,10 @@ export function LegalPage({ doc }: { doc: 'privacy' | 'terms' | 'accessibility' 
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16 space-y-6">
-      <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
+      <div className="space-y-3">
+        <BrandLogo size="sm" alt={t.meta.brandName} />
+        <h1 className="font-serif text-3xl font-semibold text-ink">{title}</h1>
+      </div>
       <div className="rounded-lg border border-border bg-card p-6 space-y-4">
         {paragraphs.map((paragraph) => (
           <p key={paragraph} className="text-base leading-relaxed text-ink-muted">

@@ -233,3 +233,40 @@ test('provider reschedule requests have a consent-gated administrator reopen pat
   assert.match(admin, /ticket\.status === 'Reschedule requested'/);
   assert.match(admin, /rpcReopenRescheduledReferral/);
 });
+
+
+test('provider must propose a future appointment schedule before administrator confirmation', () => {
+  const migration = read('supabase/migrations/20261217200000_provider_appointment_scheduling.sql');
+  const scheduleStart = migration.indexOf('create or replace function public.schedule_appointment');
+  const scheduleEnd = migration.indexOf('$function$;', scheduleStart);
+  const schedule = migration.slice(scheduleStart, scheduleEnd);
+  assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
+  assert.match(schedule, /p_proposed_appointment_at <= pg_catalog\.now\(\)/);
+  assert.match(schedule, /o\.verified is true/);
+  assert.match(schedule, /om\.user_id = v_user_id/);
+  assert.match(schedule, /om\.member_role = 'organization_admin'/);
+  assert.match(schedule, /om\.active is true/);
+  assert.match(schedule, /t\.price_decision = 'Accepted'/);
+  assert.match(schedule, /t\.organization_response = 'Approved'/);
+  assert.match(schedule, /c\.consent_given is true[\s\S]*c\.withdrawn_at is null[\s\S]*for update/);
+  assert.match(migration, /revoke all on function public\.schedule_appointment\(uuid, timestamptz, text\) from public, anon/);
+  assert.match(migration, /grant execute on function public\.schedule_appointment\(uuid, timestamptz, text\) to authenticated/);
+
+  const confirmStart = migration.indexOf('create or replace function public.confirm_appointment');
+  const confirmEnd = migration.indexOf('$function$;', confirmStart);
+  const confirm = migration.slice(confirmStart, confirmEnd);
+  assert.ok(confirmStart >= 0 && confirmEnd > confirmStart);
+  assert.match(confirm, /v_proposed_at is null/);
+  assert.match(confirm, /p_confirmed_at is distinct from v_proposed_at/);
+  assert.match(confirm, /pg_catalog\.btrim\(p_location\) is distinct from v_proposed_location/);
+  assert.match(confirm, /set confirmed_appointment_at = v_proposed_at/);
+
+  const provider = read('src/pages/ProviderPortalPage.tsx');
+  const admin = read('src/pages/AdminPortalPage.tsx');
+  const service = read('src/services/supabaseService.ts');
+  assert.match(provider, /rpcScheduleAppointment/);
+  assert.match(provider, /ticket\.status === 'Awaiting appointment confirmation' && ticket\.price_decision === 'Accepted'/);
+  assert.match(service, /client\.rpc\('schedule_appointment'/);
+  assert.match(admin, /ticket\.proposed_appointment_at/);
+  assert.doesNotMatch(admin, /confirmDates|confirmLocations/);
+});

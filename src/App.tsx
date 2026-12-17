@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminPortalPage } from './pages/AdminPortalPage';
+import { AdminProviderApplicationsPage } from './pages/AdminProviderApplicationsPage';
 import { AuthPage } from './pages/AuthPage';
 import { CitizenDashboardPage } from './pages/CitizenDashboardPage';
 import { HomePage } from './pages/HomePage';
@@ -62,6 +63,12 @@ function AppShell() {
         return (
           <RouteGuard requiredRole="provider">
             <ProviderPortalPage />
+          </RouteGuard>
+        );
+      case '/admin/provider-applications':
+        return (
+          <RouteGuard requiredRole="admin">
+            <AdminProviderApplicationsPage />
           </RouteGuard>
         );
       case '/admin':

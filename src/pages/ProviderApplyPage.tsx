@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
-import { fetchOwnProviderApplication, submitProviderApplication, type ProviderApplicationInput } from '../services/supabaseService';
-import type { ProviderApplicationRow } from '../types/database';
+import { fetchOwnProviderApplication, fetchAccountNotifications, submitProviderApplication, type ProviderApplicationInput } from '../services/supabaseService';
+import type { AccountNotificationRow, ProviderApplicationRow } from '../types/database';
+import { getNotificationCopy } from '../translations';
 
 const copy = {
   en: { signIn:'Sign in to apply', signInBody:'A verified account is required to submit and track an application.', form:'Application details', name:'Organisation or professional name', type:'Provider category', institution:'Institution (hospital, clinic or NGO)', independent:'Independent professional', email:'Official contact email', phone:'Telephone', website:'Website (optional)', address:'District and physical address', description:'Mental-health support services', registration:'Organisation registration reference (optional)', credential:'Professional credential reference (optional)', submit:'Submit application', pending:'Your application is awaiting review.', approved:'Your application was approved. Your Support Provider access is active.', rejected:'Your application was not approved. Review the feedback below before submitting a new application.', notes:'Administrator feedback', submitted:'Application submitted successfully.', loading:'Loading your application…', status:'Application status', created:'Submitted', required:'Please complete all required fields.', descHint:'Describe the support offered, intended service users and languages. Do not include patient information.', error:'We could not load or submit your application. Please try again.', },
@@ -12,10 +13,11 @@ const copy = {
 } as const;
 
 export function ProviderApplyPage() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { user, accountKind, refreshAccountRole } = useAuth();
   const c = copy[language];
   const [application, setApplication] = useState<ProviderApplicationRow | null>(null);
+  const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -27,9 +29,10 @@ export function ProviderApplyPage() {
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     setLoading(true);
-    const result = await fetchOwnProviderApplication();
+    const [result, notificationResult] = await Promise.all([fetchOwnProviderApplication(), fetchAccountNotifications(user.id)]);
     if (result.error) setError(c.error);
     else setApplication(result.data);
+    setNotifications((notificationResult.data ?? []).filter((n) => (n.notification_type ?? '').startsWith('provider_application_')));
     setLoading(false);
   }, [user]);
   useEffect(() => { void load(); }, [load]);
@@ -54,6 +57,7 @@ export function ProviderApplyPage() {
     {!user ? <section className="rounded-lg border border-border bg-card p-6"><p className="text-sm text-ink-muted">{c.signInBody}</p><Link to="/auth/provider" className="mt-4 inline-flex rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white">{c.signIn}</Link></section> : loading ? <p className="text-sm text-ink-muted">{c.loading}</p> : <>
       {error && <p role="alert" className="rounded-md border border-red-300 p-3 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{c.submitted}</p>}
+      {notifications.length > 0 && <section className="space-y-2 rounded-lg border border-border bg-card p-5"><h2 className="font-serif text-lg font-semibold text-ink">{language === 'fr' ? 'Notifications' : language === 'rw' ? 'Ubutumwa' : 'Notifications'}</h2>{notifications.map((n) => { const notice = getNotificationCopy(n.notification_type, n.title, n.message, t); return <article key={n.id} className="border-t border-border pt-3"><p className="text-sm font-semibold text-ink">{notice.title}</p><p className="mt-1 text-sm text-ink-muted">{notice.message}</p></article>; })}</section>}
       {application && <section className="space-y-3 rounded-lg border border-border bg-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-xl font-semibold text-ink">{c.status}</h2><span className="rounded-full border border-border px-3 py-1 text-xs font-semibold uppercase">{application.application_status}</span></div>
         <p className="text-sm text-ink-muted">{application.application_status === 'pending' ? c.pending : application.application_status === 'approved' ? c.approved : c.rejected}</p>

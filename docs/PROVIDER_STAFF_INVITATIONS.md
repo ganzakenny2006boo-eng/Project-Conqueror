@@ -18,10 +18,11 @@ Migration `20261217190000_provider_staff_invitations.sql` adds a private, time-l
 The `invite-provider-staff` Edge Function verifies the caller's session, then calls the database RPC. The RPC independently verifies the caller's active organisation-admin membership and creates the private invitation record.
 
 - If the email already belongs to a Supabase Auth user, the recipient receives an in-app notification and can review the invitation from the shared **Invitations** navigation link. No external email is claimed in this case.
-- If no Auth user exists, the Edge Function sends a Supabase Auth invitation email. An Auth trigger attaches all matching pending invitations to the new invited identity. Public self-signup does not attach an invitation.
-- The recipient must confirm the invited email and explicitly accept from `/provider/invitations`.
+- If no Auth user exists, the Edge Function sends a Supabase Auth invitation email. An Auth trigger attaches all matching pending invitations to the new invited identity and requires a private password to be set before acceptance. Public self-signup does not attach an invitation.
+- New invited users must confirm their email, set a password through `complete-provider-staff-password-setup`, sign in again, and explicitly accept from `/provider/invitations`.
+- Existing Auth users retain their existing sign-in method and can review/accept the in-app invitation without resetting their password.
 
-The Edge Function requires `PROVIDER_STAFF_INVITE_REDIRECT_URL` to be set to the deployed application's `/provider/invitations` route and included in Supabase Auth's allowed redirect URLs. It is configured with JWT verification enabled in `supabase/config.toml`.
+The `invite-provider-staff` and `complete-provider-staff-password-setup` Edge Functions require JWT verification enabled in `supabase/config.toml`. The invitation function requires `PROVIDER_STAFF_INVITE_REDIRECT_URL` to be set to the deployed application's `/provider/invitations` route and included in Supabase Auth's allowed redirect URLs. The password-setup function changes the password and clears the trusted Auth metadata flag server-side; the database refuses invitation acceptance while that flag remains set.
 
 ## Privacy and audit
 

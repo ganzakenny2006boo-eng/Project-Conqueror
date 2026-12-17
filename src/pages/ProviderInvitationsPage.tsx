@@ -13,7 +13,7 @@ import type { MyProviderStaffInvitationRow } from '../types/database';
 
 const copy = {
   en: {
-    title:'Support Provider invitations', intro:'Review invitations to join a verified or approved Support Provider organisation. You decide whether to accept.',
+    title:'Support Provider invitations', intro:'Review invitations to join a Support Provider organisation. You decide whether to accept.',
     accept:'Accept invitation', decline:'Decline', loading:'Loading invitations…', empty:'You have no pending Support Provider invitations.',
     doctor:'Doctor / professional', staff:'Support staff', accepted:'Invitation accepted. Opening your provider workspace…',
     declined:'Invitation declined.', failed:'The invitation could not be processed.', expires:'Expires',
@@ -49,6 +49,7 @@ export function ProviderInvitationsPage() {
   const load = useCallback(async () => {
     if (!user) { setRows([]); setLoading(false); return; }
     setLoading(true);
+    setError('');
     const result = await fetchMyProviderStaffInvitations();
     if (result.error) setError(t.failed);
     else setRows(result.data ?? []);

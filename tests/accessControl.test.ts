@@ -266,7 +266,7 @@ test('Project Conqueror administrator access is restricted to the exact two-emai
   assert.match(migration, /create or replace function public\.is_allowlisted_admin_identity/);
   assert.match(migration, /before insert or update of user_id, active, admin_role, must_change_password/);
   assert.match(migration, /new\.invited_at is null/);
-  assert.match(migration, /must_change_password is true and am\.active is false/);
+  assert.match(migration, /am\.must_change_password is true\s+and am\.active is false/);
   assert.match(authSrc, /checkIsAllowlistedAdminIdentity\(\)/);
   assert.match(authSrc, /setMustChangeAdminPassword\(true\)/);
   assert.match(serviceSrc, /rpc\('is_allowlisted_admin_identity'\)/);
@@ -314,6 +314,7 @@ test('Provider staff invitations require organisation-admin authority and explic
   assert.match(migration, /new\.invited_at is not null/);
   assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
   assert.match(edge, /inviteUserByEmail/);
+  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
   assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
   assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
   assert.match(providerSrc, /sendProviderStaffInvitation/);

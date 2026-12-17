@@ -162,6 +162,7 @@ export interface AdminMemberRow {
   user_id: string;
   admin_role: AdminRole;
   active: boolean;
+  must_change_password: boolean;
   created_at: string;
 }
 

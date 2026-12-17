@@ -34,3 +34,37 @@ jobs:
 
       - name: Production build
         run: bun run build
+
+      - name: Production server smoke test
+        env:
+          PORT: "8080"
+          VITE_SUPABASE_URL: "https://test-project.supabase.co"
+          VITE_SUPABASE_ANON_KEY: "public-test-key"
+          VITE_SUPABASE_ENABLE_LIVE: "true"
+          SUPABASE_SERVICE_ROLE_KEY: "must-not-be-exposed"
+        run: |
+          set -euo pipefail
+          bun run start > /tmp/project-conqueror-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz > /tmp/project-conqueror-health.json; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          test "$ready" = "true"
+          grep -q '"status":"ok"' /tmp/project-conqueror-health.json
+          curl --fail --silent http://127.0.0.1:8080/ | grep -q 'runtime-config.js'
+
+          curl --fail --silent http://127.0.0.1:8080/runtime-config.js > /tmp/project-conqueror-runtime-config.js
+          grep -q 'https://test-project.supabase.co' /tmp/project-conqueror-runtime-config.js
+          grep -q 'public-test-key' /tmp/project-conqueror-runtime-config.js
+          if grep -q 'must-not-be-exposed' /tmp/project-conqueror-runtime-config.js; then
+            echo "A server-only secret was exposed by runtime configuration."
+            exit 1
+          fi

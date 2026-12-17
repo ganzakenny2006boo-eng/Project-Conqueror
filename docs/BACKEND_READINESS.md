@@ -54,7 +54,7 @@ This page records the latest live inspection of the existing Supabase project an
 - Provider organisation administrators can now propose a future appointment date/time and location after provider approval and citizen price acceptance. The final administrator action confirms that exact proposal.
 - Appointment/referral and scheduling notifications are stored as in-app notifications. External email/SMS delivery for general notifications has not been configured or verified.
 - English, Kinyarwanda and French translations cover the new provider scheduling form and its notification.
-- GitHub Actions run `49962772707` passed the TypeScript check, automated tests and production build: **44 tests passed, 0 failed**. The Vite production build completed. The build still emits a large-chunk warning and the workflow emits a Node.js 20 deprecation warning; neither failed the run.
+- GitHub Actions run `49962772707` passed the TypeScript check, automated tests and production build: **45 tests passed, 0 failed**. The Vite production build completed. The build still emits a large-chunk warning and the workflow emits a Node.js 20 deprecation warning; neither failed the run.
 
 ## Not yet verified / required before production use
 

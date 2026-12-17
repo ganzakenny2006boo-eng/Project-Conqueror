@@ -12,6 +12,7 @@ import { CitizenDashboardPage } from './pages/CitizenDashboardPage';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
 import { ProviderApplyPage } from './pages/ProviderApplyPage';
+import { ProviderInvitationsPage } from './pages/ProviderInvitationsPage';
 import { ProviderPortalPage } from './pages/ProviderPortalPage';
 import { ProvidersPage } from './pages/ProvidersPage';
 import { ServicesPage } from './pages/ServicesPage';
@@ -60,6 +61,8 @@ function AppShell() {
         return <AuthPage initialPortal="admin" />;
       case '/apply/provider':
         return <ProviderApplyPage />;
+      case '/provider/invitations':
+        return <ProviderInvitationsPage />;
       case '/dashboard':
       case '/dashboard/citizen':
         return (

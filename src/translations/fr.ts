@@ -491,7 +491,8 @@ export const fr: TranslationDictionary = {
       confirmLocationLabel: 'Lieu confirmé',
       submitConfirm: 'Confirmer le rendez-vous',
       rescheduleCoordinationNotice: 'Vérifiez que les nouvelles modalités ont été convenues avec le prestataire avant de rouvrir cette orientation.',
-      resendAfterReschedule: 'Renvoyer au prestataire pour une nouvelle réponse'
+      resendAfterReschedule: 'Renvoyer au prestataire pour une nouvelle réponse',
+      awaitingProviderSchedule: 'En attente d’une proposition de date, d’heure et de lieu du prestataire.'
     },
     auditUnavailableBody: 'Vous n’avez pas actuellement l’autorisation de consulter les journaux d’audit.',
   },

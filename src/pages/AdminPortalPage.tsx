@@ -62,8 +62,6 @@ export function AdminPortalPage() {
 
   // Super Admin appointment controls state
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
-  const [confirmDates, setConfirmDates] = useState<Record<string, string>>({});
-  const [confirmLocations, setConfirmLocations] = useState<Record<string, string>>({});
 
   const isSuperAdmin = adminRole === 'super_admin';
   const canManageReferralWorkflow = adminRole === 'super_admin' || adminRole === 'coordinator' || adminRole === 'support_officer';
@@ -212,13 +210,12 @@ export function AdminPortalPage() {
     if (!isSuperAdmin) return;
     setError(null);
     setActionMessage(null);
-    const dt = confirmDates[ticketId] ?? '';
-    const loc = confirmLocations[ticketId] ?? '';
-    if (!dt || !loc.trim()) {
-      setError(t.common.requiredField);
+    const ticket = appointments.find((item) => item.id === ticketId);
+    if (!ticket?.proposed_appointment_at || !ticket.appointment_location) {
+      setError(t.adminPortal.appointmentActions.awaitingProviderSchedule);
       return;
     }
-    const res = await rpcConfirmAppointment(ticketId, new Date(dt).toISOString(), loc.trim());
+    const res = await rpcConfirmAppointment(ticketId, ticket.proposed_appointment_at, ticket.appointment_location);
     if (res.error) {
       setError(formatServiceError(res.error, t));
       return;
@@ -583,41 +580,33 @@ export function AdminPortalPage() {
                                 </button>
                               </div>
 
-                              <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-                                <div>
-                                  <label className="block text-xs font-medium text-ink mb-1">
-                                    {t.adminPortal.appointmentActions.confirmDateLabel}
-                                  </label>
-                                  <input
-                                    type="datetime-local"
-                                    value={confirmDates[ticket.id] ?? ''}
-                                    onChange={(e) =>
-                                      setConfirmDates((prev) => ({ ...prev, [ticket.id]: e.target.value }))
-                                    }
-                                    className="h-9 w-full rounded-md border border-border bg-surface px-3 text-xs text-ink"
-                                  />
+                              {ticket.status === 'Awaiting appointment confirmation' && (
+                                <div className="space-y-3">
+                                  {ticket.proposed_appointment_at && ticket.appointment_location ? (
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                      <div>
+                                        <p className="text-xs font-medium text-ink-muted">{t.adminPortal.appointmentActions.confirmDateLabel}</p>
+                                        <p className="mt-1 font-mono text-sm text-ink">{new Date(ticket.proposed_appointment_at).toLocaleString(language)}</p>
+                                      </div>
+                                      <div>
+                                        <p className="text-xs font-medium text-ink-muted">{t.adminPortal.appointmentActions.confirmLocationLabel}</p>
+                                        <p className="mt-1 text-sm text-ink">{ticket.appointment_location}</p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleConfirmAppointment(ticket.id)}
+                                        className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover sm:col-span-2"
+                                      >
+                                        {t.adminPortal.appointmentActions.submitConfirm}
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <p className="text-xs leading-relaxed text-ink-muted">
+                                      {t.adminPortal.appointmentActions.awaitingProviderSchedule}
+                                    </p>
+                                  )}
                                 </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-ink mb-1">
-                                    {t.adminPortal.appointmentActions.confirmLocationLabel}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={confirmLocations[ticket.id] ?? ''}
-                                    onChange={(e) =>
-                                      setConfirmLocations((prev) => ({ ...prev, [ticket.id]: e.target.value }))
-                                    }
-                                    className="h-9 w-full rounded-md border border-border bg-surface px-3 text-xs text-ink"
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleConfirmAppointment(ticket.id)}
-                                  className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
-                                >
-                                  {t.adminPortal.appointmentActions.submitConfirm}
-                                </button>
-                              </div>
+                              )}
                             </div>
                           )}
                         </article>

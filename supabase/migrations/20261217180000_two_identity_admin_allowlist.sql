@@ -44,7 +44,7 @@ as $function$
 $function$;
 
 revoke all on function private.is_authorized_admin(text[]) from public, anon, authenticated;
-grant execute on function private.is_authorized_admin(text[]) to postgres;
+grant execute on function private.is_authorized_admin(text[]) to postgres, authenticated;
 
 -- The public RPC returns only the caller's own allowlisted administrator status.
 create or replace function public.is_active_admin()

@@ -14,8 +14,12 @@ export function Header() {
   const { accountKind, user, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const invitationLabel = language === 'fr' ? 'Invitations' : language === 'rw' ? 'Ubutumire' : 'Invitations';
+
   const portalRoute =
-    accountKind === 'admin'
+    accountKind === 'provider_invitation_pending'
+      ? '/provider/invitations'
+      : accountKind === 'admin'
       ? '/admin'
       : accountKind === 'provider'
         ? '/portal/provider'
@@ -24,7 +28,9 @@ export function Header() {
           : '/auth/citizen';
 
   const portalLabel =
-    accountKind === 'admin'
+    accountKind === 'provider_invitation_pending'
+      ? invitationLabel
+      : accountKind === 'admin'
       ? t.nav.adminPortal
       : accountKind === 'provider'
         ? t.nav.providerPortal
@@ -37,6 +43,7 @@ export function Header() {
     { to: '/providers', label: t.nav.providers },
     { to: '/services', label: t.nav.services },
     { to: '/apply/provider', label: t.nav.applyProvider },
+    ...(user ? [{ to: '/provider/invitations', label: invitationLabel }] : []),
   ];
 
   const handleLanguageChange = (nextLang: LanguageCode) => {

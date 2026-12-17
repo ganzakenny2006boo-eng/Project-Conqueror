@@ -757,6 +757,24 @@ export async function rpcReopenRescheduledReferral(
   return { data, error: null };
 }
 
+export async function rpcScheduleAppointment(
+  ticketId: string,
+  proposedAt: string,
+  location: string
+): Promise<ServiceResult<unknown>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('schedule_appointment', {
+    p_ticket_id: ticketId,
+    p_proposed_appointment_at: proposedAt,
+    p_location: location,
+  });
+
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data, error: null };
+}
+
 export async function rpcConfirmAppointment(
   ticketId: string,
   confirmedAt: string,

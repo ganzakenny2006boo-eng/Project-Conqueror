@@ -10,6 +10,7 @@ import type {
   ConsentRecordRow,
   NotificationRow,
   OrganizationMemberRow,
+  ProviderApplicationRow,
   OrganizationResponse,
   OrganizationRow,
   PriceDecision,
@@ -49,6 +50,79 @@ function classifySupabaseError(error: { code?: string; message?: string }): Safe
     return 'permission_denied';
   }
   return 'unavailable';
+}
+
+
+export interface ProviderApplicationInput {
+  organizationName: string;
+  providerType: string;
+  contactEmail: string;
+  phone: string;
+  website: string;
+  address: string;
+  description: string;
+  registrationReference: string;
+  professionalCredentialReference: string;
+}
+
+export async function fetchOwnProviderApplication(): Promise<ServiceResult<ProviderApplicationRow | null>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client
+    .from('provider_applications')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data as ProviderApplicationRow | null) ?? null, error: null };
+}
+
+export async function fetchProviderApplications(): Promise<ServiceResult<ProviderApplicationRow[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client
+    .from('provider_applications')
+    .select('*')
+    .order('created_at', { ascending: true });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as ProviderApplicationRow[], error: null };
+}
+
+export async function submitProviderApplication(
+  input: ProviderApplicationInput
+): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('submit_provider_application', {
+    p_organization_name: input.organizationName,
+    p_provider_type: input.providerType,
+    p_contact_email: input.contactEmail,
+    p_phone: input.phone,
+    p_website: input.website || null,
+    p_address: input.address,
+    p_description: input.description,
+    p_registration_reference: input.registrationReference || null,
+    p_professional_credential_reference: input.professionalCredentialReference || null,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
+}
+
+export async function reviewProviderApplication(
+  applicationId: string,
+  decision: 'approved' | 'rejected',
+  reviewNotes: string
+): Promise<ServiceResult<string | null>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('review_provider_application', {
+    p_application_id: applicationId,
+    p_decision: decision,
+    p_review_notes: reviewNotes,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: data ? String(data) : null, error: null };
 }
 
 export async function fetchVerifiedProviders(): Promise<ServiceResult<OrganizationRow[]>> {

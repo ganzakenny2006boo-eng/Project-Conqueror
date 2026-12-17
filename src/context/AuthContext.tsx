@@ -242,6 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         if (providerInvitationRes.data === true) {
+          clearRoleState();
           setCitizenProfile(null);
           setAccountKind('provider_invitation_pending');
           setIsActiveAdminFlag(false);

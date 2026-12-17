@@ -490,7 +490,8 @@ export const rw: TranslationDictionary = {
       confirmLocationLabel: 'Aho Gahunda Izabera',
       submitConfirm: 'Emeza Gahunda',
       rescheduleCoordinationNotice: 'Banza wemeze ko gahunda nshya mwumvikanyeho n’utanga ubufasha mbere yo kongera kohereza ubu busabe.',
-      resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha'
+      resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha',
+      awaitingProviderSchedule: 'Hategerejwe ko utanga ubufasha atanga itariki, igihe n’aho gahunda izabera.'
     },
     auditUnavailableBody: 'Ntabwo ufite uburenganzira bwo kureba inyandiko z’ubugenzuzi ubu.',
   },

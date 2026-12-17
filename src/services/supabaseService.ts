@@ -539,7 +539,7 @@ export async function resolveOwnAdminRole(userId: string): Promise<ServiceResult
 
   const { data, error } = await client
     .from('admin_members')
-    .select('id, user_id, admin_role, active, created_at')
+    .select('id, user_id, admin_role, active, must_change_password, created_at')
     .eq('user_id', userId)
     .maybeSingle();
 

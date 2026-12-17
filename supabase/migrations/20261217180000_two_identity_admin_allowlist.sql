@@ -73,8 +73,10 @@ set search_path = pg_catalog
 as $function$
 declare
   v_email text;
+  v_requires_password_change boolean;
 begin
-  select lower(btrim(u.email)) into v_email
+  select lower(btrim(u.email)), u.raw_app_meta_data ->> 'must_change_password' = 'true'
+    into v_email, v_requires_password_change
   from auth.users u
   where u.id = new.user_id;
 
@@ -91,6 +93,11 @@ begin
 
   if new.must_change_password is true and new.active is true then
     raise exception 'Administrator access must remain inactive until the initial password is changed.';
+  end if;
+
+  if coalesce(v_requires_password_change, false)
+     and (new.active is true or new.must_change_password is false) then
+    raise exception 'The Auth password setup requirement must be completed before administrator membership can be activated.';
   end if;
 
   return new;

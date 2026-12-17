@@ -487,6 +487,7 @@ export const en: TranslationDictionary = {
     auditUnavailableBody: 'You do not currently have permission to inspect audit records.',
   },
   systemNotifications: {
+    provider_application_published: { title: 'Provider profile published', message: 'Your Support Provider profile has passed verification and is now publicly listed.' },
     provider_application_received: { title: 'Application received', message: 'Your Support Provider application has been received and is awaiting administrator review.' },
     provider_application_submitted: { title: 'New Support Provider application', message: 'A Support Provider application is awaiting administrator review.' },
     provider_application_approved: { title: 'Application approved', message: 'Your application was approved and your Support Provider access is now active.' },

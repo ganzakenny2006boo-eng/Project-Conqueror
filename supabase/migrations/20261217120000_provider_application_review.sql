@@ -129,6 +129,15 @@ begin
   from public.admin_members am
   where am.active is true and am.admin_role in ('super_admin', 'coordinator');
 
+  insert into public.account_notifications (
+    recipient_user_id, notification_type, title, message, channel, delivery_status
+  ) values (
+    v_user_id, 'provider_application_received',
+    'Support Provider application received',
+    'Your application has been received and is awaiting administrator review.',
+    'in_app', 'pending'
+  );
+
   insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
   values (v_user_id, 'provider_application_submitted', 'provider_application', v_application_id,
     jsonb_build_object('provider_type', btrim(p_provider_type)));

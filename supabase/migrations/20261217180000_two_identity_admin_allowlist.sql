@@ -159,7 +159,7 @@ set admin_role = 'super_admin', active = false, must_change_password = true;
 -- Require a password reset for all existing allowlisted admins.
 update auth.users u
 set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb)
-  || jsonb_build_object('must_change_password', true)
+  || jsonb_build_object('must_change_password', true, 'password_setup_from_invite', false)
 from private.admin_email_allowlist a
 where a.email = lower(btrim(u.email))
   and a.enabled is true;
@@ -183,7 +183,7 @@ begin
 
     update auth.users
     set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
-      || jsonb_build_object('must_change_password', true)
+      || jsonb_build_object('must_change_password', true, 'password_setup_from_invite', true)
     where id = new.id;
 
     insert into public.admin_members (user_id, admin_role, active, must_change_password)

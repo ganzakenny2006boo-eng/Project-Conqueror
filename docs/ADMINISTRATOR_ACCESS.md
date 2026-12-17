@@ -38,7 +38,7 @@ For existing allowlisted Auth accounts, the migration sets the trusted Auth `app
 When the flag is true, the application forces the account into the password-setup screen before rendering any administrator workspace. The `complete-admin-password-setup` Edge Function:
 
 - Requires a valid signed-in session and the pending-allowlisted-admin database check. It cannot be used by citizens, providers, or other accounts.
-- For an existing account, verifies the current password and requires a different replacement. A newly invited account can leave the current-password field blank because its signed-in invitation session verifies mailbox control.
+- For an existing account, verifies the current password and requires a different replacement. A newly invited account can leave the current-password field blank because the database trigger sets a trusted invitation-only Auth metadata flag.
 - Accepts the new password only over the authenticated HTTPS function request.
 - Changes the password using the server-side Auth Admin API.
 - Clears `app_metadata.must_change_password` in the same Auth Admin update.

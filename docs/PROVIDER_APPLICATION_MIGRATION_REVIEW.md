@@ -15,6 +15,7 @@ Allowed provider categories are restricted to the two values already accepted by
 - Applicants can select only their own application rows.
 - Active `super_admin` and `coordinator` members can read the review queue.
 - There is no direct INSERT, UPDATE, or DELETE permission for browser clients.
+- Applicants can read only their own provider-application notification records through a dedicated RLS policy; the policy does not grant access to unrelated account notifications.
 - `submit_provider_application` and `review_provider_application` are the only write paths. EXECUTE is revoked from `PUBLIC` and `anon`, and granted to `authenticated`.
 - Both functions validate `auth.uid()` and role state internally. They use a fixed `pg_catalog` search path and fully qualified application objects.
 

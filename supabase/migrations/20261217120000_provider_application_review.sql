@@ -205,7 +205,7 @@ begin
     ) values (
       v_application.applicant_user_id, 'provider_application_approved',
       'Support Provider application approved',
-      'Your application has been approved. Your Support Provider account is now active. Public listing and services must still be reviewed before publication.',
+      'Your application has been approved and your Support Provider account is now active.',
       'in_app', 'pending'
     );
   else

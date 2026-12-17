@@ -250,3 +250,45 @@ test('Referral workflow notification copy is localized for English, Kinyarwanda 
   assert.match(readSrc('src/pages/ProviderPortalPage.tsx'), /getNotificationCopy\(n\.notification_type/);
   assert.match(readSrc('src/pages/AdminPortalPage.tsx'), /getNotificationCopy\(notification\.notification_type/);
 });
+
+
+test('Project Conqueror administrator access is restricted to the exact two-email allowlist', () => {
+  const migration = readSrc('supabase/migrations/20261217180000_two_identity_admin_allowlist.sql');
+  const authSrc = readSrc('src/context/AuthContext.tsx');
+  const serviceSrc = readSrc('src/services/supabaseService.ts');
+  const inviteFn = readSrc('supabase/functions/invite-allowlisted-admin/index.ts');
+
+  assert.match(migration, /ganzakenny2006boo@gmail\.com/);
+  assert.match(migration, /lobbyq42@gmail\.com/);
+  assert.match(migration, /create table if not exists private\.admin_email_allowlist/);
+  assert.match(migration, /create or replace function private\.is_authorized_admin/);
+  assert.match(migration, /create or replace function public\.is_active_admin/);
+  assert.match(migration, /create or replace function public\.is_allowlisted_admin_identity/);
+  assert.match(migration, /before insert or update of user_id, active, admin_role, must_change_password/);
+  assert.match(migration, /new\.invited_at is null/);
+  assert.match(migration, /must_change_password is true and am\.active is false/);
+  assert.match(authSrc, /checkIsAllowlistedAdminIdentity\(\)/);
+  assert.match(authSrc, /setMustChangeAdminPassword\(true\)/);
+  assert.match(serviceSrc, /rpc\('is_allowlisted_admin_identity'\)/);
+  assert.match(inviteFn, /const allowedAdmins = new Set/);
+  assert.match(inviteFn, /caller\.rpc\("is_active_admin"\)/);
+  assert.match(inviteFn, /inviteUserByEmail/);
+});
+
+test('Initial administrator password setup is forced and performed only by a trusted server function', () => {
+  const appSrc = readSrc('src/App.tsx');
+  const pageSrc = readSrc('src/pages/AdminPasswordSetupPage.tsx');
+  const functionSrc = readSrc('supabase/functions/complete-admin-password-setup/index.ts');
+  const migration = readSrc('supabase/migrations/20261217180000_two_identity_admin_allowlist.sql');
+
+  assert.match(appSrc, /accountKind === 'admin' && mustChangeAdminPassword/);
+  assert.match(pageSrc, /functions\.invoke\('complete-admin-password-setup'/);
+  assert.match(pageSrc, /minLength=\{12\}/);
+  assert.match(functionSrc, /callerClient\.rpc\("is_allowlisted_admin_identity"\)/);
+  assert.match(functionSrc, /auth\.admin\.updateUserById/);
+  assert.match(functionSrc, /must_change_password: false/);
+  assert.match(migration, /after update of raw_app_meta_data on auth\.users/);
+  assert.match(migration, /set active = true, must_change_password = false/);
+  assert.doesNotMatch(functionSrc, /console\.log\([^)]*password/i);
+  assert.doesNotMatch(migration, /Kayitare|Inkotanyi/);
+});

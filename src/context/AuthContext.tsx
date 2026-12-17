@@ -33,6 +33,7 @@ interface AuthContextValue {
   activeProviderMembership: OrganizationMemberRow | null;
   providerOrganization: OrganizationRow | null;
   isActiveAdminFlag: boolean;
+  mustChangeAdminPassword: boolean;
   adminRole: AdminRole | null;
   adminRoleError: string | null;
   isRecoverySession: boolean;
@@ -358,6 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         activeProviderMembership: providerMemberships[0] ?? null,
         providerOrganization,
         isActiveAdminFlag,
+        mustChangeAdminPassword: user?.app_metadata?.must_change_password === true,
         adminRole,
         adminRoleError,
         isRecoverySession,

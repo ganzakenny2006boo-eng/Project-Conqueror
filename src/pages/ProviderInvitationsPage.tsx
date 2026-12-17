@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BackendNotice } from '../components/BackendNotice';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -62,7 +62,7 @@ export function ProviderInvitationsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const setInitialProviderPassword = async (event: React.FormEvent<HTMLFormElement>) => {
+  const setInitialProviderPassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(''); setMessage('');
     if (password.length < 12) { setError(t.passwordMinimum); return; }

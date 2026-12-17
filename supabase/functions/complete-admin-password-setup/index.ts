@@ -44,7 +44,7 @@ Deno.serve(async (request: Request) => {
   if (recoveryOtp) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const token = typeof body.token === "string" ? body.token.trim() : "";
-    if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || !/^\\d{6}$/.test(token)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(token)) {
       return respond(400, { error: "Enter the registered email and six-digit recovery code." });
     }
 

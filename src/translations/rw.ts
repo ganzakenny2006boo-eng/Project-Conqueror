@@ -486,6 +486,7 @@ export const rw: TranslationDictionary = {
     auditUnavailableBody: 'Ntabwo ufite uburenganzira bwo kureba inyandiko z’ubugenzuzi ubu.',
   },
   systemNotifications: {
+    provider_application_published: { title: 'Umwirondoro washyizwe ku rutonde', message: 'Umwirondoro wawe wagenzuwe kandi ubu uri ku rutonde rusange rw’abatanga serivisi.' },
     provider_application_received: { title: 'Ubusabe bwakiriwe', message: 'Ubusabe bwawe bwo kuba utanga serivisi bwakiriwe kandi burategereje gusuzumwa.' },
     provider_application_submitted: { title: 'Ubusabe bushya bw’utanga serivisi', message: 'Hari ubusabe bw’utanga serivisi butegereje gusuzumwa n’umuyobozi.' },
     provider_application_approved: { title: 'Ubusabe bwemewe', message: 'Ubusabe bwawe bwemewe kandi ubu ushobora gukoresha konti y’utanga serivisi.' },

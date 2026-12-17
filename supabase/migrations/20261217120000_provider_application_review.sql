@@ -31,7 +31,8 @@ create table if not exists public.provider_applications (
   constraint provider_applications_description_length check (char_length(btrim(description)) between 20 and 3000),
   constraint provider_applications_review_consistency check (
     (application_status = 'pending' and reviewed_by is null and reviewed_at is null and organization_id is null)
-    or (application_status in ('approved', 'rejected') and reviewed_by is not null and reviewed_at is not null)
+    or (application_status = 'approved' and reviewed_by is not null and reviewed_at is not null and organization_id is not null)
+    or (application_status = 'rejected' and reviewed_by is not null and reviewed_at is not null and organization_id is null)
   )
 );
 
@@ -162,7 +163,7 @@ begin
     raise exception 'An active authorised provider reviewer is required.';
   end if;
 
-  if p_decision not in ('approved', 'rejected') then
+  if p_decision is null or p_decision not in ('approved', 'rejected') then
     raise exception 'Choose approve or reject.';
   end if;
 

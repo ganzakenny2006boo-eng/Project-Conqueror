@@ -72,6 +72,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       setRecStep(3);
     } else if (user && !isRecoverySession && !isIncompleteRegistration) {
       if (accountKind === 'admin') navigate('/admin');
+      else if (accountKind === 'provider_invitation_pending') navigate('/provider/invitations');
       else if (accountKind === 'provider') navigate('/portal/provider');
       else if (accountKind === 'citizen') navigate('/dashboard/citizen');
     }

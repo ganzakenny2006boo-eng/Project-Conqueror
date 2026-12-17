@@ -18,14 +18,16 @@ Deno.serve(async (request: Request) => {
   const authorization = request.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return respond(401, { error: "Sign in is required." });
 
-  let body: { password?: unknown };
+  let body: { currentPassword?: unknown; password?: unknown };
   try {
     body = await request.json();
   } catch {
     return respond(400, { error: "A valid JSON request is required." });
   }
 
+  const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
   const password = typeof body.password === "string" ? body.password : "";
+  if (!currentPassword || currentPassword.length > 128) return respond(400, { error: "Your current password is required." });
   if (password.length < 12 || password.length > 128) {
     return respond(400, { error: "Choose a password between 12 and 128 characters." });
   }
@@ -45,6 +47,14 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: userError } = await callerClient.auth.getUser(accessToken);
   if (userError || !userData.user?.id || !userData.user.email) {
     return respond(401, { error: "Your sign-in session could not be verified." });
+  }
+
+  const { error: currentPasswordError } = await callerClient.auth.signInWithPassword({
+    email: userData.user.email,
+    password: currentPassword,
+  });
+  if (currentPasswordError || currentPassword === password) {
+    return respond(400, { error: "Verify your current password and choose a different new password." });
   }
 
   // The database allowlist RPC is the source of truth for pending setup. No browser metadata,

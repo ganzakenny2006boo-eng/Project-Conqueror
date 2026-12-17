@@ -402,7 +402,7 @@ export function CitizenDashboardPage() {
                     <div className="rounded-lg border border-border bg-card p-4">
                       <p className="text-xs text-ink-muted">{t.citizenDashboard.overview.unreadNotifications}</p>
                       <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {notifications.length + accountNotifications.length}
+                        {notifications.filter((n) => !n.read_at).length + accountNotifications.filter((n) => !n.read_at).length}
                       </p>
                     </div>
                   </div>
@@ -437,6 +437,15 @@ export function CitizenDashboardPage() {
                             <p className="text-xs text-ink-muted">{item.message}</p>
                           </li>
                         ))}
+                        {accountNotifications.slice(0, 3).map((item) => {
+                          const copy = getNotificationCopy(item.notification_type, item.title, item.message, t);
+                          return (
+                            <li key={item.id} className="py-3 space-y-1">
+                              <p className="text-sm font-medium text-ink">{copy.title}</p>
+                              <p className="text-xs text-ink-muted">{copy.message}</p>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>

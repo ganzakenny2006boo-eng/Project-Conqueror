@@ -255,3 +255,22 @@ $function$;
 
 revoke all on function public.review_provider_application(uuid,text,text) from public, anon;
 grant execute on function public.review_provider_application(uuid,text,text) to authenticated;
+
+-- Applicants have no provider membership while their application is pending or
+-- rejected. Allow them to read only their own provider-application notices.
+drop policy if exists provider_applicants_read_own_application_notifications
+  on public.account_notifications;
+create policy provider_applicants_read_own_application_notifications
+  on public.account_notifications for select to authenticated
+  using (
+    recipient_user_id = (select auth.uid())
+    and notification_type in (
+      'provider_application_received',
+      'provider_application_approved',
+      'provider_application_rejected'
+    )
+    and exists (
+      select 1 from public.provider_applications pa
+      where pa.applicant_user_id = (select auth.uid())
+    )
+  );

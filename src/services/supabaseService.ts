@@ -125,6 +125,20 @@ export async function reviewProviderApplication(
   return { data: data ? String(data) : null, error: null };
 }
 
+export async function publishVerifiedProviderApplication(
+  applicationId: string,
+  verificationNotes: string
+): Promise<ServiceResult<string | null>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('publish_verified_provider_application', {
+    p_application_id: applicationId,
+    p_verification_notes: verificationNotes,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: data ? String(data) : null, error: null };
+}
+
 export async function fetchVerifiedProviders(): Promise<ServiceResult<OrganizationRow[]>> {
   const client = getSupabaseClient();
   if (!client) {

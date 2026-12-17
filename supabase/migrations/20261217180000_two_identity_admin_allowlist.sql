@@ -91,6 +91,13 @@ begin
     raise exception 'This identity is not authorised for Project Conqueror administrator access.';
   end if;
 
+  if exists (
+    select 1 from private.admin_email_allowlist a
+    where a.email = v_email and a.enabled is true
+  ) and new.admin_role <> 'super_admin' then
+    raise exception 'The two authorised Project Conqueror administrators must retain the super_admin role.';
+  end if;
+
   if new.must_change_password is true and new.active is true then
     raise exception 'Administrator access must remain inactive until the initial password is changed.';
   end if;

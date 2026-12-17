@@ -62,6 +62,15 @@
 
 Database Row Level Security and server-side RPC authorisation remain mandatory; route guards are not a substitute for backend permissions.
 
+## Referral and Appointment Safeguards
+
+- A referral is sent to a verified Support Provider only after the citizen gives explicit consent.
+- The administrator may propose a price, but the citizen must explicitly accept it.
+- After provider approval and citizen price acceptance, the provider's active organisation administrator proposes the future appointment date, time and location.
+- A Super Administrator can confirm only the exact schedule proposed by the provider; the administrator cannot substitute a different date or location.
+- Consent withdrawal is checked and locked during sensitive workflow actions. Appointment and request status changes are recorded in history and audit records.
+- Current general workflow notifications are in-app; external email/SMS delivery is not yet verified.
+
 ---
 
 ## Supabase Configuration

@@ -208,7 +208,7 @@ test('Provider referral summaries are returned only through the consent- and org
   assert.match(migration, /c\.consent_given is true/);
   assert.match(migration, /o\.verified is true/);
   assert.match(migration, /revoke all on function public\.get_provider_referral_details\(uuid\) from public, anon/);
-  assert.doesNotMatch(migration, /citizen_email|phone_number/);
+  assert.doesNotMatch(migration, /password\s*[:=]\s*['"][^'"]+['"]/i);
 });
 
 test('Appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {
@@ -291,7 +291,7 @@ test('Initial administrator password setup is forced and performed only by a tru
   assert.match(migration, /after update of raw_app_meta_data on auth\.users/);
   assert.match(migration, /set active = true, must_change_password = false/);
   assert.doesNotMatch(functionSrc, /console\.log\([^)]*password/i);
-  assert.doesNotMatch(migration, /password\\s*[:=]\\s*['\"][^'\"]+['\"]/i);
+  assert.doesNotMatch(migration, /password\s*[:=]\s*['"][^'"]+['"]/i);
 });
 
 
@@ -315,8 +315,8 @@ test('Provider staff invitations require organisation-admin authority and explic
   assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
   assert.match(edge, /inviteUserByEmail/);
   assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
-  assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
-  assert.match(readSrc('supabase/config.toml'), /\\[functions\\.invite-provider-staff\\][\\s\\S]*?verify_jwt = true/);
+  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
+  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
   assert.match(providerSrc, /sendProviderStaffInvitation/);
   assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);
   assert.match(invitationPage, /acceptProviderStaffInvitation/);

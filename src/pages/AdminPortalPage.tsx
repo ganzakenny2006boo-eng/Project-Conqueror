@@ -4,6 +4,7 @@ import { BrandEmblem } from '../components/BrandMark';
 import { appointmentStatusTone, ErrorBanner, StatusText } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getSupabaseClient } from '../lib/supabaseClient';
 import { Link } from '../routes/RouterContext';
 import {
   fetchAdminAppointmentTickets,
@@ -44,6 +45,9 @@ export function AdminPortalPage() {
   const [appointmentsError, setAppointmentsError] = useState<SafeServiceError | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null);
+  const [invitingAdmin, setInvitingAdmin] = useState(false);
+  const [adminInviteMessage, setAdminInviteMessage] = useState<string | null>(null);
+  const [adminInviteError, setAdminInviteError] = useState<string | null>(null);
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [verifiedProviders, setVerifiedProviders] = useState<OrganizationRow[]>([]);
@@ -114,6 +118,31 @@ export function AdminPortalPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  const inviteTargetEmail = user?.email?.toLowerCase() === 'ganzakenny2006boo@gmail.com'
+    ? 'lobbyq42@gmail.com'
+    : user?.email?.toLowerCase() === 'lobbyq42@gmail.com'
+      ? 'ganzakenny2006boo@gmail.com'
+      : null;
+  const inviteCopy = {
+    en: { title:'Authorised administrator access', description:'Only the two approved email identities can hold administrator access. Send the remaining identity a secure Supabase invitation.', action:'Send administrator invitation', busy:'Sending invitation…', success:'Invitation sent. The recipient must use the email link to set up their account.', failed:'The invitation could not be sent. Check the Auth invitation setup or whether the account already exists.' },
+    rw: { title:'Uburenganzira bw’abayobozi bemerewe', description:'Imeli ebyiri zemewe gusa ni zo zishobora kugira uburenganzira bw’ubuyobozi. Ohereza indi aderesi ubutumire bwizewe bwa Supabase.', action:'Ohereza ubutumire bw’umuyobozi', busy:'Ubutumire burimo koherezwa…', success:'Ubutumire bwoherejwe. Uwoherejwe agomba gukoresha umurongo wo muri imeli kugira ngo afungure konti.', failed:'Ubutumire ntibwoherejwe. Reba igenamiterere rya Auth cyangwa niba konti isanzwe ihari.' },
+    fr: { title:'Accès administrateur autorisé', description:'Seules les deux adresses approuvées peuvent avoir un accès administrateur. Envoyez une invitation Supabase sécurisée à l’autre adresse.', action:'Envoyer une invitation administrateur', busy:'Envoi de l’invitation…', success:'Invitation envoyée. Le destinataire doit utiliser le lien reçu par e-mail pour configurer son compte.', failed:'L’invitation n’a pas pu être envoyée. Vérifiez les paramètres Auth ou si le compte existe déjà.' },
+  } as const;
+  const inviteText = inviteCopy[language];
+
+  const sendAdminInvite = async () => {
+    if (!inviteTargetEmail || adminRole !== 'super_admin' || invitingAdmin) return;
+    const client = getSupabaseClient();
+    if (!client) { setAdminInviteError(inviteText.failed); return; }
+    setInvitingAdmin(true); setAdminInviteError(null); setAdminInviteMessage(null);
+    const { data, error: inviteError } = await client.functions.invoke('invite-allowlisted-admin', {
+      body: { email: inviteTargetEmail },
+    });
+    setInvitingAdmin(false);
+    if (inviteError || data?.success !== true) setAdminInviteError(inviteText.failed);
+    else setAdminInviteMessage(inviteText.success);
+  };
 
   const markNotificationRead = async (id: string) => {
     setMarkingNotificationId(id);
@@ -310,6 +339,16 @@ export function AdminPortalPage() {
                     title={t.adminPortal.title}
                     body={t.adminPortal.subtitle}
                   />
+                  {adminRole === 'super_admin' && inviteTargetEmail && (
+                    <section className="space-y-3 border border-border bg-card p-5">
+                      <h2 className="font-serif text-lg font-semibold text-ink">{inviteText.title}</h2>
+                      <p className="text-sm leading-6 text-ink-muted">{inviteText.description}</p>
+                      <p className="font-mono text-xs text-ink-muted">{inviteTargetEmail}</p>
+                      {adminInviteMessage && <p role="status" className="text-sm text-green-800">{adminInviteMessage}</p>}
+                      {adminInviteError && <p role="alert" className="text-sm text-red-700">{adminInviteError}</p>}
+                      <button type="button" onClick={()=>void sendAdminInvite()} disabled={invitingAdmin} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{invitingAdmin ? inviteText.busy : inviteText.action}</button>
+                    </section>
+                  )}
                 </div>
               )}
 

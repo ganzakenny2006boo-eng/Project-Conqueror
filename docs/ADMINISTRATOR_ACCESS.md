@@ -19,7 +19,7 @@ It creates `private.admin_email_allowlist` in the non-exposed `private` schema, 
 2. The current Auth email matches an enabled allowlist entry.
 3. The same user has an `admin_members` row created only through the trusted migration or invitation trigger.
 4. For normal workspace access, that row must be active and its initial-password-change flag must be cleared.
-4. Any role-specific operation also requires the appropriate stored administrator role.
+5. Any role-specific operation also requires the appropriate stored administrator role.
 
 The backend guard trigger prevents inserting or activating an `admin_members` row for any other Auth identity. While initial password setup is pending, the row is deliberately inactive, so existing SECURITY DEFINER workflows that check `active = true` deny access. Existing non-allowlisted administrator rows are deactivated, not deleted. An authorised administrator's email cannot be changed through the normal Auth email-change flow. The `is_active_admin()` RPC is backed by the database allowlist, not frontend state, `user_metadata`, or client-editable values.
 
@@ -38,6 +38,7 @@ For existing allowlisted Auth accounts, the migration sets the trusted Auth `app
 When the flag is true, the application forces the account into the password-setup screen before rendering any administrator workspace. The `complete-admin-password-setup` Edge Function:
 
 - Requires a valid signed-in session and the pending-allowlisted-admin database check. It cannot be used by citizens, providers, or other accounts.
+- For an existing account, verifies the current password and requires a different replacement. A newly invited account can leave the current-password field blank because its signed-in invitation session verifies mailbox control.
 - Accepts the new password only over the authenticated HTTPS function request.
 - Changes the password using the server-side Auth Admin API.
 - Clears `app_metadata.must_change_password` in the same Auth Admin update.
@@ -60,4 +61,4 @@ After the migration is approved and applied:
 
 The migration and both Edge Functions are repository changes only. Before production activation, the owner must review and approve the migration, deploy the two Edge Functions, configure the Auth redirect URL and allowed redirect list, and send the second Auth invitation. No production migration, account creation, password update, invitation, deployment, or policy change has been performed by this development work.
 
-The two Edge Functions must be deployed with JWT verification enabled. Never disable JWT verification for either function.
+The two Edge Functions are explicitly configured with `verify_jwt = true` in `supabase/config.toml`. Keep JWT verification enabled when deploying either function.

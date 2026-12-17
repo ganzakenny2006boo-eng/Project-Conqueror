@@ -78,12 +78,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
   }, [accountKind, isIncompleteRegistration, isRecoverySession, navigate, user]);
 
-  const adminOtpPasswordMinMessage = language === 'rw'
-    ? 'Ijambobanga ry’umuyobozi rigomba kugira nibura inyuguti 12.'
-    : language === 'fr'
-      ? 'Le mot de passe administrateur doit contenir au moins 12 caractères.'
-      : 'Administrator passwords must contain at least 12 characters.';
-
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -155,6 +149,11 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   const handleSendRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (portalEntry === 'admin') {
+      setError('Administrator password recovery uses the separate administrator setup process.');
+      setMode('login');
+      return;
+    }
     setError(null);
     setNotice(null);
 
@@ -222,6 +221,11 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (portalEntry === 'admin') {
+      setError('Administrator password recovery uses the separate administrator setup process.');
+      setMode('login');
+      return;
+    }
     setError(null);
 
     if (!/^\d{6}$/.test(recOtp)) {
@@ -232,14 +236,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     const client = getSupabaseClient();
     if (!client) {
       setError(t.auth.livePausedAuthNotice);
-      return;
-    }
-
-    // Administrator recovery is verified together with the new password by the
-    // server function. This prevents a browser-only recovery flag from completing setup.
-    if (portalEntry === 'admin') {
-      setRecStep(3);
-      setNotice(null);
       return;
     }
 
@@ -263,45 +259,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   const handleSaveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-
     if (portalEntry === 'admin') {
-      if (recPassword.length < 12) {
-        setError(adminOtpPasswordMinMessage);
-        return;
-      }
-      if (recPassword !== recConfirmPassword) {
-        setError(t.auth.validation.passwordMismatch);
-        return;
-      }
-      const client = getSupabaseClient();
-      if (!client) {
-        setError(t.auth.livePausedAuthNotice);
-        return;
-      }
-      setBusy(true);
-      const { data, error: setupError } = await client.functions.invoke('complete-admin-password-setup', {
-        body: {
-          recoveryOtp: true,
-          email: recEmail.trim(),
-          token: recOtp,
-          password: recPassword,
-        },
-      });
-      setBusy(false);
-      if (setupError || data?.success !== true) {
-        setError(setupError ? mapAuthError(setupError, t) : t.auth.errors.invalidCode);
-        return;
-      }
-      markRecoverySession(false);
-      setRecStep(4);
-      setRecOtp('');
-      setRecPassword('');
-      setRecConfirmPassword('');
-      setMode('recovery');
-      setNotice(t.auth.passwordResetSuccess);
+      setError('Administrator password recovery uses the separate administrator setup process.');
+      setMode('login');
       return;
     }
+    setError(null);
 
     if (!isRecoverySession) {
       setError(t.auth.errors.recoveryVerificationRequired);
@@ -467,6 +430,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <label htmlFor="login-password" className="text-xs font-medium text-ink">
                   {t.auth.passwordLabel}
                 </label>
+                {portalEntry !== 'admin' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -478,6 +442,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 >
                   {t.auth.forgotPasswordLink}
                 </button>
+                )}
               </div>
               <input
                 id="login-password"
@@ -797,7 +762,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-ink-muted">{portalEntry === 'admin' ? adminOtpPasswordMinMessage : t.auth.passwordRequirements}</p>
+              <p className="text-xs text-ink-muted">{t.auth.passwordRequirements}</p>
               <button
                 type="submit"
                 disabled={busy || !recPassword || !recConfirmPassword}

@@ -18,6 +18,7 @@ import {
   rpcReopenRescheduledReferral,
   rpcProposeAppointmentPrice,
   rpcCreateAppointmentTicket,
+  markOwnNotificationRead,
   type SafeServiceError,
 } from '../services/supabaseService';
 import { getNotificationCopy, formatServiceError } from '../translations';
@@ -34,7 +35,7 @@ import type {
 type AdminTab = 'overview' | 'providers' | 'services' | 'requests' | 'appointments' | 'audit' | 'notifications';
 
 export function AdminPortalPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { adminRole, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -42,6 +43,7 @@ export function AdminPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [appointmentsError, setAppointmentsError] = useState<SafeServiceError | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null);
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [verifiedProviders, setVerifiedProviders] = useState<OrganizationRow[]>([]);
@@ -112,6 +114,16 @@ export function AdminPortalPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  const markNotificationRead = async (id: string) => {
+    setMarkingNotificationId(id);
+    const result = await markOwnNotificationRead(id, 'account');
+    if (result.error) setError(formatServiceError(result.error, t));
+    else await loadAdminData();
+    setMarkingNotificationId(null);
+  };
+
+  const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
 
   const handleCreateReferral = async (requestId: string) => {
     if (isAuditor) return;
@@ -594,7 +606,8 @@ export function AdminPortalPage() {
                         <article key={notification.id} className="space-y-1 p-4">
                           <p className="text-sm font-semibold text-ink">{copy.title}</p>
                           <p className="text-sm text-ink-muted">{copy.message}</p>
-                          <p className="text-xs text-ink-muted">{new Date(notification.created_at).toLocaleString()}</p>
+                          <p className="text-xs text-ink-muted">{new Date(notification.created_at).toLocaleString()} · {notification.read_at ? t.citizenDashboard.notifications.readLabel : t.citizenDashboard.notifications.unreadLabel}</p>
+                          {!notification.read_at && <button type="button" disabled={markingNotificationId===notification.id} onClick={()=>void markNotificationRead(notification.id)} className="text-xs font-semibold text-brand underline disabled:opacity-50">{markReadLabel}</button>}
                         </article>
                         );
                       })}

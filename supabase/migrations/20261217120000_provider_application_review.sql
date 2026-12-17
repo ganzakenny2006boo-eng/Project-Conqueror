@@ -21,6 +21,7 @@ create table if not exists public.provider_applications (
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz,
   organization_id uuid references public.organizations(id),
+  publicly_listed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint provider_applications_name_length check (char_length(btrim(organization_name)) between 2 and 180),
@@ -208,7 +209,7 @@ begin
     ) values (
       v_application.organization_name, v_application.description,
       v_application.contact_email, v_application.phone, v_application.website,
-      v_application.address, true, v_application.provider_type
+      v_application.address, false, v_application.provider_type
     )
     returning id into v_organization_id;
 
@@ -226,7 +227,7 @@ begin
     ) values (
       v_application.applicant_user_id, 'provider_application_approved',
       'Support Provider application approved',
-      'Your application has been approved and your Support Provider account is now active.',
+      'Your application has been approved and your Support Provider account is now active. Public directory listing is pending a separate verification decision.',
       'in_app', 'pending'
     );
   else
@@ -274,3 +275,81 @@ create policy provider_applicants_read_own_application_notifications
       where pa.applicant_user_id = (select auth.uid())
     )
   );
+
+
+-- Public listing is a separate decision from account approval. An approved
+-- provider can use the private dashboard while remaining absent from the
+-- public directory until an authorised reviewer verifies and publishes it.
+create or replace function public.publish_verified_provider_application(
+  p_application_id uuid,
+  p_verification_notes text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_application public.provider_applications%rowtype;
+begin
+  if v_user_id is null or not exists (
+    select 1 from public.admin_members am
+    where am.user_id = v_user_id and am.active is true
+      and am.admin_role in ('super_admin', 'coordinator')
+  ) then
+    raise exception 'An active authorised provider reviewer is required.';
+  end if;
+
+  if p_verification_notes is null
+    or char_length(btrim(p_verification_notes)) < 10
+    or char_length(btrim(p_verification_notes)) > 2000 then
+    raise exception 'Verification notes of 10 to 2000 characters are required.';
+  end if;
+
+  select * into v_application
+  from public.provider_applications
+  where id = p_application_id
+  for update;
+
+  if not found or v_application.application_status <> 'approved'
+    or v_application.organization_id is null then
+    raise exception 'Only an approved provider application can be published.';
+  end if;
+
+  if v_application.publicly_listed_at is not null then
+    raise exception 'This provider is already publicly listed.';
+  end if;
+
+  update public.organizations
+  set verified = true
+  where id = v_application.organization_id;
+
+  if not found then
+    raise exception 'The approved organisation record could not be found.';
+  end if;
+
+  update public.provider_applications
+  set publicly_listed_at = now(), updated_at = now()
+  where id = p_application_id;
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'provider_application_published', 'provider_application', p_application_id,
+    jsonb_build_object('organization_id', v_application.organization_id,
+      'verification_notes', btrim(p_verification_notes)));
+
+  insert into public.account_notifications (
+    recipient_user_id, notification_type, title, message, channel, delivery_status
+  ) values (
+    v_application.applicant_user_id, 'provider_application_published',
+    'Support Provider directory listing published',
+    'Your Support Provider profile has passed the separate verification review and is now publicly listed.',
+    'in_app', 'pending'
+  );
+
+  return v_application.organization_id;
+end;
+$function$;
+
+revoke all on function public.publish_verified_provider_application(uuid,text) from public, anon;
+grant execute on function public.publish_verified_provider_application(uuid,text) to authenticated;

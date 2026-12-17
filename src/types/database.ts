@@ -60,9 +60,13 @@ export interface ProviderStaffInvitationRow {
   expires_at: string;
 }
 
-export interface MyProviderStaffInvitationRow extends ProviderStaffInvitationRow {
+export interface MyProviderStaffInvitationRow {
+  id: string;
   organization_id: string;
   organization_name: string;
+  member_role: 'doctor' | 'staff';
+  created_at: string;
+  expires_at: string;
 }
 
 export interface ProviderApplicationRow {

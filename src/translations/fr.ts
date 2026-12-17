@@ -426,6 +426,15 @@ export const fr: TranslationDictionary = {
       notesLabel: 'Notes internes du prestataire (non communiquées au citoyen)',
       submitResponse: 'Envoyer la réponse',
     },
+    scheduleForm: {
+      title: 'Proposer un rendez-vous',
+      dateLabel: 'Date et heure proposées',
+      locationLabel: 'Lieu du rendez-vous',
+      currentProposal: 'Proposition actuelle du prestataire',
+      submit: 'Envoyer la proposition',
+      update: 'Mettre à jour la proposition',
+      awaitingAdmin: 'La proposition du prestataire attend la confirmation finale de l’administrateur.',
+    },
     referralDetails: {
       title: 'Informations de l’orientation partagées avec votre organisation',
       citizenNameLabel: 'Citoyen',

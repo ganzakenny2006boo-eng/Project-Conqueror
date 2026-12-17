@@ -40,8 +40,8 @@ as $function$
       on am.user_id = u.id
      and am.active is true
      and am.must_change_password is false
-    where u.id
-      and coalesce(u.raw_app_meta_data ->> 'must_change_password', 'false') <> 'true' = (select auth.uid())
+    where u.id = (select auth.uid())
+      and coalesce(u.raw_app_meta_data ->> 'must_change_password', 'false') <> 'true'
       and (p_allowed_roles is null or am.admin_role = any(p_allowed_roles))
   );
 $function$;

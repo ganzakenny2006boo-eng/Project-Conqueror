@@ -63,6 +63,7 @@ export function ProvidersPage() {
         </p>
         <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">{t.providersPage.title}</h1>
         <p className="max-w-3xl text-base leading-relaxed text-ink-muted">{t.providersPage.subtitle}</p>
+        <Link to="/apply/provider" className="inline-flex h-10 items-center rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">{t.providersPage.emptyActionApply}</Link>
       </div>
 
       {/* Search & Filter Bar */}

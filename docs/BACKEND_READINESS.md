@@ -6,9 +6,9 @@ This page records the latest live inspection of the existing Supabase project an
 
 - Repository: `ganzakenny2006boo-eng/Project-Conqueror`
 - Branch: `feature/testing-readiness-auth-privacy`
-- Application source commit tested by CI: `b5825f692440c9935ed88114286d209644266c71`
+- Application source commit tested by CI: `47a649f7816bb6ff85e85e1f5362ea6ff0822127`
 - Supabase project: `kawcbwhqcbzyemjuopcu` (ACTIVE_HEALTHY; PostgreSQL 17)
-- GitHub Actions run: `49962772707` (completed successfully on the tested application source commit)
+- GitHub Actions run: `49963145328` (completed successfully on the tested application source commit)
 
 ## Database
 
@@ -63,6 +63,9 @@ This page records the latest live inspection of the existing Supabase project an
 - No live browser or authenticated API test was available. Citizen sign-up/login, administrator setup, provider invitation acceptance, provider application submission, consent, referrals, price decisions, provider schedule submission, appointment confirmation and notification delivery therefore remain unverified end to end.
 - There are no registered provider organisations or provider accounts with which to exercise provider-side workflows.
 - Responsive browser/device checks and real mailbox/OAuth callback checks remain outstanding.
+- Referral access is currently organisation-scoped; individual doctor/staff case assignment is not implemented. Do not assume clinician-specific assignment until a separate assignment model and RLS are added.
+- The current reschedule workflow is available before final appointment confirmation and requires a fresh provider response after administrator reopening. A separate post-confirmation rescheduling process is not implemented.
+- General workflow notifications are in-app only; external email/SMS delivery is not configured or verified.
 - Leaked-password protection cannot be enabled on the current Free plan without a plan change; no plan change is authorised.
 
 ## Change record

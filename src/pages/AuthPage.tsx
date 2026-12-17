@@ -82,7 +82,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     ? 'Ijambobanga ry’umuyobozi rigomba kugira nibura inyuguti 12.'
     : language === 'fr'
       ? 'Le mot de passe administrateur doit contenir au moins 12 caractères.'
-      : adminOtpPasswordMinMessage;
+      : 'Administrator passwords must contain at least 12 characters.';
 
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

@@ -27,11 +27,17 @@ Approval re-checks that the applicant has not gained an active administrator or 
 
 A separate `publish_verified_provider_application` RPC is available only to active Super Administrators and Coordinators. It requires verification notes, locks the approved application, changes the organisation to `verified=true`, records publication time, writes an audit event, and notifies the applicant atomically. Only then does the existing public directory query include the organisation. Submission, approval, rejection, and publication notifications are in-app records; this migration does not claim email or SMS delivery.
 
+## Private verification evidence
+
+The follow-up migrations `20261217140000_provider_application_private_evidence.sql` and `20261217150000_require_provider_evidence_before_publication.sql` add a private Supabase Storage bucket for provider evidence. Files are limited to PDF, JPEG, and PNG, with a 10 MB per-file limit. Object paths are scoped to the authenticated applicant and application ID. Storage RLS permits applicants to upload and read evidence for their own pending application, and permits only active Super Administrators and Coordinators to read evidence for review. Applicants cannot overwrite files; they can remove their own files while the application is pending. The browser receives a 60-second signed URL only after the storage read policy permits access.
+
+The public publication RPC now refuses to publish an approved provider unless at least one evidence object exists for that exact applicant/application path. It records the evidence-object count in the audit event. The UI also withholds the publication action until evidence is present. Uploads are verification material only: administrators must still independently check the issuing authority and record meaningful verification notes. File upload does not itself prove a licence, registration, or qualification is authentic.
+
 ## Production review requirements
 
-1. Review the SQL in `supabase/migrations/20261217120000_provider_application_review.sql`, including the separate account-approval and public-publication decisions.
+1. Review the SQL in `supabase/migrations/20261217120000_provider_application_review.sql`, `20261217140000_provider_application_private_evidence.sql`, and `20261217150000_require_provider_evidence_before_publication.sql`.
 2. Confirm the production project's Data API exposure configuration. Supabase changed the default for new public tables in 2026; a SQL GRANT does not itself add a table to the Data API's exposed-schema allowlist. Expose `provider_applications` only if the frontend is intended to access it through PostgREST, while retaining the RLS and grants above.
 3. Confirm that the project owner approves the migration and its security-definer RPCs before applying it.
-4. After approval and execution, test applicant-own-row reads, cross-applicant denial, reviewer queue access, unauthorised RPC denial, successful approval, rejection without membership creation, and notifications/audit writes using controlled test identities.
+4. After approval and execution, test private storage bucket creation, file-size and MIME restrictions, applicant-only uploads, reviewer-only access, signed URL expiry, evidence-required publication, applicant-own-row reads, cross-applicant denial, reviewer queue access, unauthorised RPC denial, successful approval, rejection without membership creation, and notifications/audit writes using controlled test identities.
 
-**Not verified yet:** PostgreSQL execution, PostgREST exposure, RLS integration, notification delivery, and end-to-end browser behaviour. The migration has not been run against production.
+**Not verified yet:** PostgreSQL execution, Storage policy integration, PostgREST exposure, RLS integration, signed URL behaviour, notification delivery, and end-to-end browser behaviour. The migration has not been run against production.

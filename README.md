@@ -11,9 +11,9 @@
 ## Core Architecture
 
 - **Framework:** React 19 + TypeScript + Vite + Tailwind CSS v4
-- **Backend Client:** `@supabase/supabase-js` (anon key only; zero service-role secrets in frontend)
-- **Live Integration Gate:** Controlled by `VITE_SUPABASE_ENABLE_LIVE` (kept `"false"` until pre-live backend items are approved and enabled)
-- **Languages:** Full trilingual support across **English (`en`)**, **Kinyarwanda (`rw`)**, and **French (`fr`)**
+- **Backend Client:** `@supabase/supabase-js` (public anonymous key only; never expose service-role credentials in frontend code)
+- **Live Integration Gate:** Controlled by `VITE_SUPABASE_ENABLE_LIVE`; keep it `false` until the deployed frontend credentials, redirect settings and live integration checks are confirmed.
+- **Languages:** English (`en`), Kinyarwanda (`rw`) and French (`fr`)
 - **Themes:** Light mode (default) and dark mode with high-contrast accessibility
 
 ---
@@ -22,28 +22,21 @@
 
 ```text
 /
-├── .env.example                 # Environment variable placeholders (VITE_SUPABASE_ENABLE_LIVE="false")
+├── .env.example                 # Public frontend placeholders; live mode defaults to false
 ├── index.html                   # Typography (Fraunces, Public Sans, IBM Plex Mono) & metadata
 ├── package.json                 # Scripts: dev, build, lint, test
 ├── docs/                        # Backend contract, auth, RBAC, readiness, and error strategy docs
-│   ├── AUTHENTICATION.md
-│   ├── BACKEND_READINESS.md
-│   ├── DATABASE_CONTRACT.md
-│   ├── ERROR_HANDLING_STRATEGY.md
-│   └── ROLES_AND_PERMISSIONS.md
 ├── src/
 │   ├── App.tsx                  # Route shell & guarded portals
-│   ├── components/              # Header, Footer, BrandMark, RouteGuard, BackendNotice, EmptyState, StatusText
+│   ├── components/              # Header, Footer, BrandMark, RouteGuard, notices and shared UI
 │   ├── context/                 # AuthContext, LanguageContext, ThemeContext
-│   ├── lib/
-│   │   ├── backendMap.ts        # Exact RPC specifications & known backend readiness gaps
-│   │   └── supabaseClient.ts    # Safe client initialization gated by VITE_SUPABASE_ENABLE_LIVE
-│   ├── pages/                   # Home, Providers, Services, ProviderApply, Auth, Legal, Citizen/Provider/Admin portals
+│   ├── lib/                     # Backend contract and safely gated Supabase client
+│   ├── pages/                   # Public pages, provider application, and citizen/provider/admin portals
 │   ├── routes/                  # RouterContext (SPA history routing)
-│   ├── services/                # supabaseService.ts (strictly typed queries & RPC wrappers)
-│   ├── translations/            # Complete trilingual dictionaries (en, rw, fr) & error mappers
-│   └── types/                   # database.ts (exact 13-table & RPC TypeScript interfaces)
-└── tests/                       # Automated contract, access-control, and copy/i18n tests
+│   ├── services/                # Typed Supabase queries and RPC wrappers
+│   ├── translations/            # English, Kinyarwanda and French dictionaries
+│   └── types/                   # Database row and RPC interfaces
+└── tests/                       # Contract, access-control, workflow and translation tests
 ```
 
 ---
@@ -51,39 +44,56 @@
 ## Routes
 
 ### Public Routes
-- `/` — Mission, how the referral workflow works, privacy & consent guarantees, guidance
-- `/providers` — Unified Support Providers directory (`organizations` where `verified = true`)
-- `/services` — Active public services (`services` where `active = true` and `organizations.verified = true`)
-- `/apply/provider` — Provider eligibility and preview (online submission disabled until backend table exists)
-- `/auth` & `/auth/citizen` — Citizen sign-in, password recovery, and Google login
-- `/auth/provider` — Support Provider sign-in entry point
-- `/auth/admin` — Administrator sign-in entry point
-- `/privacy`, `/terms`, `/accessibility` — Governance and accessibility documents
+- `/` — Mission, referral process, privacy and consent information
+- `/providers` — Unified Support Providers directory; only verified organisations are public
+- `/services` — Active services belonging to verified Support Providers
+- `/apply/provider` — Authenticated Support Provider application, status tracking and private evidence upload
+- `/auth` and `/auth/citizen` — Citizen sign-in, registration and password recovery
+- `/auth/provider` — Support Provider sign-in
+- `/auth/admin` — Administrator sign-in
+- `/privacy`, `/terms`, `/accessibility` — Governance and accessibility information
 
-### Protected Routes (`RouteGuard`)
-- `/dashboard` & `/dashboard/citizen` — Private Citizen Dashboard (`citizen` profile required; appointment reads/actions require `appointment_tickets` `SELECT` permissions in Supabase)
-- `/portal/provider` — Unified Support Provider Portal (`organization_members` active membership required; referral/appointment reads/actions require `appointment_tickets` `SELECT` permissions in Supabase)
-- `/admin` — Platform Administration Dashboard (`is_active_admin()` + verified `admin_role` fail-closed; currently blocked at runtime until `admin_members` role-read permissions or a role-lookup RPC are added in Supabase)
+### Protected Routes
+- `/dashboard` and `/dashboard/citizen` — Citizen dashboard, protected by citizen account and profile checks
+- `/portal/provider` — Unified Support Provider portal, protected by active organisation membership
+- `/provider/invitations` — Provider staff invitation review and acceptance
+- `/admin` — Administrator dashboard, protected by active authorised administrator membership
+- `/admin/provider-applications` — Private Support Provider application review and separate verification/publication workflow
 
----
-
-## Environment Setup & Commands
-
-1. Keep `.env.example` values intact (`VITE_SUPABASE_ENABLE_LIVE="false"` during pre-live verification).
-2. Never place a Supabase `service_role` key in client code or `VITE_` variables.
-3. Available scripts:
-   - `npm run dev` — Start local development server on port 3000
-   - `npm run lint` — Run TypeScript type check (`tsc --noEmit`)
-   - `npm run build` — Build production bundle with Vite
-   - `npm test` — Run contract, access-control, and trilingual translation tests
+Database Row Level Security and server-side RPC authorisation remain mandatory; route guards are not a substitute for backend permissions.
 
 ---
 
-## Documentation Index
+## Supabase Configuration
 
-- [Database Contract (`docs/DATABASE_CONTRACT.md`)](./docs/DATABASE_CONTRACT.md)
-- [Authentication Architecture (`docs/AUTHENTICATION.md`)](./docs/AUTHENTICATION.md)
-- [Roles & Permissions (`docs/ROLES_AND_PERMISSIONS.md`)](./docs/ROLES_AND_PERMISSIONS.md)
-- [Backend Readiness & Required Work (`docs/BACKEND_READINESS.md`)](./docs/BACKEND_READINESS.md)
-- [Current Readiness & Scalability Assessment (`docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md`)](./docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md)
-- [Error-Handling Strategy (`docs/ERROR_HANDLING_STRATEGY.md`)](./docs/ERROR_HANDLING_STRATEGY.md)
+Frontend variables:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_ENABLE_LIVE`
+
+Keep the service-role key exclusively in trusted server-side configuration. Never put it in a `VITE_` variable, browser bundle or source commit.
+
+The checked-in `.env.example` intentionally contains blank Supabase credentials and sets live mode to `false`. The deployed frontend environment must be configured separately and verified before live mode is enabled.
+
+The existing Supabase project currently contains fourteen public application tables with RLS enabled, a private provider-evidence storage bucket and four JWT-protected Edge Functions. See [Current Backend Readiness](./docs/BACKEND_READINESS.md) for the dated live verification snapshot and outstanding configuration items.
+
+---
+
+## Local Commands
+
+- `npm run dev` — Start the local development server
+- `npm run lint` — TypeScript check (`tsc --noEmit`)
+- `npm run test` — Run the automated test suite
+- `npm run build` — Build the production bundle
+
+---
+
+## Documentation
+
+- [Database Contract](./docs/DATABASE_CONTRACT.md)
+- [Authentication Architecture](./docs/AUTHENTICATION.md)
+- [Roles & Permissions](./docs/ROLES_AND_PERMISSIONS.md)
+- [Backend Readiness](./docs/BACKEND_READINESS.md)
+- [Readiness & Scalability Assessment](./docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md)
+- [Error-Handling Strategy](./docs/ERROR_HANDLING_STRATEGY.md)

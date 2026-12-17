@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
   checkIsActiveAdmin,
+  checkIsAllowlistedAdminIdentity,
   fetchCitizenProfile,
   ensureCitizenProfile,
   fetchProviderMemberships,
@@ -34,6 +35,7 @@ interface AuthContextValue {
   providerOrganization: OrganizationRow | null;
   isActiveAdminFlag: boolean;
   mustChangeAdminPassword: boolean;
+  mustChangeAdminPassword: boolean;
   adminRole: AdminRole | null;
   adminRoleError: string | null;
   isRecoverySession: boolean;
@@ -57,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [providerMemberships, setProviderMemberships] = useState<OrganizationMemberRow[]>([]);
   const [providerOrganization, setProviderOrganization] = useState<OrganizationRow | null>(null);
   const [isActiveAdminFlag, setIsActiveAdminFlag] = useState(false);
+  const [mustChangeAdminPassword, setMustChangeAdminPassword] = useState(false);
   const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
   const [adminRoleError, setAdminRoleError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -110,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProviderMemberships([]);
     setProviderOrganization(null);
     setIsActiveAdminFlag(false);
+    setMustChangeAdminPassword(false);
     setAdminRole(null);
     setAdminRoleError(null);
   }, []);
@@ -136,7 +140,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthError(null);
 
       try {
-        // 1. Check administrator status first so admins never get treated as citizens
+        // 1. Recognise an allowlisted administrator who is still completing
+        // mandatory password setup, without granting any privileged API access.
+        const pendingAdminRes = await checkIsAllowlistedAdminIdentity();
+        if (!isCurrentResolution()) return;
+        if (pendingAdminRes.error) {
+          clearRoleState();
+          setAuthError(pendingAdminRes.error);
+          setLoading(false);
+          return;
+        }
+        if (pendingAdminRes.data === true) {
+          try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
+          const roleRes = await resolveOwnAdminRole(activeUser.id);
+          if (!isCurrentResolution()) return;
+          setIsActiveAdminFlag(false);
+          setMustChangeAdminPassword(true);
+          setAdminRole(roleRes.data ?? 'super_admin');
+          setAdminRoleError(roleRes.error);
+          setAccountKind('admin');
+          setCitizenProfile(null);
+          setProviderMemberships([]);
+          setProviderOrganization(null);
+          setLoading(false);
+          return;
+        }
+
+        // 2. Check active administrator status. The database allowlist and
+        // completed password-setup state are enforced inside this RPC.
         const adminFlagRes = await checkIsActiveAdmin();
         if (!isCurrentResolution()) return;
         if (adminFlagRes.error) {
@@ -149,6 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (adminFlagRes.data === true) {
           try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setIsActiveAdminFlag(true);
+          setMustChangeAdminPassword(false);
           const roleRes = await resolveOwnAdminRole(activeUser.id);
           if (!isCurrentResolution()) return;
           if (roleRes.error) {

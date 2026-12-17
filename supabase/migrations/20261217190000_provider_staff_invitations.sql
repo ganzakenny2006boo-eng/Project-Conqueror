@@ -139,8 +139,9 @@ as $function$
 declare
   v_user_id uuid := auth.uid();
   v_organization_id uuid;
+  v_email text;
 begin
-  select i.organization_id into v_organization_id
+  select i.organization_id, i.email into v_organization_id, v_email
   from private.organization_staff_invitations i
   where i.id = p_invitation_id and i.status = 'pending'
   for update;
@@ -161,7 +162,11 @@ begin
   set status = 'cancelled'
   where id = p_invitation_id and status = 'pending';
 
-  return found;
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'provider_staff_invitation_cancelled', 'organization_staff_invitation',
+    p_invitation_id, jsonb_build_object('organization_id', v_organization_id, 'email', v_email));
+
+  return true;
 end;
 $function$;
 
@@ -321,6 +326,10 @@ begin
   update private.organization_staff_invitations
   set status = 'declined'
   where id = p_invitation_id;
+
+  insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
+  values (v_user_id, 'provider_staff_invitation_declined', 'organization_staff_invitation',
+    p_invitation_id, jsonb_build_object('organization_id', v_invitation.organization_id));
 
   insert into public.account_notifications (
     recipient_user_id, notification_type, title, message, channel, delivery_status

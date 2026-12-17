@@ -270,3 +270,17 @@ test('provider must propose a future appointment schedule before administrator c
   assert.match(admin, /ticket\.proposed_appointment_at/);
   assert.doesNotMatch(admin, /confirmDates|confirmLocations/);
 });
+
+
+test('backend readiness map lists the provider scheduling RPC and only unresolved product gaps', () => {
+  const backendMap = read('src/lib/backendMap.ts');
+  assert.match(backendMap, /name: 'schedule_appointment'/);
+  assert.match(backendMap, /p_proposed_appointment_at/);
+  assert.match(backendMap, /id: 'post-confirmation-rescheduling'/);
+  assert.match(backendMap, /id: 'external-notification-delivery'/);
+  assert.doesNotMatch(backendMap, /id: 'provider-applications'/);
+  assert.doesNotMatch(backendMap, /id: 'admin-role-resolution'/);
+  assert.doesNotMatch(backendMap, /id: 'appointment-tickets-read'/);
+  assert.doesNotMatch(backendMap, /id: 'provider-invitations'/);
+  assert.doesNotMatch(backendMap, /id: 'citizen-consent-withdrawal-rpc'/);
+});

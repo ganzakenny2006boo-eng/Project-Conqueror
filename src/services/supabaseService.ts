@@ -840,3 +840,28 @@ export async function createProviderEvidenceSignedUrl(path: string): Promise<Ser
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: data.signedUrl, error: null };
 }
+
+
+export async function rpcSaveProviderService(payload: {
+  organizationId: string;
+  serviceId: string | null;
+  name: string;
+  description: string;
+  category: string;
+  location: string;
+  active: boolean;
+}): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('save_provider_service', {
+    p_organization_id: payload.organizationId,
+    p_service_id: payload.serviceId,
+    p_name: payload.name,
+    p_description: payload.description,
+    p_category: payload.category,
+    p_location: payload.location,
+    p_active: payload.active,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
+}

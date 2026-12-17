@@ -249,5 +249,6 @@ export type ResolvedAccountKind =
   | 'recovery_session'
   | 'citizen'
   | 'provider'
+  | 'provider_invitation_pending'
   | 'admin'
   | 'unassigned';

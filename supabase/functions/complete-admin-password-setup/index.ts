@@ -69,7 +69,10 @@ Deno.serve(async (request: Request) => {
   }
 
   if (currentPassword) {
-    const { error: currentPasswordError } = await callerClient.auth.signInWithPassword({
+    const passwordVerifier = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: currentPasswordError } = await passwordVerifier.auth.signInWithPassword({
       email: userData.user.email,
       password: currentPassword,
     });

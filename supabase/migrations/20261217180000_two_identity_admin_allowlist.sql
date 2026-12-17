@@ -12,6 +12,7 @@ create table if not exists private.admin_email_allowlist (
 );
 
 alter table private.admin_email_allowlist enable row level security;
+alter table public.admin_members add column if not exists must_change_password boolean not null default false;
 revoke all on table private.admin_email_allowlist from public, anon, authenticated, service_role;
 
 insert into private.admin_email_allowlist (email, enabled)
@@ -79,11 +80,15 @@ begin
     raise exception 'Administrator identity must exist in Supabase Auth.';
   end if;
 
-  if (tg_op = 'INSERT' or new.active is true) and not exists (
+  if (tg_op = 'INSERT' or new.active is true or new.must_change_password is true) and not exists (
     select 1 from private.admin_email_allowlist a
     where a.email = v_email and a.enabled is true
   ) then
     raise exception 'This identity is not authorised for Project Conqueror administrator access.';
+  end if;
+
+  if new.must_change_password is true and new.active is true then
+    raise exception 'Administrator access must remain inactive until the initial password is changed.';
   end if;
 
   return new;
@@ -132,7 +137,7 @@ for each row execute function private.prevent_allowlisted_admin_email_change();
 -- Existing allowlisted accounts are retained and set to Super Administrator.
 -- Accounts not on the allowlist are deactivated, never deleted.
 update public.admin_members am
-set active = false
+set active = false, must_change_password = false
 where not exists (
   select 1
   from auth.users u
@@ -141,13 +146,13 @@ where not exists (
   where u.id = am.user_id
 );
 
-insert into public.admin_members (user_id, admin_role, active)
-select u.id, 'super_admin', true
+insert into public.admin_members (user_id, admin_role, active, must_change_password)
+select u.id, 'super_admin', false, true
 from auth.users u
 join private.admin_email_allowlist a
   on a.email = lower(btrim(u.email)) and a.enabled is true
 on conflict (user_id) do update
-set admin_role = 'super_admin', active = true;
+set admin_role = 'super_admin', active = false, must_change_password = true;
 
 -- Require a password reset for all existing allowlisted admins.
 update auth.users u
@@ -179,10 +184,10 @@ begin
       || jsonb_build_object('must_change_password', true)
     where id = new.id;
 
-    insert into public.admin_members (user_id, admin_role, active)
-    values (new.id, 'super_admin', true)
+    insert into public.admin_members (user_id, admin_role, active, must_change_password)
+    values (new.id, 'super_admin', false, true)
     on conflict (user_id) do update
-      set admin_role = 'super_admin', active = true;
+      set admin_role = 'super_admin', active = false, must_change_password = true;
   end if;
   return new;
 end;
@@ -197,6 +202,66 @@ revoke all on function private.guard_admin_members_allowlist() from public, anon
 revoke all on function private.prevent_allowlisted_admin_email_change() from public, anon, authenticated;
 revoke all on function private.provision_invited_allowlisted_admin() from public, anon, authenticated;
 
+-- During initial password setup the identity is recognised for the forced
+-- setup screen, but is not an active administrator for any privileged API.
+create or replace function public.is_allowlisted_admin_identity()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1
+    from auth.users u
+    join private.admin_email_allowlist a
+      on a.email = lower(btrim(u.email)) and a.enabled is true
+    join public.admin_members am
+      on am.user_id = u.id
+     and am.must_change_password is true
+     and am.active is false
+    where u.id = (select auth.uid())
+      and u.raw_app_meta_data ->> 'must_change_password' = 'true'
+  );
+$function$;
+
+revoke all on function public.is_allowlisted_admin_identity() from public, anon;
+grant execute on function public.is_allowlisted_admin_identity() to authenticated;
+
+-- Only the trusted Auth Admin password-setup operation clears this flag.
+-- The Auth metadata update and membership activation happen in one transaction.
+create or replace function private.sync_admin_password_setup_state()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+begin
+  if exists (
+    select 1 from private.admin_email_allowlist a
+    where a.email = lower(btrim(new.email)) and a.enabled is true
+  ) then
+    if new.raw_app_meta_data ->> 'must_change_password' = 'false' then
+      update public.admin_members
+      set active = true, must_change_password = false
+      where user_id = new.id;
+    elsif new.raw_app_meta_data ->> 'must_change_password' = 'true' then
+      update public.admin_members
+      set active = false, must_change_password = true
+      where user_id = new.id;
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists sync_admin_password_setup_state on auth.users;
+create trigger sync_admin_password_setup_state
+after update of raw_app_meta_data on auth.users
+for each row execute function private.sync_admin_password_setup_state();
+
+revoke all on function private.sync_admin_password_setup_state() from public, anon, authenticated;
+
 -- The own-membership policy also checks the authoritative allowlist helper.
 drop policy if exists authenticated_read_own_active_admin_membership on public.admin_members;
 create policy authenticated_read_own_active_admin_membership
@@ -204,8 +269,10 @@ on public.admin_members
 for select to authenticated
 using (
   user_id = (select auth.uid())
-  and active is true
-  and (select public.is_active_admin())
+  and (
+    (active is true and (select public.is_active_admin()))
+    or (must_change_password is true and (select public.is_allowlisted_admin_identity()))
+  )
 );
 
 -- Keep only authorised admins in oversight policies.

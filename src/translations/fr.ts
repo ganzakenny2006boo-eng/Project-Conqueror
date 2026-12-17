@@ -487,6 +487,7 @@ export const fr: TranslationDictionary = {
     auditUnavailableBody: 'Vous n’avez pas actuellement l’autorisation de consulter les journaux d’audit.',
   },
   systemNotifications: {
+    provider_application_published: { title: 'Profil publié', message: 'Votre profil prestataire a été vérifié et figure maintenant dans l’annuaire public.' },
     provider_application_received: { title: 'Demande reçue', message: 'Votre demande de prestataire a été reçue et attend son examen.' },
     provider_application_submitted: { title: 'Nouvelle demande de prestataire', message: 'Une demande de prestataire attend un examen administratif.' },
     provider_application_approved: { title: 'Demande approuvée', message: 'Votre demande est approuvée et votre accès prestataire est maintenant actif.' },

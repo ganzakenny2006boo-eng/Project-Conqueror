@@ -47,9 +47,9 @@ Deno.serve(async (request: Request) => {
     return respond(401, { error: "Your sign-in session could not be verified." });
   }
 
-  // The database allowlist RPC is the source of truth. No browser metadata,
+  // The database allowlist RPC is the source of truth for pending setup. No browser metadata,
   // user_metadata or client-provided email/role is trusted here.
-  const { data: isAuthorised, error: roleError } = await callerClient.rpc("is_active_admin");
+  const { data: isAuthorised, error: roleError } = await callerClient.rpc("is_allowlisted_admin_identity");
   if (roleError || isAuthorised !== true) {
     return respond(403, { error: "This account is not authorised for administrator access." });
   }

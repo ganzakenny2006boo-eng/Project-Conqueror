@@ -319,6 +319,11 @@ test('Provider staff invitations require organisation-admin authority and explic
   assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);
   assert.match(invitationPage, /acceptProviderStaffInvitation/);
   assert.match(invitationPage, /declineProviderStaffInvitation/);
+  assert.match(invitationPage, /complete-provider-staff-password-setup/);
+  assert.match(migration, /must_set_provider_password/);
+  assert.match(migration, /Set your account password before accepting this provider invitation/);
+  assert.match(readSrc('supabase/functions/complete-provider-staff-password-setup/index.ts'), /auth\.admin\.updateUserById/);
+  assert.match(readSrc('supabase/config.toml'), /\[functions\.complete-provider-staff-password-setup\][\s\S]*?verify_jwt = true/);
   assert.match(authSrc, /checkHasMyProviderStaffInvitations\(\)/);
   assert.match(appSrc, /case '\/provider\/invitations'/);
 });

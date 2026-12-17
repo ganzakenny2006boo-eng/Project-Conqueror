@@ -1,9 +1,24 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const env = import.meta.env ?? {};
-const supabaseUrl = (env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
-const enableLiveFlag = (env.VITE_SUPABASE_ENABLE_LIVE as string | undefined)?.trim() === 'true';
+type RuntimeSupabaseConfig = {
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ENABLE_LIVE?: string | boolean;
+};
+
+declare global {
+  interface Window {
+    __PROJECT_CONQUEROR_CONFIG__?: RuntimeSupabaseConfig;
+  }
+}
+
+const buildEnv = import.meta.env ?? {};
+const runtimeEnv = typeof window !== 'undefined' ? window.__PROJECT_CONQUEROR_CONFIG__ : undefined;
+const supabaseUrl = String(runtimeEnv?.VITE_SUPABASE_URL ?? buildEnv.VITE_SUPABASE_URL ?? '').trim();
+const supabaseAnonKey = String(runtimeEnv?.VITE_SUPABASE_ANON_KEY ?? buildEnv.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const enableLiveFlag = String(
+  runtimeEnv?.VITE_SUPABASE_ENABLE_LIVE ?? buildEnv.VITE_SUPABASE_ENABLE_LIVE ?? ''
+).trim().toLowerCase() === 'true';
 
 export const SUPABASE_CONFIG = {
   hasCredentials: Boolean(supabaseUrl && supabaseAnonKey),

@@ -516,6 +516,7 @@ export const en: TranslationDictionary = {
     provider_response_rejected: { title: 'Support Provider declined the referral', message: 'The selected Support Provider cannot accept this referral.' },
     provider_reschedule_requested: { title: 'Support Provider requested a change', message: 'The selected Support Provider has requested a change to the proposed arrangements.' },
     provider_response_received: { title: 'Support Provider response received', message: 'A Support Provider has responded to the referral. Review the response and next steps.' },
+    provider_schedule_proposed: { title: 'Appointment schedule proposed', message: 'The Support Provider proposed a future appointment date, time and location. Review the details while final confirmation is pending.' },
     appointment_price_proposed: { title: 'Proposed appointment price available', message: 'A proposed price is available. Sign in to review and accept or decline it.' },
     citizen_accepted_price: { title: 'Citizen accepted the proposed price', message: 'The citizen accepted the proposed appointment price. The appointment can proceed to confirmation.' },
     citizen_declined_price: { title: 'Citizen declined the proposed price', message: 'The citizen declined the proposed appointment price. Review the next steps.' },

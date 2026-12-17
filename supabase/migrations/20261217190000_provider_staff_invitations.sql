@@ -23,6 +23,9 @@ create index if not exists idx_provider_staff_invites_user_pending
   on private.organization_staff_invitations(invited_user_id, status, expires_at);
 create index if not exists idx_provider_staff_invites_org_pending
   on private.organization_staff_invitations(organization_id, status, created_at desc);
+create unique index if not exists uq_provider_staff_invitation_pending_email
+  on private.organization_staff_invitations(organization_id, email)
+  where status = 'pending';
 
 alter table private.organization_staff_invitations enable row level security;
 revoke all on table private.organization_staff_invitations from public, anon, authenticated, service_role;
@@ -75,6 +78,13 @@ begin
   ) then
     raise exception 'This person is already an active member of the organisation.';
   end if;
+
+  update private.organization_staff_invitations
+  set status = 'expired'
+  where organization_id = p_organization_id
+    and email = v_email
+    and status = 'pending'
+    and expires_at <= now();
 
   if exists (
     select 1 from private.organization_staff_invitations i

@@ -13,6 +13,9 @@ import {
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
   rpcSaveProviderService,
+  sendProviderStaffInvitation,
+  fetchProviderOrgStaffInvitations,
+  cancelProviderStaffInvitation,
   markOwnNotificationRead,
   type SafeServiceError,
 } from '../services/supabaseService';
@@ -24,6 +27,7 @@ import type {
   OrganizationResponse,
   ProviderReferralDetails,
   ServiceRow,
+  ProviderStaffInvitationRow,
 } from '../types/database';
 
 const serviceCopy = {
@@ -58,6 +62,10 @@ export function ProviderPortalPage() {
   const [serviceDraft, setServiceDraft] = useState<{ id: string | null; name: string; description: string; category: string; location: string; active: boolean }>({ id: null, name: '', description: '', category: '', location: '', active: true });
   const [serviceSaving, setServiceSaving] = useState(false);
   const [staff, setStaff] = useState<OrganizationMemberRow[]>([]);
+  const [staffInvitations, setStaffInvitations] = useState<ProviderStaffInvitationRow[]>([]);
+  const [staffInviteEmail, setStaffInviteEmail] = useState('');
+  const [staffInviteRole, setStaffInviteRole] = useState<'doctor' | 'staff'>('staff');
+  const [staffInviteBusy, setStaffInviteBusy] = useState(false);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
 
   // Per-ticket organisation response state (only available to organization_admin)
@@ -75,12 +83,15 @@ export function ProviderPortalPage() {
     setAppointmentsError(null);
 
     const orgId = activeProviderMembership.organization_id;
-    const [appRes, srvRes, staffRes, notifRes] = await Promise.all([
+    const [appRes, srvRes, staffRes, invitesRes, notifRes] = await Promise.all([
       fetchProviderAppointments(orgId),
       fetchProviderServices(orgId),
       isOrgAdmin
         ? fetchProviderStaffMembers(orgId)
         : Promise.resolve({ data: [activeProviderMembership], error: null }),
+      isOrgAdmin
+        ? fetchProviderOrgStaffInvitations(orgId)
+        : Promise.resolve({ data: [], error: null }),
       fetchAccountNotifications(user.id),
     ]);
 
@@ -88,7 +99,7 @@ export function ProviderPortalPage() {
       setAppointmentsError(appRes.error);
     }
 
-    const firstError = srvRes.error || notifRes.error || (isOrgAdmin ? staffRes.error : null);
+    const firstError = srvRes.error || notifRes.error || (isOrgAdmin ? staffRes.error || invitesRes.error : null);
     if (firstError) {
       setError(formatServiceError(firstError, t));
     }
@@ -105,6 +116,7 @@ export function ProviderPortalPage() {
     setAppointments(appRes.data ?? []);
     setServices(srvRes.data ?? []);
     setStaff(staffRes.data ?? []);
+    setStaffInvitations(invitesRes.data ?? []);
     setNotifications(notifRes.data ?? []);
     setLoading(false);
   }, [activeProviderMembership, isOrgAdmin, t, user]);
@@ -137,6 +149,36 @@ export function ProviderPortalPage() {
   };
 
   const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
+
+  const staffInviteCopy = {
+    en: { email:'Staff email address', role:'Team role', doctor:'Doctor / professional', staff:'Support staff', send:'Send invitation', sending:'Sending…', emailSent:'Invitation email sent. The person must use the link to sign in and accept.', inAppSent:'Invitation added to the existing account. The recipient can review it after signing in.', cancel:'Cancel invitation', pending:'Pending invitations', empty:'No pending invitations.', failed:'The invitation could not be completed.' },
+    rw: { email:'Imeli y’umukozi', role:'Inshingano mu itsinda', doctor:'Muganga / inzobere', staff:'Umukozi w’ubufasha', send:'Ohereza ubutumire', sending:'Birimo koherezwa…', emailSent:'Ubutumire bwoherejwe kuri imeli. Uwoherejwe agomba gukoresha umurongo kugira ngo yinjire kandi abyemere.', inAppSent:'Ubutumire bwashyizwe kuri konti isanzwe. Uwoherejwe azabubona namara kwinjira.', cancel:'Hagarika ubutumire', pending:'Ubutumire butegereje', empty:'Nta butumire butegereje.', failed:'Ntibyashobotse kohereza ubutumire.' },
+    fr: { email:'Adresse e-mail du membre', role:'Rôle dans l’équipe', doctor:'Médecin / professionnel', staff:'Personnel de soutien', send:'Envoyer l’invitation', sending:'Envoi…', emailSent:'Invitation envoyée par e-mail. La personne doit utiliser le lien pour se connecter et accepter.', inAppSent:'Invitation ajoutée au compte existant. Le destinataire pourra la consulter après connexion.', cancel:'Annuler l’invitation', pending:'Invitations en attente', empty:'Aucune invitation en attente.', failed:'Impossible de finaliser l’invitation.' },
+  } as const;
+  const staffInviteText = staffInviteCopy[language];
+
+  const handleStaffInvite = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!isOrgAdmin || !activeProviderMembership || !staffInviteEmail.trim()) return;
+    setStaffInviteBusy(true); setError(null); setActionMessage(null);
+    const result = await sendProviderStaffInvitation({
+      organizationId: activeProviderMembership.organization_id,
+      email: staffInviteEmail.trim(),
+      memberRole: staffInviteRole,
+    });
+    setStaffInviteBusy(false);
+    if (result.error) { setError(staffInviteText.failed); return; }
+    setStaffInviteEmail('');
+    setActionMessage(result.data?.delivery === 'email' ? staffInviteText.emailSent : staffInviteText.inAppSent);
+    await loadProviderData();
+  };
+
+  const cancelStaffInvite = async (id: string) => {
+    if (!isOrgAdmin) return;
+    const result = await cancelProviderStaffInvitation(id);
+    if (result.error) { setError(staffInviteText.failed); return; }
+    await loadProviderData();
+  };
 
   const handleServiceSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -497,6 +539,15 @@ export function ProviderPortalPage() {
                         title={t.providerPortal.nav.staff}
                         body={t.providerPortal.staffInviteNotice}
                       />
+                      <form onSubmit={handleStaffInvite} className="grid gap-3 rounded-lg border border-border bg-card p-5 sm:grid-cols-[1fr_190px_auto] sm:items-end">
+                        <label className="space-y-1 text-xs text-ink-muted"><span>{staffInviteText.email}</span><input type="email" required maxLength={254} value={staffInviteEmail} onChange={e=>setStaffInviteEmail(e.target.value)} className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"/></label>
+                        <label className="space-y-1 text-xs text-ink-muted"><span>{staffInviteText.role}</span><select value={staffInviteRole} onChange={e=>setStaffInviteRole(e.target.value as 'doctor'|'staff')} className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"><option value="staff">{staffInviteText.staff}</option><option value="doctor">{staffInviteText.doctor}</option></select></label>
+                        <button type="submit" disabled={staffInviteBusy} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{staffInviteBusy ? staffInviteText.sending : staffInviteText.send}</button>
+                      </form>
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-semibold text-ink">{staffInviteText.pending}</h3>
+                        {staffInvitations.length === 0 ? <p className="text-xs text-ink-muted">{staffInviteText.empty}</p> : <div className="divide-y divide-border rounded-lg border border-border bg-card">{staffInvitations.map(invite=><div key={invite.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"><div><p className="font-medium text-ink">{invite.email}</p><p className="text-xs text-ink-muted">{invite.member_role === 'doctor' ? staffInviteText.doctor : staffInviteText.staff} · {new Date(invite.expires_at).toLocaleDateString(language)}</p></div><button type="button" onClick={()=>void cancelStaffInvite(invite.id)} className="text-xs font-semibold text-red-700 underline">{staffInviteText.cancel}</button></div>)}</div>}
+                      </div>
                       {staff.length > 0 && (
                         <div className="divide-y divide-border rounded-lg border border-border bg-card">
                           {staff.map((m) => (

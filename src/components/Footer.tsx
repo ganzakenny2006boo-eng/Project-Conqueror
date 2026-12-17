@@ -1,7 +1,7 @@
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
 import type { LanguageCode } from '../types/database';
-import { BrandEmblem } from './BrandMark';
+import { BrandLogo } from './BrandMark';
 
 export function Footer() {
   const { language, setLanguage, t } = useLanguage();
@@ -11,9 +11,8 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <BrandEmblem className="h-7 w-7 shrink-0" />
-              <span className="font-serif text-lg font-semibold text-ink">{t.meta.brandName}</span>
+            <div>
+              <BrandLogo size="md" alt={t.meta.brandName} />
             </div>
             <p className="max-w-md text-sm leading-relaxed text-ink-muted">{t.home.footer.missionNote}</p>
             <p className="text-xs text-ink-muted">{t.home.disclaimerBanner}</p>

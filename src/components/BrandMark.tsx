@@ -1,26 +1,53 @@
+export const PROJECT_CONQUEROR_LOGO_SRC = '/assets/aistudio/Project_Conqueror_Logo_f90cbbdb.png';
+
+/**
+ * Full Project Conqueror horizontal logo lockup (emblem + vertical rule + wordmark),
+ * framed cleanly from the official PNG asset with dark-mode contrast backing.
+ */
+export function BrandLogo({
+  size = 'md',
+  alt = 'Project Conqueror',
+  decorative = false,
+  className = '',
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  alt?: string;
+  decorative?: boolean;
+  className?: string;
+}) {
+  const heightClass =
+    size === 'sm' ? 'h-8' : size === 'lg' ? 'h-12' : 'h-9 sm:h-10';
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md transition-colors dark:bg-white dark:px-2.5 dark:py-1 dark:ring-1 dark:ring-border/70 ${className}`}
+    >
+      <span className={`relative block ${heightClass} aspect-[3.84/1] shrink-0 overflow-hidden`}>
+        <img
+          src={PROJECT_CONQUEROR_LOGO_SRC}
+          alt={decorative ? '' : alt}
+          aria-hidden={decorative ? true : undefined}
+          className="pointer-events-none absolute -left-[2.9%] -top-[61.6%] h-[227.3%] w-[105.2%] max-w-none select-none mix-blend-multiply dark:mix-blend-normal"
+        />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Compact square emblem mark extracted cleanly from the official Project Conqueror logo.
+ */
 export function BrandEmblem({ className = 'w-7 h-7' }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
+    <span
       aria-hidden="true"
+      className={`relative inline-block shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-border/50 ${className}`}
     >
-      <rect width="32" height="32" rx="6" className="fill-brand" />
-      <path
-        d="M8.5 16C8.5 11.8579 11.8579 8.5 16 8.5C18.358 8.5 20.461 9.588 21.835 11.29"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
+      <img
+        src={PROJECT_CONQUEROR_LOGO_SRC}
+        alt=""
+        className="pointer-events-none absolute -left-[13.3%] -top-[60%] h-[224%] w-[398.1%] max-w-none select-none"
       />
-      <path
-        d="M23.5 16C23.5 20.1421 20.1421 23.5 16 23.5C13.642 23.5 11.539 22.412 10.165 20.71"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="2.75" fill="white" />
-    </svg>
+    </span>
   );
 }

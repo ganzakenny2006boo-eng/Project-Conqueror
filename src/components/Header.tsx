@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { Link, useRouter } from '../routes/RouterContext';
 import type { LanguageCode } from '../types/database';
-import { BrandEmblem } from './BrandMark';
+import { BrandLogo } from './BrandMark';
 
 export function Header() {
   const { pathname, navigate } = useRouter();
@@ -46,15 +46,13 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
-        {/* Zone 1: Single-line Brand Wordmark */}
+        {/* Zone 1: Official Project Conqueror Logo */}
         <Link
           to="/"
-          className="flex items-center gap-2.5 text-ink hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+          aria-label={t.meta.brandName}
+          className="flex items-center text-ink hover:opacity-90 transition-opacity shrink-0"
         >
-          <BrandEmblem className="h-7 w-7 shrink-0" />
-          <span className="font-serif text-lg font-semibold tracking-tight whitespace-nowrap">
-            {t.meta.brandName}
-          </span>
+          <BrandLogo size="md" alt={t.meta.brandName} />
         </Link>
 
         {/* Zone 2: Concise single-line navigation links */}

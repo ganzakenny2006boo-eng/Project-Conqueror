@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BackendNotice } from '../components/BackendNotice';
-import { BrandEmblem } from '../components/BrandMark';
+import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -289,11 +289,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:py-14 space-y-6">
       <div className="space-y-2">
-        <div className="flex items-center gap-2.5">
-          <BrandEmblem className="h-7 w-7 shrink-0" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-brand">
-            {t.meta.brandName}
-          </span>
+        <div>
+          <BrandLogo size="sm" alt={t.meta.brandName} />
         </div>
         <h1 className="font-serif text-3xl font-semibold text-ink">{t.auth.title}</h1>
         <p className="text-sm leading-relaxed text-ink-muted">{t.auth.subtitle}</p>

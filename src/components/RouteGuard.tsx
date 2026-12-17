@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { SUPABASE_CONFIG } from '../lib/supabaseClient';
 import { Link } from '../routes/RouterContext';
 import { BackendNotice } from './BackendNotice';
+import { BrandLogo } from './BrandMark';
 
 export function RouteGuard({
   requiredRole,
@@ -51,6 +52,7 @@ export function RouteGuard({
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
         <div className="rounded-lg border border-border bg-card p-6 space-y-4">
+          <BrandLogo size="sm" alt={t.meta.brandName} />
           <h1 className="font-serif text-2xl font-semibold text-ink">{t.auth.title}</h1>
           <p className="text-sm leading-relaxed text-ink-muted">{t.auth.subtitle}</p>
           <Link

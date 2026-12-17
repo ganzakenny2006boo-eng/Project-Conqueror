@@ -1,4 +1,5 @@
 import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import { BrandEmblem } from '../components/BrandMark';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
 
@@ -17,9 +18,12 @@ export function HomePage() {
           <div className="grid items-stretch gap-10 lg:grid-cols-12">
             <div className="flex flex-col justify-between gap-6 lg:col-span-6">
               <div className="space-y-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-                  {t.home.kicker}
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <BrandEmblem className="h-6 w-6 shrink-0" />
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+                    {t.home.kicker}
+                  </p>
+                </div>
                 <h1 className="font-serif text-[clamp(2.25rem,4vw,3.5rem)] font-semibold leading-[1.1] tracking-tight text-ink">
                   {t.home.heroTitle}
                 </h1>

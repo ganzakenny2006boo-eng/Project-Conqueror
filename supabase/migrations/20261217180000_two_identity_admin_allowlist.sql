@@ -39,7 +39,9 @@ as $function$
     join public.admin_members am
       on am.user_id = u.id
      and am.active is true
-    where u.id = (select auth.uid())
+     and am.must_change_password is false
+    where u.id
+      and coalesce(u.raw_app_meta_data ->> 'must_change_password', 'false') <> 'true' = (select auth.uid())
       and (p_allowed_roles is null or am.admin_role = any(p_allowed_roles))
   );
 $function$;
@@ -97,7 +99,7 @@ $function$;
 
 drop trigger if exists guard_admin_members_allowlist on public.admin_members;
 create trigger guard_admin_members_allowlist
-before insert or update of user_id, active, admin_role
+before insert or update of user_id, active, admin_role, must_change_password
 on public.admin_members
 for each row execute function private.guard_admin_members_allowlist();
 

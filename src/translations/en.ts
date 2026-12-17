@@ -426,6 +426,15 @@ export const en: TranslationDictionary = {
       notesLabel: 'Internal provider notes (not shared with the citizen)',
       submitResponse: 'Send Response',
     },
+    scheduleForm: {
+      title: 'Propose an appointment schedule',
+      dateLabel: 'Proposed date and time',
+      locationLabel: 'Appointment location',
+      currentProposal: 'Current provider proposal',
+      submit: 'Submit appointment proposal',
+      update: 'Update proposed schedule',
+      awaitingAdmin: 'The provider proposal is awaiting final administrator confirmation.',
+    },
     referralDetails: {
       title: 'Referral information shared with your organisation',
       citizenNameLabel: 'Citizen',

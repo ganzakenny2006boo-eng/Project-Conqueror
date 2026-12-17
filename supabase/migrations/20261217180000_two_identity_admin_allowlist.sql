@@ -105,16 +105,20 @@ security definer
 set search_path = pg_catalog
 as $function$
 begin
-  if lower(coalesce(old.email, '')) <> lower(coalesce(new.email, ''))
-     and exists (
-       select 1 from public.admin_members am
-       where am.user_id = old.id and am.active is true
-     )
-     and exists (
-       select 1 from private.admin_email_allowlist a
-       where a.email = lower(btrim(old.email)) and a.enabled is true
-     ) then
-    raise exception 'The email identity of an authorised administrator cannot be changed.';
+  if lower(coalesce(old.email, '')) <> lower(coalesce(new.email, '')) and (
+    exists (
+      select 1 from public.admin_members am
+      where am.user_id = old.id and am.active is true
+    ) and exists (
+      select 1 from private.admin_email_allowlist a
+      where a.email = lower(btrim(old.email)) and a.enabled is true
+    )
+    or exists (
+      select 1 from private.admin_email_allowlist a
+      where a.email = lower(btrim(new.email)) and a.enabled is true
+    )
+  ) then
+    raise exception 'The two authorised administrator email identities are reserved and cannot be changed or claimed through email update.';
   end if;
   return new;
 end;
@@ -162,10 +166,14 @@ security definer
 set search_path = pg_catalog
 as $function$
 begin
-  if new.invited_at is not null and exists (
+  if exists (
     select 1 from private.admin_email_allowlist a
     where a.email = lower(btrim(new.email)) and a.enabled is true
   ) then
+    if new.invited_at is null then
+      raise exception 'This administrator email is reserved for an authorised Supabase invitation.';
+    end if;
+
     update auth.users
     set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
       || jsonb_build_object('must_change_password', true)
@@ -184,6 +192,10 @@ drop trigger if exists provision_invited_allowlisted_admin on auth.users;
 create trigger provision_invited_allowlisted_admin
 after insert on auth.users
 for each row execute function private.provision_invited_allowlisted_admin();
+
+revoke all on function private.guard_admin_members_allowlist() from public, anon, authenticated;
+revoke all on function private.prevent_allowlisted_admin_email_change() from public, anon, authenticated;
+revoke all on function private.provision_invited_allowlisted_admin() from public, anon, authenticated;
 
 -- The own-membership policy also checks the authoritative allowlist helper.
 drop policy if exists authenticated_read_own_active_admin_membership on public.admin_members;

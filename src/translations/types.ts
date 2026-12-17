@@ -352,6 +352,15 @@ export interface TranslationDictionary {
       notesLabel: string;
       submitResponse: string;
     };
+    scheduleForm: {
+      title: string;
+      dateLabel: string;
+      locationLabel: string;
+      currentProposal: string;
+      submit: string;
+      update: string;
+      awaitingAdmin: string;
+    };
     referralDetails: {
       title: string;
       citizenNameLabel: string;

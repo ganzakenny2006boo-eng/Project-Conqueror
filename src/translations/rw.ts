@@ -486,9 +486,9 @@ export const rw: TranslationDictionary = {
       proposePriceLabel: 'Igiciro Gitangwa',
       currencyLabel: 'Ifaranga',
       submitPrice: 'Tanga Igiciro',
-      confirmDateLabel: 'Itariki n’Isaha Byemejwe',
-      confirmLocationLabel: 'Aho Gahunda Izabera',
-      submitConfirm: 'Emeza Gahunda',
+      confirmDateLabel: 'Itariki n’igihe byatanzwe n’utanga ubufasha',
+      confirmLocationLabel: 'Aho gahunda yatanzwe n’utanga ubufasha izabera',
+      submitConfirm: 'Emeza gahunda yatanzwe n’utanga ubufasha',
       rescheduleCoordinationNotice: 'Banza wemeze ko gahunda nshya mwumvikanyeho n’utanga ubufasha mbere yo kongera kohereza ubu busabe.',
       resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha',
       awaitingProviderSchedule: 'Hategerejwe ko utanga ubufasha atanga itariki, igihe n’aho gahunda izabera.'

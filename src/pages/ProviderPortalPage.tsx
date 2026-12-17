@@ -12,6 +12,7 @@ import {
   fetchProviderServices,
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
+  rpcScheduleAppointment,
   rpcSaveProviderService,
   sendProviderStaffInvitation,
   fetchProviderOrgStaffInvitations,
@@ -71,6 +72,9 @@ export function ProviderPortalPage() {
   // Per-ticket organisation response state (only available to organization_admin)
   const [responseChoice, setResponseChoice] = useState<Record<string, Exclude<OrganizationResponse, 'Pending'>>>({});
   const [responseNotes, setResponseNotes] = useState<Record<string, string>>({});
+  const [scheduleDates, setScheduleDates] = useState<Record<string, string>>({});
+  const [scheduleLocations, setScheduleLocations] = useState<Record<string, string>>({});
+  const [scheduleBusyTicketId, setScheduleBusyTicketId] = useState<string | null>(null);
 
   const memberRole = activeProviderMembership?.member_role ?? 'staff';
   const isOrgAdmin = memberRole === 'organization_admin';
@@ -134,6 +138,28 @@ export function ProviderPortalPage() {
     const res = await rpcRespondToAppointment(ticketId, chosen, notes);
     if (res.error) {
       setError(formatServiceError(res.error, t));
+      return;
+    }
+    setActionMessage(t.common.successSaved);
+    await loadProviderData();
+  };
+
+  const handleScheduleAppointment = async (ticketId: string) => {
+    if (!isOrgAdmin) return;
+    setError(null);
+    setActionMessage(null);
+    const dateValue = scheduleDates[ticketId] ?? '';
+    const locationValue = (scheduleLocations[ticketId] ?? '').trim();
+    const proposedDate = new Date(dateValue);
+    if (!dateValue || Number.isNaN(proposedDate.getTime()) || proposedDate.getTime() <= Date.now() || !locationValue) {
+      setError(t.common.requiredField);
+      return;
+    }
+    setScheduleBusyTicketId(ticketId);
+    const result = await rpcScheduleAppointment(ticketId, proposedDate.toISOString(), locationValue);
+    setScheduleBusyTicketId(null);
+    if (result.error) {
+      setError(formatServiceError(result.error, t));
       return;
     }
     setActionMessage(t.common.successSaved);
@@ -451,6 +477,51 @@ export function ProviderPortalPage() {
                               {t.providerPortal.limitedRoleReadOnlyNotice}
                             </p>
                           ) : null}
+
+                          {isOrgAdmin && ticket.status === 'Awaiting appointment confirmation' && ticket.price_decision === 'Accepted' && ticket.organization_response === 'Approved' && (
+                            <section className="space-y-3 border-t border-border pt-4" aria-label={t.providerPortal.scheduleForm.title}>
+                              <div>
+                                <h3 className="text-sm font-semibold text-ink">{t.providerPortal.scheduleForm.title}</h3>
+                                {ticket.proposed_appointment_at && (
+                                  <p className="mt-1 text-xs text-ink-muted">
+                                    {t.providerPortal.scheduleForm.currentProposal}: {new Date(ticket.proposed_appointment_at).toLocaleString(language)} · {ticket.appointment_location}
+                                  </p>
+                                )}
+                                <p className="mt-1 text-xs text-ink-muted">{t.providerPortal.scheduleForm.awaitingAdmin}</p>
+                              </div>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="block space-y-1 text-xs font-medium text-ink">
+                                  <span>{t.providerPortal.scheduleForm.dateLabel}</span>
+                                  <input
+                                    type="datetime-local"
+                                    required
+                                    value={scheduleDates[ticket.id] ?? ''}
+                                    onChange={(e) => setScheduleDates((prev) => ({ ...prev, [ticket.id]: e.target.value }))}
+                                    className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                                  />
+                                </label>
+                                <label className="block space-y-1 text-xs font-medium text-ink">
+                                  <span>{t.providerPortal.scheduleForm.locationLabel}</span>
+                                  <input
+                                    type="text"
+                                    required
+                                    maxLength={500}
+                                    value={scheduleLocations[ticket.id] ?? ''}
+                                    onChange={(e) => setScheduleLocations((prev) => ({ ...prev, [ticket.id]: e.target.value }))}
+                                    className="h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                                  />
+                                </label>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={scheduleBusyTicketId === ticket.id}
+                                onClick={() => void handleScheduleAppointment(ticket.id)}
+                                className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+                              >
+                                {scheduleBusyTicketId === ticket.id ? t.common.loading : ticket.proposed_appointment_at ? t.providerPortal.scheduleForm.update : t.providerPortal.scheduleForm.submit}
+                              </button>
+                            </section>
+                          )}
                         </article>
                       ))}
                     </div>

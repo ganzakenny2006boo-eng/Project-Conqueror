@@ -836,7 +836,7 @@ export async function listProviderApplicationEvidence(
 export async function createProviderEvidenceSignedUrl(path: string): Promise<ServiceResult<string>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();
-  const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).createSignedUrl(path, 60);
+  const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).createSignedUrl(path, 60, { download: true });
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: data.signedUrl, error: null };
 }

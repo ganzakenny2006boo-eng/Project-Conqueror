@@ -51,3 +51,12 @@ export function BrandEmblem({ className = 'w-7 h-7' }: { className?: string }) {
     </span>
   );
 }
+
+
+/**
+ * Backwards-compatible wordmark export for any older feature components.
+ * New layouts should prefer BrandLogo.
+ */
+export function BrandWordmark({ className = 'h-10 w-64' }: { className?: string }) {
+  return <BrandLogo className={className} />;
+}

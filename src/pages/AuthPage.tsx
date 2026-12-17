@@ -78,6 +78,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
   }, [accountKind, isIncompleteRegistration, isRecoverySession, navigate, user]);
 
+  const adminOtpPasswordMinMessage = language === 'rw'
+    ? 'Ijambobanga ry’umuyobozi rigomba kugira nibura inyuguti 12.'
+    : language === 'fr'
+      ? 'Le mot de passe administrateur doit contenir au moins 12 caractères.'
+      : adminOtpPasswordMinMessage;
+
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -261,7 +267,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
     if (portalEntry === 'admin') {
       if (recPassword.length < 12) {
-        setError('Administrator passwords must contain at least 12 characters.');
+        setError(adminOtpPasswordMinMessage);
         return;
       }
       if (recPassword !== recConfirmPassword) {
@@ -284,7 +290,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       });
       setBusy(false);
       if (setupError || data?.success !== true) {
-        setError(setupError ? mapAuthError(setupError, t) : 'The code is invalid, expired, or this account is not authorised for administrator access.');
+        setError(setupError ? mapAuthError(setupError, t) : t.auth.errors.invalidCode);
         return;
       }
       markRecoverySession(false);
@@ -293,7 +299,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       setRecPassword('');
       setRecConfirmPassword('');
       setMode('recovery');
-      setNotice('Your administrator password is set. You can now sign in with your new password.');
+      setNotice(t.auth.passwordResetSuccess);
       return;
     }
 
@@ -791,7 +797,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-ink-muted">{portalEntry === 'admin' ? 'Administrator passwords must contain at least 12 characters.' : t.auth.passwordRequirements}</p>
+              <p className="text-xs text-ink-muted">{portalEntry === 'admin' ? adminOtpPasswordMinMessage : t.auth.passwordRequirements}</p>
               <button
                 type="submit"
                 disabled={busy || !recPassword || !recConfirmPassword}

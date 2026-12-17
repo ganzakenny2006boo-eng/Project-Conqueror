@@ -515,6 +515,7 @@ export const rw: TranslationDictionary = {
     provider_response_rejected: { title: 'Umutanga Ubufasha yanze ubusabe', message: 'Umutanga Ubufasha watoranyijwe ntashobora kwakira ubu busabe.' },
     provider_reschedule_requested: { title: 'Umutanga Ubufasha yasabye impinduka', message: 'Umutanga Ubufasha yasabye guhindura gahunda yari yatanzwe.' },
     provider_response_received: { title: 'Igisubizo cy’Umutanga Ubufasha cyakiriwe', message: 'Umutanga Ubufasha yashubije ubusabe. Suzuma igisubizo n’intambwe zikurikira.' },
+    provider_schedule_proposed: { title: 'Gahunda y’igihe yatanzwe', message: 'Umutanga Ubufasha yatanze itariki, igihe n’aho gahunda izabera. Suzuma amakuru mu gihe hategerejwe iyemezwa rya nyuma.' },
     appointment_price_proposed: { title: 'Igiciro cya gahunda cyatanzwe', message: 'Igiciro cyatanzwe kirahari. Injira muri konti yawe kugira ngo ucyemere cyangwa ukange.' },
     citizen_accepted_price: { title: 'Umuturage yemeye igiciro', message: 'Umuturage yemeye igiciro cya gahunda. Gahunda ishobora gukomeza kwemezwa.' },
     citizen_declined_price: { title: 'Umuturage yanze igiciro', message: 'Umuturage yanze igiciro cya gahunda. Suzuma intambwe zikurikira.' },

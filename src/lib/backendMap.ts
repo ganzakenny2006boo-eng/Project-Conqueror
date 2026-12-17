@@ -6,6 +6,7 @@ export interface RpcSignatureSpec {
     | 'get_provider_org_staff'
     | 'propose_appointment_price'
     | 'respond_to_appointment'
+    | 'schedule_appointment'
     | 'send_appointment_to_organization';
   params: string[];
   description: string;
@@ -40,7 +41,12 @@ export const KNOWN_PUBLIC_RPCS: RpcSignatureSpec[] = [
   {
     name: 'respond_to_appointment',
     params: ['p_ticket_id', 'p_response', 'p_notes'],
-    description: 'Records organization response (Approved, Rejected, Reschedule requested) and notes.',
+    description: 'Records organisation response (Approved, Rejected, Reschedule requested) and notes.',
+  },
+  {
+    name: 'schedule_appointment',
+    params: ['p_ticket_id', 'p_proposed_appointment_at', 'p_location'],
+    description: 'Allows an active organisation administrator for the verified provider to propose a future appointment schedule after provider approval, citizen price acceptance and active consent.',
   },
   {
     name: 'send_appointment_to_organization',
@@ -58,59 +64,31 @@ export interface BackendGapItem {
 
 export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
   {
-    id: 'provider-applications',
-    area: 'public',
-    feature: 'Support Provider application submission (/apply/provider)',
-    requirement:
-      'Create a provider_applications table (or secure Edge Function) with RLS allowing public/authenticated submission and admin review before creating organizations rows.',
-  },
-  {
-    id: 'otp-first-registration-guard',
-    area: 'auth',
-    feature: 'OTP-first citizen registration without existing-account takeover',
-    requirement:
-      'Add a server-side Edge Function or Auth hook to verify whether an email already belongs to an existing citizen, provider, or admin before issuing a registration OTP.',
-  },
-  {
-    id: 'admin-role-resolution',
-    area: 'admin',
-    feature: 'Role-specific Administrator authorisation (/admin)',
-    requirement:
-      'is_active_admin() returns only boolean and admin_members has no authenticated table permissions or RLS policies. Add a secure RPC (e.g. get_my_admin_role()) or self-read SELECT RLS policy on admin_members.',
-  },
-  {
-    id: 'appointment-tickets-read',
-    area: 'citizen',
-    feature: 'Reading appointment_tickets across Citizen, Provider, and Admin portals',
-    requirement:
-      'appointment_tickets currently has no direct authenticated table permissions. Add scoped SELECT RLS policies + GRANT SELECT or dedicated SECURITY DEFINER read RPCs for owning citizens, consented organization_admin members, and active admins.',
-  },
-  {
-    id: 'provider-invitations',
-    area: 'provider',
-    feature: 'Provider staff invitation and onboarding',
-    requirement:
-      'Add an organization_invitations table and acceptance RPC so organization_admin users can invite doctor and staff accounts safely.',
-  },
-  {
     id: 'individual-referral-assignment',
     area: 'provider',
-    feature: 'Assigning referrals to individual doctors or staff',
+    feature: 'Per-clinician referral assignment',
     requirement:
-      'Add an assigned_member_id column (or assignment table) and RLS policies differentiating organization_admin, doctor, and staff access.',
+      'Referral access is scoped to the provider organisation. Individual doctor/staff assignment and per-case access separation are not implemented; add an assignment model and matching RLS only if the provider operating model requires it.',
   },
   {
-    id: 'citizen-consent-withdrawal-rpc',
-    area: 'citizen',
-    feature: 'Dedicated consent withdrawal workflow',
+    id: 'post-confirmation-rescheduling',
+    area: 'provider',
+    feature: 'Rescheduling an already confirmed appointment',
     requirement:
-      'Verify RLS UPDATE policy on consent_records or provide a withdraw_consent(p_consent_id) RPC that updates withdrawn_at and notifies linked organizations.',
+      'The current provider reschedule-request and administrator reopen flow applies before final confirmation. A separate audited request/approval flow is still needed if confirmed appointments must be rescheduled.',
   },
   {
-    id: 'general-audit-log-endpoint',
-    area: 'admin',
-    feature: 'Comprehensive audit logging & auditor read views',
+    id: 'external-notification-delivery',
+    area: 'public',
+    feature: 'External email/SMS delivery for workflow notifications',
     requirement:
-      'Verify RLS read permissions on audit_logs for auditor/super_admin roles and server-side triggers for sensitive referral and verification mutations.',
+      'Workflow notifications are currently stored and displayed in-app. No general email/SMS delivery worker or provider has been configured or live-tested.',
+  },
+  {
+    id: 'live-integration-verification',
+    area: 'auth',
+    feature: 'Live end-to-end authentication and workflow verification',
+    requirement:
+      'No provider organisation or provider test account is registered. Complete controlled live sign-up, invitation, consent, referral, pricing and appointment tests after redirect secrets and deployed frontend environment values are verified.',
   },
 ];

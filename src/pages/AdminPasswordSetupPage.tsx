@@ -7,13 +7,14 @@ import { getSupabaseClient } from '../lib/supabaseClient';
 const copy = {
   en: {
     title: 'Secure your administrator account',
-    current: 'Current temporary password',
+    current: 'Current password (leave blank if you entered through an invitation)',
     intro: 'Before opening the administrator workspace, replace your temporary setup password with a new private password.',
     password: 'New password',
     confirm: 'Confirm new password',
     save: 'Set my password',
     saving: 'Saving securely…',
     mismatch: 'The passwords do not match.',
+    different: 'Choose a new password different from your current password.',
     minimum: 'Use at least 12 characters.',
     failed: 'Password setup could not be completed. Please try again.',
     success: 'Your password has been updated. Sign in again with your new password.',
@@ -21,13 +22,14 @@ const copy = {
   },
   rw: {
     title: 'Rinda konti yawe y’ubuyobozi',
-    current: 'Ijambo ry’ibanga ukoresha ubu',
+    current: 'Ijambo ry’ibanga ukoresha ubu (siga ubusa niba winjiye ukoresheje ubutumire)',
     intro: 'Mbere yo gufungura ahakorerwa ubuyobozi, simbuza ijambo ry’ibanga ry’agateganyo irindi rishya kandi ry’ibanga.',
     password: 'Ijambo ry’ibanga rishya',
     confirm: 'Emeza ijambo ry’ibanga rishya',
     save: 'Bika ijambo ry’ibanga',
     saving: 'Birabikwa mu mutekano…',
     mismatch: 'Amagambo y’ibanga ntahura.',
+    different: 'Hitamo ijambo ry’ibanga rishya ritandukanye n’iryo ukoresha ubu.',
     minimum: 'Koresha inyuguti nibura 12.',
     failed: 'Ntibyashobotse kubika ijambo ry’ibanga. Ongera ugerageze.',
     success: 'Ijambo ry’ibanga ryarahinduwe. Ongera winjire ukoresheje irishya.',
@@ -35,13 +37,14 @@ const copy = {
   },
   fr: {
     title: 'Sécurisez votre compte administrateur',
-    current: 'Mot de passe temporaire actuel',
+    current: 'Mot de passe actuel (laisser vide après une invitation)',
     intro: 'Avant d’accéder à l’espace d’administration, remplacez le mot de passe temporaire par un nouveau mot de passe privé.',
     password: 'Nouveau mot de passe',
     confirm: 'Confirmer le nouveau mot de passe',
     save: 'Enregistrer mon mot de passe',
     saving: 'Enregistrement sécurisé…',
     mismatch: 'Les mots de passe ne correspondent pas.',
+    different: 'Choisissez un mot de passe différent de votre mot de passe actuel.',
     minimum: 'Utilisez au moins 12 caractères.',
     failed: 'La configuration du mot de passe a échoué. Veuillez réessayer.',
     success: 'Votre mot de passe a été modifié. Reconnectez-vous avec le nouveau mot de passe.',
@@ -64,9 +67,8 @@ export function AdminPasswordSetupPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
-    if (!currentPassword) { setError(t.failed); return; }
     if (password.length < 12) { setError(t.minimum); return; }
-    if (password === currentPassword) { setError(t.mismatch); return; }
+    if (currentPassword && password === currentPassword) { setError(t.different); return; }
     if (password !== confirmation) { setError(t.mismatch); return; }
     const client = getSupabaseClient();
     if (!client) { setError(t.failed); return; }
@@ -104,7 +106,7 @@ export function AdminPasswordSetupPage() {
           <form onSubmit={submit} className="space-y-4">
             <label className="block space-y-1 text-sm font-medium text-ink">
               <span>{t.current}</span>
-              <input type="password" required autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
+              <input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
             </label>
             <label className="block space-y-1 text-sm font-medium text-ink">
               <span>{t.password}</span>

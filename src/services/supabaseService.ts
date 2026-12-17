@@ -18,6 +18,8 @@ import type {
   RequestRow,
   RequestStatusHistoryRow,
   ServiceRow,
+  ProviderStaffInvitationRow,
+  MyProviderStaffInvitationRow,
 } from '../types/database';
 
 export type SafeServiceError = 'live_disabled' | 'permission_denied' | 'unavailable';
@@ -883,6 +885,81 @@ export async function markOwnNotificationRead(
   const { data, error } = await client.rpc('mark_own_notification_read', {
     p_notification_id: notificationId,
     p_notification_kind: kind,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}
+
+
+export async function sendProviderStaffInvitation(payload: {
+  organizationId: string;
+  email: string;
+  memberRole: 'doctor' | 'staff';
+}): Promise<ServiceResult<{ delivery: 'email' | 'in_app' }>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.functions.invoke('invite-provider-staff', {
+    body: payload,
+  });
+  if (error || data?.success !== true) {
+    return { data: null, error: classifySupabaseError(error ?? { message: 'Invitation failed.' }) };
+  }
+  return { data: { delivery: data.delivery === 'in_app' ? 'in_app' : 'email' }, error: null };
+}
+
+export async function fetchProviderOrgStaffInvitations(
+  organizationId: string
+): Promise<ServiceResult<ProviderStaffInvitationRow[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('get_provider_org_staff_invitations', {
+    p_organization_id: organizationId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as ProviderStaffInvitationRow[], error: null };
+}
+
+export async function cancelProviderStaffInvitation(id: string): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('cancel_provider_staff_invitation', {
+    p_invitation_id: id,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}
+
+export async function fetchMyProviderStaffInvitations(): Promise<ServiceResult<MyProviderStaffInvitationRow[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('get_my_provider_staff_invitations');
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as MyProviderStaffInvitationRow[], error: null };
+}
+
+export async function checkHasMyProviderStaffInvitations(): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('has_my_provider_staff_invitations');
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}
+
+export async function acceptProviderStaffInvitation(id: string): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('accept_provider_staff_invitation', {
+    p_invitation_id: id,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
+}
+
+export async function declineProviderStaffInvitation(id: string): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('decline_provider_staff_invitation', {
+    p_invitation_id: id,
   });
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: Boolean(data), error: null };

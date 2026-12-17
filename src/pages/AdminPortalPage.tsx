@@ -4,6 +4,7 @@ import { BrandEmblem } from '../components/BrandMark';
 import { appointmentStatusTone, ErrorBanner, StatusText } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { Link } from '../routes/RouterContext';
 import {
   fetchAdminAppointmentTickets,
   fetchAdminAuditLogs,
@@ -213,6 +214,11 @@ export function AdminPortalPage() {
         <p className="text-xs text-ink-muted">
           {t.adminPortal.roleLabel}: <span className="font-medium text-ink">{t.adminPortal.roles[adminRole]}</span>
         </p>
+        {(adminRole === 'super_admin' || adminRole === 'coordinator') && (
+          <Link to="/admin/provider-applications" className="inline-flex rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-ink hover:border-brand">
+            {t.applyProvider.title}
+          </Link>
+        )}
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">

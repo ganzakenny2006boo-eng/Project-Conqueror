@@ -777,3 +777,66 @@ export async function rpcSendAppointmentToOrganization(ticketId: string): Promis
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data, error: null };
 }
+
+
+export type ProviderEvidenceKind = 'organisation_registration' | 'professional_credential' | 'supporting_document';
+export interface ProviderEvidenceFile {
+  name: string;
+  path: string;
+  created_at: string | null;
+  size: number | null;
+}
+
+const PROVIDER_EVIDENCE_BUCKET = 'provider-application-evidence';
+
+export async function uploadProviderApplicationEvidence(
+  userId: string,
+  applicationId: string,
+  kind: ProviderEvidenceKind,
+  file: File
+): Promise<ServiceResult<ProviderEvidenceFile>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+  if (!allowedTypes.includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+    return { data: null, error: 'unavailable' };
+  }
+  const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
+  const path = `${userId}/${applicationId}/${kind}_${crypto.randomUUID()}.${extension}`;
+  const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).upload(path, file, {
+    contentType: file.type,
+    cacheControl: '0',
+    upsert: false,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: { name: file.name, path: data.path, created_at: new Date().toISOString(), size: file.size }, error: null };
+}
+
+export async function listProviderApplicationEvidence(
+  userId: string,
+  applicationId: string
+): Promise<ServiceResult<ProviderEvidenceFile[]>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const prefix = `${userId}/${applicationId}`;
+  const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).list(prefix, {
+    limit: 20,
+    sortBy: { column: 'created_at', order: 'asc' },
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const files = (data ?? []).filter((item) => item.id).map((item) => ({
+    name: item.name,
+    path: `${prefix}/${item.name}`,
+    created_at: item.created_at ?? null,
+    size: item.metadata?.size ? Number(item.metadata.size) : null,
+  }));
+  return { data: files, error: null };
+}
+
+export async function createProviderEvidenceSignedUrl(path: string): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).createSignedUrl(path, 60);
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: data.signedUrl, error: null };
+}

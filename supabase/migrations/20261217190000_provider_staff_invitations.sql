@@ -307,7 +307,7 @@ declare
   v_user_id uuid := auth.uid();
   v_invitation private.organization_staff_invitations%rowtype;
 begin
-  select * into v_invitation
+  select i.* into v_invitation
   from private.organization_staff_invitations i
   join auth.users u on u.id = v_user_id and lower(u.email) = i.email and u.email_confirmed_at is not null
   where i.id = p_invitation_id

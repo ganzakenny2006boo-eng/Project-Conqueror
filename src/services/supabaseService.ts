@@ -516,6 +516,14 @@ export async function fetchProviderStaffMembers(
   return { data: (data ?? []) as OrganizationMemberRow[], error: null };
 }
 
+export async function checkIsAllowlistedAdminIdentity(): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('is_allowlisted_admin_identity');
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}
+
 export async function checkIsActiveAdmin(): Promise<ServiceResult<boolean>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();
@@ -533,7 +541,6 @@ export async function resolveOwnAdminRole(userId: string): Promise<ServiceResult
     .from('admin_members')
     .select('id, user_id, admin_role, active, created_at')
     .eq('user_id', userId)
-    .eq('active', true)
     .maybeSingle();
 
   if (error) {

@@ -262,6 +262,14 @@ begin
 
   if v_email is null then raise exception 'Confirm your email address before accepting this invitation.'; end if;
 
+  if exists (
+    select 1 from auth.users u
+    where u.id = v_user_id
+      and u.raw_app_meta_data ->> 'must_set_provider_password' = 'true'
+  ) then
+    raise exception 'Set your account password before accepting this provider invitation.';
+  end if;
+
   select * into v_invitation
   from private.organization_staff_invitations i
   where i.id = p_invitation_id
@@ -357,6 +365,11 @@ declare
   v_invitation private.organization_staff_invitations%rowtype;
 begin
   if new.invited_at is not null then
+    update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('must_set_provider_password', true)
+    where id = new.id;
+
   for v_invitation in
     select * from private.organization_staff_invitations i
     where i.email = lower(btrim(new.email))

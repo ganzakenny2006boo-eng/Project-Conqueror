@@ -363,13 +363,9 @@ set search_path = pg_catalog
 as $function$
 declare
   v_invitation private.organization_staff_invitations%rowtype;
+  v_attached boolean := false;
 begin
   if new.invited_at is not null then
-    update auth.users
-    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
-      || jsonb_build_object('must_set_provider_password', true)
-    where id = new.id;
-
   for v_invitation in
     select * from private.organization_staff_invitations i
     where i.email = lower(btrim(new.email))
@@ -382,6 +378,7 @@ begin
     update private.organization_staff_invitations
     set invited_user_id = new.id
     where id = v_invitation.id;
+    v_attached := true;
 
     insert into public.account_notifications (
       recipient_user_id, notification_type, title, message, channel, delivery_status
@@ -392,6 +389,12 @@ begin
       'in_app', 'pending'
     );
   end loop;
+  if v_attached then
+    update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('must_set_provider_password', true)
+    where id = new.id;
+  end if;
   end if;
   return new;
 end;

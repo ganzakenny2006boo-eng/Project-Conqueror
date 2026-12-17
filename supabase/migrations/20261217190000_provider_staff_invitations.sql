@@ -226,21 +226,42 @@ $function$;
 
 create or replace function public.has_my_provider_staff_invitations()
 returns boolean
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = pg_catalog
 as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_has_pending boolean;
+  v_email_confirmed boolean;
+begin
+  if v_user_id is null then return false; end if;
+
   select exists (
     select 1
     from private.organization_staff_invitations i
-    join auth.users u on u.id = (select auth.uid())
+    join auth.users u on u.id = v_user_id
     where i.invited_user_id = u.id
       and i.email = lower(u.email)
       and i.status = 'pending'
       and i.expires_at > now()
-      and u.email_confirmed_at is not null
-  );
+  ) into v_has_pending;
+
+  if not v_has_pending then
+    update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('must_set_provider_password', false)
+    where id = v_user_id
+      and raw_app_meta_data ->> 'must_set_provider_password' = 'true';
+    return false;
+  end if;
+
+  select email_confirmed_at is not null into v_email_confirmed
+  from auth.users where id = v_user_id;
+
+  return coalesce(v_email_confirmed, false);
+end;
 $function$;
 
 create or replace function public.accept_provider_staff_invitation(p_invitation_id uuid)

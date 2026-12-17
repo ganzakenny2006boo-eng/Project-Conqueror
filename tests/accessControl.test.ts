@@ -293,3 +293,40 @@ test('Initial administrator password setup is forced and performed only by a tru
   assert.doesNotMatch(functionSrc, /console\.log\([^)]*password/i);
   assert.doesNotMatch(migration, /Kayitare|Inkotanyi/);
 });
+
+
+test('Provider staff invitations require organisation-admin authority and explicit recipient acceptance', () => {
+  const migration = readSrc('supabase/migrations/20261217190000_provider_staff_invitations.sql');
+  const edge = readSrc('supabase/functions/invite-provider-staff/index.ts');
+  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
+  const invitationPage = readSrc('src/pages/ProviderInvitationsPage.tsx');
+  const authSrc = readSrc('src/context/AuthContext.tsx');
+  const appSrc = readSrc('src/App.tsx');
+
+  assert.match(migration, /create table if not exists private\.organization_staff_invitations/);
+  assert.match(migration, /om\.member_role = 'organization_admin'/);
+  assert.match(migration, /p_member_role not in \('doctor','staff'\)/);
+  assert.match(migration, /i\.expires_at > now\(\)/);
+  assert.match(migration, /u\.email_confirmed_at is not null/);
+  assert.match(migration, /accept_provider_staff_invitation/);
+  assert.match(migration, /decline_provider_staff_invitation/);
+  assert.match(migration, /cancel_provider_staff_invitation/);
+  assert.match(migration, /new\.invited_at is not null/);
+  assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
+  assert.match(edge, /inviteUserByEmail/);
+  assert.match(providerSrc, /sendProviderStaffInvitation/);
+  assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);
+  assert.match(invitationPage, /acceptProviderStaffInvitation/);
+  assert.match(invitationPage, /declineProviderStaffInvitation/);
+  assert.match(authSrc, /checkHasMyProviderStaffInvitations\(\)/);
+  assert.match(appSrc, /case '\/provider\/invitations'/);
+});
+
+test('Provider staff invitation notifications have English, Kinyarwanda and French copy', () => {
+  for (const file of ['src/translations/en.ts','src/translations/rw.ts','src/translations/fr.ts']) {
+    const src = readSrc(file);
+    assert.match(src, /provider_staff_invitation:/);
+    assert.match(src, /provider_staff_invitation_accepted:/);
+    assert.match(src, /provider_staff_invitation_declined:/);
+  }
+});

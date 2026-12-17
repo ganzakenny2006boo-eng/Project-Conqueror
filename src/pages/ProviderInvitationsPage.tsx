@@ -10,7 +10,6 @@ import {
   fetchMyProviderStaffInvitations,
 } from '../services/supabaseService';
 import type { MyProviderStaffInvitationRow } from '../types/database';
-import { formatServiceError } from '../translations';
 
 const copy = {
   en: {
@@ -51,7 +50,7 @@ export function ProviderInvitationsPage() {
     if (!user) { setRows([]); setLoading(false); return; }
     setLoading(true);
     const result = await fetchMyProviderStaffInvitations();
-    if (result.error) setError(formatServiceError(result.error, { common: { unavailable: t.failed, permissionDenied: t.failed } } as never));
+    if (result.error) setError(t.failed);
     else setRows(result.data ?? []);
     setLoading(false);
   }, [user, t.failed]);
@@ -87,7 +86,7 @@ export function ProviderInvitationsPage() {
           <h1 className="font-serif text-3xl font-semibold text-ink">{t.title}</h1>
           <p className="max-w-2xl text-sm leading-6 text-ink-muted">{t.intro}</p>
         </header>
-        {!user ? <BackendNotice title={t.signIn} body={<Link to="/auth" className="text-brand underline">{t.back}</Link>} /> : null}
+        {!user ? <><BackendNotice title={t.signIn} body={t.back} /><Link to="/auth" className="text-sm font-semibold text-brand underline">{t.back}</Link></> : null}
         {message && <p role="status" className="border border-green-300 p-3 text-sm text-green-800">{message}</p>}
         {error && <p role="alert" className="border border-red-300 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="text-sm text-ink-muted">{t.loading}</p> : rows.length === 0 ? (

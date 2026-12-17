@@ -1,10 +1,11 @@
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { RouteGuard } from './components/RouteGuard';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AdminPortalPage } from './pages/AdminPortalPage';
+import { AdminPasswordSetupPage } from './pages/AdminPasswordSetupPage';
 import { AdminProviderApplicationsPage } from './pages/AdminProviderApplicationsPage';
 import { AuthPage } from './pages/AuthPage';
 import { CitizenDashboardPage } from './pages/CitizenDashboardPage';
@@ -34,8 +35,15 @@ function NotFoundView() {
 
 function AppShell() {
   const { pathname } = useRouter();
+  const { accountKind, mustChangeAdminPassword } = useAuth();
 
   const renderPage = () => {
+    if (accountKind === 'admin' && mustChangeAdminPassword) {
+      return <AdminPasswordSetupPage />;
+    }
+    if (pathname === '/admin/password-setup') {
+      return <NotFoundView />;
+    }
     switch (pathname) {
       case '/':
         return <HomePage />;

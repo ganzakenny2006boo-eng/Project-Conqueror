@@ -22,6 +22,7 @@ import {
   type SafeServiceError,
   updateCitizenProfile,
   withdrawCitizenConsent,
+  markOwnNotificationRead,
 } from '../services/supabaseService';
 import { getNotificationCopy, formatServiceError, normalizeLanguage } from '../translations';
 import type {
@@ -54,7 +55,7 @@ function generateReferenceNumber(): string {
 }
 
 export function CitizenDashboardPage() {
-  const { t, setLanguage } = useLanguage();
+  const { t, setLanguage, language } = useLanguage();
   const { user, citizenProfile, refreshAccountRole } = useAuth();
 
   const [activeTab, setActiveTab] = useState<CitizenTab>('overview');
@@ -63,6 +64,7 @@ export function CitizenDashboardPage() {
   const [appointmentsError, setAppointmentsError] = useState<SafeServiceError | null>(null);
   const [withdrawError, setWithdrawError] = useState<SafeServiceError | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null);
 
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [consents, setConsents] = useState<ConsentRecordRow[]>([]);
@@ -251,6 +253,16 @@ export function CitizenDashboardPage() {
     setActionMessage(t.common.successSaved);
     await loadDashboardData();
   };
+
+  const markNotificationRead = async (id: string, kind: 'account' | 'citizen') => {
+    setMarkingNotificationId(id);
+    const result = await markOwnNotificationRead(id, kind);
+    if (result.error) setError(formatServiceError(result.error, t));
+    else await loadDashboardData();
+    setMarkingNotificationId(null);
+  };
+
+  const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -884,6 +896,7 @@ export function CitizenDashboardPage() {
                           </div>
                           <h3 className="font-serif text-base font-semibold text-ink">{n.title}</h3>
                           <p className="text-sm text-ink-muted">{n.message}</p>
+                          {!n.read_at && <button type="button" disabled={markingNotificationId===n.id} onClick={()=>void markNotificationRead(n.id,'citizen')} className="mt-2 text-xs font-semibold text-brand underline disabled:opacity-50">{markReadLabel}</button>}
                         </article>
                       ))}
                       {accountNotifications.map((n) => {
@@ -902,6 +915,7 @@ export function CitizenDashboardPage() {
                             </div>
                             <h3 className="font-serif text-base font-semibold text-ink">{copy.title}</h3>
                             <p className="text-sm text-ink-muted">{copy.message}</p>
+                            {!n.read_at && <button type="button" disabled={markingNotificationId===n.id} onClick={()=>void markNotificationRead(n.id,'account')} className="mt-2 text-xs font-semibold text-brand underline disabled:opacity-50">{markReadLabel}</button>}
                           </article>
                         );
                       })}

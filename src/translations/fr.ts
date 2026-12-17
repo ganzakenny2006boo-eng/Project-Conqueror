@@ -487,6 +487,10 @@ export const fr: TranslationDictionary = {
     auditUnavailableBody: 'Vous n’avez pas actuellement l’autorisation de consulter les journaux d’audit.',
   },
   systemNotifications: {
+    provider_application_received: { title: 'Demande reçue', message: 'Votre demande de prestataire a été reçue et attend son examen.' },
+    provider_application_submitted: { title: 'Nouvelle demande de prestataire', message: 'Une demande de prestataire attend un examen administratif.' },
+    provider_application_approved: { title: 'Demande approuvée', message: 'Votre demande est approuvée et votre accès prestataire est maintenant actif.' },
+    provider_application_rejected: { title: 'Demande non approuvée', message: 'Votre demande n’a pas été approuvée. Connectez-vous pour lire le retour de l’administrateur.' },
     referral_consent_requested: { title: 'Examiner une orientation proposée', message: 'Un Prestataire de soutien vérifié a été sélectionné. Consultez ses informations et décidez si vous autorisez le partage de votre demande.' },
     referral_consent_granted: { title: 'Consentement du citoyen enregistré', message: 'Le citoyen a autorisé le partage de sa demande et l’orientation a été envoyée au prestataire sélectionné.' },
     referral_consent_declined: { title: 'Orientation non autorisée', message: 'Le citoyen n’a pas autorisé le partage de sa demande. N’envoyez pas l’orientation.' },

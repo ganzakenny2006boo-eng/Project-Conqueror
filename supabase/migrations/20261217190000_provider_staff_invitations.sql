@@ -337,6 +337,7 @@ as $function$
 declare
   v_invitation private.organization_staff_invitations%rowtype;
 begin
+  if new.invited_at is not null then
   for v_invitation in
     select * from private.organization_staff_invitations i
     where i.email = lower(btrim(new.email))
@@ -359,6 +360,7 @@ begin
       'in_app', 'pending'
     );
   end loop;
+  end if;
   return new;
 end;
 $function$;

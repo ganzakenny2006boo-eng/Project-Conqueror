@@ -492,6 +492,7 @@ export const en: TranslationDictionary = {
       submitConfirm: 'Confirm Appointment',
       rescheduleCoordinationNotice: 'Confirm that the revised arrangements have been coordinated with the provider before reopening this referral.',
       resendAfterReschedule: 'Return to provider for a fresh response',
+      awaitingProviderSchedule: 'Waiting for the Support Provider to propose a date, time and location.',
     },
     auditUnavailableBody: 'You do not currently have permission to inspect audit records.',
   },

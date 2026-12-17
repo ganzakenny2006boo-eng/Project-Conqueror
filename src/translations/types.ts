@@ -416,6 +416,7 @@ export interface TranslationDictionary {
       submitConfirm: string;
       rescheduleCoordinationNotice: string;
       resendAfterReschedule: string;
+      awaitingProviderSchedule: string;
     };
     auditUnavailableBody: string;
   };

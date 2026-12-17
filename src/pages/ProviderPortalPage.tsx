@@ -13,6 +13,7 @@ import {
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
   rpcSaveProviderService,
+  markOwnNotificationRead,
   type SafeServiceError,
 } from '../services/supabaseService';
 import { getNotificationCopy, formatServiceError } from '../translations';
@@ -49,6 +50,7 @@ export function ProviderPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [appointmentsError, setAppointmentsError] = useState<SafeServiceError | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [markingNotificationId, setMarkingNotificationId] = useState<string | null>(null);
 
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
   const [referralDetails, setReferralDetails] = useState<Record<string, ProviderReferralDetails>>({});
@@ -125,6 +127,16 @@ export function ProviderPortalPage() {
     setActionMessage(t.common.successSaved);
     await loadProviderData();
   };
+
+  const markNotificationRead = async (id: string) => {
+    setMarkingNotificationId(id);
+    const result = await markOwnNotificationRead(id, 'account');
+    if (result.error) setError(formatServiceError(result.error, t));
+    else await loadProviderData();
+    setMarkingNotificationId(null);
+  };
+
+  const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
 
   const handleServiceSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -432,6 +444,7 @@ export function ProviderPortalPage() {
                           </div>
                           <h3 className="font-serif text-base font-semibold text-ink">{copy.title}</h3>
                           <p className="text-sm text-ink-muted">{copy.message}</p>
+                          {!n.read_at && <button type="button" disabled={markingNotificationId===n.id} onClick={()=>void markNotificationRead(n.id)} className="mt-2 text-xs font-semibold text-brand underline disabled:opacity-50">{markReadLabel}</button>}
                         </article>
                         );
                       })}

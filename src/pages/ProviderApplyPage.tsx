@@ -1,128 +1,78 @@
-import { Check } from 'lucide-react';
-import { BackendNotice } from '../components/BackendNotice';
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Link } from '../routes/RouterContext';
+import { fetchOwnProviderApplication, submitProviderApplication, type ProviderApplicationInput } from '../services/supabaseService';
+import type { ProviderApplicationRow } from '../types/database';
+import { formatServiceError } from '../translations';
+
+const copy = {
+  en: { signIn:'Sign in to apply', signInBody:'A verified account is required to submit and track an application.', form:'Application details', name:'Organisation or professional name', type:'Provider category', institution:'Institution (hospital, clinic or NGO)', independent:'Independent professional', email:'Official contact email', phone:'Telephone', website:'Website (optional)', address:'District and physical address', description:'Mental-health support services', registration:'Organisation registration reference (optional)', credential:'Professional credential reference (optional)', submit:'Submit application', pending:'Your application is awaiting review.', approved:'Your application was approved. Your Support Provider access is active.', rejected:'Your application was not approved. Review the feedback below before submitting a new application.', notes:'Administrator feedback', submitted:'Application submitted successfully.', loading:'Loading your application…', status:'Application status', created:'Submitted', required:'Please complete all required fields.', descHint:'Describe the support offered, intended service users and languages. Do not include patient information.', error:'We could not load or submit your application. Please try again.', },
+  rw: { signIn:'Injira kugira ngo usabe', signInBody:'Ugomba kuba winjiye muri konti kugira ngo wohereze kandi ukurikirane ubusabe.', form:'Amakuru y’ubusabe', name:'Izina ry’ikigo cyangwa ry’umunyamwuga', type:'Icyiciro cy’utanga serivisi', institution:'Ikigo (ibitaro, ivuriro cyangwa umuryango)', independent:'Umunyamwuga wigenga', email:'Imeyili y’akazi', phone:'Telefone', website:'Urubuga (si ngombwa)', address:'Akarere n’aho ikigo giherereye', description:'Serivisi z’ubufasha bwo mu buzima bwo mu mutwe', registration:'Nomero y’iyandikisha ry’ikigo (si ngombwa)', credential:'Nomero y’impamyabumenyi y’umwuga (si ngombwa)', submit:'Ohereza ubusabe', pending:'Ubusabe bwawe burimo gusuzumwa.', approved:'Ubusabe bwawe bwemewe. Ubu ushobora gukoresha konti y’utanga serivisi.', rejected:'Ubusabe bwawe ntibwemerewe. Soma ibisobanuro mbere yo kongera gusaba.', notes:'Ibisobanuro by’umuyobozi', submitted:'Ubusabe bwoherejwe neza.', loading:'Turimo kureba ubusabe bwawe…', status:'Imiterere y’ubusabe', created:'Itariki bwoherejweho', required:'Uzuza amakuru yose asabwa.', descHint:'Sobanura serivisi mutanga, abazihabwa n’indimi mukoresha. Ntushyiremo amakuru y’abarwayi.', error:'Ntitwabashije kureba cyangwa kohereza ubusabe. Ongera ugerageze.', },
+  fr: { signIn:'Connectez-vous pour postuler', signInBody:'Un compte authentifié est nécessaire pour envoyer et suivre une demande.', form:'Détails de la demande', name:'Nom de l’organisation ou du professionnel', type:'Catégorie du prestataire', institution:'Institution (hôpital, clinique ou ONG)', independent:'Professionnel indépendant', email:'Adresse e-mail professionnelle', phone:'Téléphone', website:'Site web (facultatif)', address:'District et adresse physique', description:'Services de soutien en santé mentale', registration:'Référence d’enregistrement (facultatif)', credential:'Référence du titre professionnel (facultatif)', submit:'Envoyer la demande', pending:'Votre demande est en cours d’examen.', approved:'Votre demande est approuvée. Votre accès prestataire est actif.', rejected:'Votre demande n’a pas été approuvée. Consultez le retour avant de soumettre une nouvelle demande.', notes:'Retour de l’administrateur', submitted:'Demande envoyée avec succès.', loading:'Chargement de votre demande…', status:'Statut de la demande', created:'Date d’envoi', required:'Veuillez remplir tous les champs obligatoires.', descHint:'Décrivez les services proposés, les bénéficiaires et les langues. N’incluez aucune information sur les patients.', error:'Impossible de charger ou d’envoyer votre demande. Veuillez réessayer.', },
+} as const;
 
 export function ProviderApplyPage() {
-  const { t } = useLanguage();
-
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-14 space-y-8">
-      <div className="space-y-3 border-b border-border pb-6">
-        <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">{t.applyProvider.title}</h1>
-        <p className="text-base leading-relaxed text-ink-muted">{t.applyProvider.subtitle}</p>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-lg border border-border bg-card p-6 space-y-4">
-          <h2 className="font-serif text-lg font-semibold text-ink">{t.applyProvider.eligibleTypesTitle}</h2>
-          <ul className="space-y-2.5 text-sm text-ink-muted">
-            {t.applyProvider.eligibleTypes.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="rounded-lg border border-border bg-card p-6 space-y-4">
-          <h2 className="font-serif text-lg font-semibold text-ink">{t.providerPortal.title}</h2>
-          <p className="text-sm leading-relaxed text-ink-muted">{t.applyProvider.unifiedPortalNote}</p>
-          <Link
-            to="/auth/provider"
-            className="inline-flex h-10 items-center rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink hover:border-brand"
-          >
-            {t.nav.signIn}
-          </Link>
-        </section>
-      </div>
-
-      <BackendNotice
-        title={t.applyProvider.backendNoticeTitle}
-        body={t.applyProvider.backendNoticeBody}
-      />
-
-      <section className="rounded-lg border border-border bg-card p-6 space-y-5">
-        <h2 className="font-serif text-xl font-semibold text-ink">{t.applyProvider.readinessTitle}</h2>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.organizationName}
-            </label>
-            <input
-              type="text"
-              disabled
-              placeholder={t.applyProvider.placeholders.organizationName}
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.providerType}
-            </label>
-            <input
-              type="text"
-              disabled
-              placeholder={t.applyProvider.placeholders.providerType}
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.contactEmail}
-            </label>
-            <input
-              type="email"
-              disabled
-              placeholder={t.applyProvider.placeholders.contactEmail}
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.phone}
-            </label>
-            <input
-              type="text"
-              disabled
-              placeholder={t.applyProvider.placeholders.phone}
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.address}
-            </label>
-            <input
-              type="text"
-              disabled
-              placeholder={t.applyProvider.placeholders.address}
-              className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-ink-muted mb-1">
-              {t.applyProvider.fields.description}
-            </label>
-            <textarea
-              rows={3}
-              disabled
-              placeholder={t.applyProvider.placeholders.description}
-              className="w-full rounded-md border border-border bg-surface p-3 text-sm text-ink-muted opacity-70"
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          disabled
-          className="h-10 rounded-md border border-border bg-surface px-5 text-sm font-medium text-ink-muted opacity-65 cursor-not-allowed"
-        >
-          {t.applyProvider.submitDisabledLabel}
-        </button>
-      </section>
-    </div>
+  const { language } = useLanguage();
+  const { user, accountKind, refreshAccountRole } = useAuth();
+  const c = copy[language];
+  const [application, setApplication] = useState<ProviderApplicationRow | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [form, setForm] = useState<ProviderApplicationInput>({
+    organizationName:'', providerType:'institution', contactEmail:user?.email ?? '', phone:'',
+    website:'', address:'', description:'', registrationReference:'', professionalCredentialReference:'',
+  });
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
+    const result = await fetchOwnProviderApplication();
+    if (result.error) setError(formatServiceError(result.error, (await import('../context/LanguageContext')).useLanguage as never));
+    else setApplication(result.data);
+    setLoading(false);
+  }, [user]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (user?.email) setForm((v) => ({...v, contactEmail: v.contactEmail || user.email || ''})); }, [user]);
+  const update = (key: keyof ProviderApplicationInput, value: string) => setForm((v) => ({...v, [key]:value}));
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault(); setError(''); setSuccess(false);
+    if (!form.organizationName.trim() || !form.contactEmail.trim() || !form.phone.trim() || !form.address.trim() || form.description.trim().length < 20) { setError(c.required); return; }
+    setBusy(true);
+    const result = await submitProviderApplication(form);
+    if (result.error) setError(c.error);
+    else { setSuccess(true); await load(); }
+    setBusy(false);
+  };
+  const field = (key: keyof ProviderApplicationInput, label: string, required = false, type = 'text') => (
+    <label className="block text-sm text-ink-muted">{label}
+      <input required={required} type={type} value={String(form[key] ?? '')} onChange={(e) => update(key, e.target.value)} maxLength={key === 'description' ? 3000 : 300} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
+    </label>
   );
+  return <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+    <header className="space-y-2 border-b border-border pb-5"><h1 className="font-serif text-3xl font-semibold text-ink">{language === 'fr' ? 'Devenir prestataire de soutien' : language === 'rw' ? 'Saba kuba utanga serivisi z’ubufasha' : 'Apply to become a Support Provider'}</h1><p className="text-sm text-ink-muted">{language === 'fr' ? 'Les candidatures sont examinées avant toute activation ou publication dans l’annuaire.' : language === 'rw' ? 'Ubusabe busuzumwa mbere yo gufungura konti cyangwa gushyirwa ku rutonde rusange.' : 'Applications are reviewed before any account is activated or a provider is published in the directory.'}</p></header>
+    {!user ? <section className="rounded-lg border border-border bg-card p-6"><p className="text-sm text-ink-muted">{c.signInBody}</p><Link to="/auth/provider" className="mt-4 inline-flex rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white">{c.signIn}</Link></section> : loading ? <p className="text-sm text-ink-muted">{c.loading}</p> : <>
+      {error && <p role="alert" className="rounded-md border border-red-300 p-3 text-sm text-red-700">{error}</p>}
+      {success && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{c.submitted}</p>}
+      {application && <section className="space-y-3 rounded-lg border border-border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif text-xl font-semibold text-ink">{c.status}</h2><span className="rounded-full border border-border px-3 py-1 text-xs font-semibold uppercase">{application.application_status}</span></div>
+        <p className="text-sm text-ink-muted">{application.application_status === 'pending' ? c.pending : application.application_status === 'approved' ? c.approved : c.rejected}</p>
+        <p className="text-xs text-ink-muted">{c.created}: {new Date(application.created_at).toLocaleString(language)}</p>
+        {application.review_notes && <div className="rounded-md bg-surface p-4"><p className="text-xs font-semibold text-ink">{c.notes}</p><p className="mt-1 whitespace-pre-wrap text-sm text-ink-muted">{application.review_notes}</p></div>}
+      </section>}
+      {(!application || application.application_status === 'rejected') && accountKind !== 'provider' && <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-border bg-card p-6">
+        <h2 className="font-serif text-xl font-semibold text-ink">{c.form}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field('organizationName', c.name, true)}
+          <label className="block text-sm text-ink-muted">{c.type}<select value={form.providerType} onChange={(e) => update('providerType', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"><option value="institution">{c.institution}</option><option value="independent_professional">{c.independent}</option></select></label>
+          {field('contactEmail', c.email, true, 'email')}{field('phone', c.phone, true, 'tel')}{field('website', c.website, false, 'url')}{field('address', c.address, true)}
+          {field('registrationReference', c.registration, false)}{field('professionalCredentialReference', c.credential, false)}
+        </div>
+        <label className="block text-sm text-ink-muted">{c.description}<textarea required minLength={20} maxLength={3000} rows={5} value={form.description} onChange={(e) => update('description', e.target.value)} className="mt-1 w-full rounded-md border border-border bg-surface p-3 text-sm text-ink" /><span className="mt-1 block text-xs">{c.descHint}</span></label>
+        <button disabled={busy} className="h-11 rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">{busy ? c.loading : c.submit}</button>
+      </form>}
+      {application?.application_status === 'approved' && accountKind !== 'provider' && <button onClick={() => void refreshAccountRole()} className="rounded-md border border-border px-4 py-2 text-sm">{language === 'fr' ? 'Actualiser l’accès' : language === 'rw' ? 'Kuvugurura uburenganzira' : 'Refresh provider access'}</button>}
+    </>}
+  </div>;
 }

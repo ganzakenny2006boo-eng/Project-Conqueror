@@ -57,7 +57,7 @@ export const en: TranslationDictionary = {
     heroTitle: 'Connecting Every Citizen, Everywhere.',
     heroSubtitle:
       'Project Conqueror helps people across Rwanda find and connect with verified hospitals, clinics, NGOs, and qualified mental-health professionals through a confidential, consent-first referral pathway.',
-    primaryCta: 'Find Support',
+    primaryCta: 'Book an Appointment',
     secondaryCta: 'Citizen Sign In',
     heroImageAlt:
       'A smiling Rwandan university student on campus holding a smartphone showing the Project Conqueror interface',

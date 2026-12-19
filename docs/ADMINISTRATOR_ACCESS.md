@@ -11,7 +11,7 @@ Both are provisioned as `super_admin`. No password, password hash, temporary pas
 
 ## Backend enforcement
 
-Migration `20261217180000_two_identity_admin_allowlist.sql` is prepared for owner review; it has **not** been applied to production.
+Migration `20261217013321_two_identity_admin_allowlist.sql` is recorded as applied in the existing Supabase project. The matching migration file is retained in the working branch using that recorded version number.
 
 It creates `private.admin_email_allowlist` in the non-exposed `private` schema, with only the two approved lowercase email addresses. API roles have no table privileges. Administrator resolution requires all of the following:
 
@@ -46,19 +46,14 @@ When the flag is true, the application forces the account into the password-setu
 
 The browser never receives the service-role key. The function uses the Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` environment variables. The `invite-allowlisted-admin` function requires an already active allowlisted administrator and rejects every target except the other exact address. It sends an Auth invitation; it cannot create additional administrator identities. It additionally requires `ADMIN_INVITE_REDIRECT_URL` to be configured as an allowed Supabase Auth redirect URL. Never put these values in Git.
 
-## Production provisioning status at preparation time
+## Current live provisioning status — verified 19 December 2026
 
-A read-only inspection of the connected production project found one existing Auth account matching the allowlist: `lobbyq42@gmail.com`. No Auth account was found for `ganzakenny2006boo@gmail.com` at that inspection. The existing account already had an active `super_admin` row before the proposed migration. The migration will temporarily make it inactive until the first-login password change is completed. No account, role, password, or production policy was changed during preparation.
+A read-only inspection of the connected Supabase project found two enabled administrator allowlist entries and one administrator membership. That membership is inactive and still requires initial password setup. There are currently zero active administrator memberships. No administrator was activated, no password was changed, and no new Auth account or membership was created during this work.
 
-After the migration is approved and applied:
-1. The existing allowlisted account is retained and flagged to change its password.
-2. After the existing administrator completes password setup and regains dashboard access, invite the second address through the administrator dashboard or Supabase Auth Dashboard. The database trigger grants its role only because the account was invited and its email exactly matches the allowlist.
-3. Both recipients set private passwords through the secure setup flow.
-4. Confirm each can reach the administrator workspace after password setup.
-5. Confirm a normal citizen, provider, and any other Auth identity cannot resolve as an administrator. These negative API tests must be performed in a controlled environment before launch.
+Because no administrator membership is currently active, the second allowlisted administrator cannot yet be invited through the application's protected invitation workflow. The existing allowlisted account must complete its required password-setup process first. This is an owner-controlled authentication step; it must not be bypassed with SQL or manual activation.
 
 ## Deployment and approval boundary
 
-The migration and both Edge Functions are repository changes only. Before production activation, the owner must review and approve the migration, deploy the two Edge Functions, configure the Auth redirect URL and allowed redirect list, and send the second Auth invitation. No production migration, account creation, password update, invitation, deployment, or policy change has been performed by this development work.
+The administrator allowlist migration is already recorded as applied. All four repository Edge Functions are active in Supabase with JWT verification enabled; the deployed source for each was compared with its working-branch `index.ts` and matched exactly. The invitation redirect secrets and the deployed frontend environment values could not be read through the available connection, so their presence and correctness remain unverified. The owner must complete the existing administrator's required password setup and confirm the actual application origin / Auth redirect configuration before live login and invitation testing. No production account, password, membership, or secret was changed during this work.
 
 The two Edge Functions are explicitly configured with `verify_jwt = true` in `supabase/config.toml`. Keep JWT verification enabled when deploying either function.

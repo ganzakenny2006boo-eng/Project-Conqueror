@@ -38,7 +38,7 @@ export function HomePage() {
               <div className="space-y-5 pt-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    to="/providers"
+                    to="/auth/citizen"
                     className="inline-flex h-11 items-center gap-2 rounded-md bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-hover transition-colors whitespace-nowrap"
                   >
                     <span>{t.home.primaryCta}</span>

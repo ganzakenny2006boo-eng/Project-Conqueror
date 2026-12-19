@@ -126,9 +126,9 @@ export const en: TranslationDictionary = {
     unifiedCategoryNotice: 'All verified organisations and specialists are listed under one category: Support Providers.',
     searchPlaceholder: 'Search by provider name, description, or address...',
     typeFilterLabel: 'Provider type',
-    emptyTitle: 'No verified Support Providers listed yet',
+    emptyTitle: 'Our support directory is being prepared',
     emptyBody:
-      'This directory only displays verified Support Providers. Verified hospitals, clinics, NGOs, and specialists will appear here as soon as onboarding and verification are completed.',
+      'We are preparing this directory so you can find trusted mental-health support providers in Rwanda. Provider details will appear here after each organisation or professional has completed the required checks and onboarding.',
     emptyActionServices: 'Browse Services Directory',
     emptyActionApply: 'Provider Application Info',
     contactEmail: 'Email',

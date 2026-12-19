@@ -43,11 +43,11 @@ export const rw: TranslationDictionary = {
     requiredField: 'Ugomba kuzuza aha.',
     dateUnknown: 'Itariki ntiremezwa',
     rwfDefault: 'RWF',
-    verifiedLabel: 'Uwemejwe',
+    verifiedLabel: 'Byagenzuwe',
     activeLabel: 'Serivisi irakora',
     inactiveLabel: 'Ntikora',
-    unverifiedLabel: 'Ntiremezwa',
-    supportProviderFallback: 'Umutanga Ubufasha',
+    unverifiedLabel: 'Ntibiragenzurwa',
+    supportProviderFallback: 'Umutanga ubufasha',
   },
   home: {
     kicker: 'Urubuga rufasha abantu bo mu Rwanda kubona no gusaba ubufasha mu buzima bwo mu mutwe',
@@ -144,7 +144,7 @@ export const rw: TranslationDictionary = {
     searchPlaceholder: 'Shakisha serivisi mu izina, icyiciro, cyangwa aho iherereye...',
     categoryFilterLabel: 'Icyiciro',
     locationFilterLabel: 'Aho iherereye',
-    emptyTitle: 'Nta serivisi zikora zirashyirwa ahagaragara',
+    emptyTitle: 'Nta serivisi zirashyizwe ku rutonde kugeza ubu',
     emptyBody:
       'Serivisi zikora zishamikiye ku Batanga Ubufasha bemejwe zizagaragara hano. Project Conqueror ntitangaza ibiciro cyangwa amasaha bitaremezwa.',
     emptyActionProviders: 'Reba Abatanga Ubufasha',
@@ -309,7 +309,7 @@ export const rw: TranslationDictionary = {
       createdSuccess: 'Ubusabe bwawe bwabitswe neza.',
     },
     referrals: {
-      title: 'Koherezwa & Inyandiko z’uruhushya',
+      title: 'Koherezwa ku mutanga ubufasha n’uruhushya',
       subtitle: 'Uruhushya rutuma ugena niba amakuru y’ubusabe bwawe ashobora gusangizwa umutanga ubufasha.',
       providerLabel: 'Umutanga Ubufasha',
       consentGivenLabel: 'Uburenganzira bwatanzwe',
@@ -405,7 +405,7 @@ export const rw: TranslationDictionary = {
       staff: 'Abakozi',
       profile: 'Umwirondoro w’Ikigo',
     },
-    accessDeniedTitle: 'Abatanga ubufasha bagenzuwe ni bo bemerewe kwinjira',
+    accessDeniedTitle: 'Abatanga ubufasha bamaze kugenzurwa ni bo bemerewe kwinjira',
     accessDeniedBody:
       'Nta burenganzira ufite bwo kwinjira mu gice cy’abatanga ubufasha. Vugana n’umuyobozi w’ikigo cyawe.',
     limitedRoleNotice:
@@ -444,7 +444,7 @@ export const rw: TranslationDictionary = {
     },
     emptyReferrals: 'Nta busabe umuturage yemeye ko ikigo cyanyu kibona burahari.',
     emptyNotifications: 'Nta butumwa bwa konti y’umutanga ubufasha buraboneka.',
-    emptyServices: 'Nta serivisi zirashyirwa ku kigo cyanyu.',
+    emptyServices: 'Nta serivisi ikigo cyanyu kirashyira ku rubuga kugeza ubu.',
   },
   adminPortal: {
     title: 'Ubuyobozi bw’Urubuga',
@@ -480,7 +480,7 @@ export const rw: TranslationDictionary = {
       awaitingConsent: 'Hategerejwe ko umuturage asoma agatanga uruhushya. Ubusabe ntiburoherezwa ku mutanga ubufasha.',
     },
     notificationsEmptyTitle: 'Nta butumwa bw’ubuyobozi buraboneka',
-    notificationsEmptyBody: 'Amakuru ajyanye n’impushya, ibisubizo by’abatanga ubufasha, ibyemezo by’abaturage na gahunda zemejwe azagaragara hano.',
+    notificationsEmptyBody: 'Ubutumwa bujyanye n’impushya, ibisubizo by’abatanga ubufasha, ibyemezo by’abaturage na gahunda zemejwe buzajya bugaragara hano.',
     appointmentActions: {
       proposePriceLabel: 'Igiciro gitanzwe',
       currencyLabel: 'Ifaranga',
@@ -490,7 +490,7 @@ export const rw: TranslationDictionary = {
       submitConfirm: 'Emeza gahunda yatanzwe n’umutanga ubufasha',
       rescheduleCoordinationNotice: 'Mbere yo kongera kohereza ubu busabe, banza wumvikane n’umutanga ubufasha ku gihe gishya.',
       resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha',
-      awaitingProviderSchedule: 'Hategerejwe ko umutanga ubufasha atanga itariki, isaha n’aho gahunda izabera.'
+      awaitingProviderSchedule: 'Turategereje ko umutanga ubufasha atanga itariki, isaha n’aho gahunda izabera.'
     },
     auditUnavailableBody: 'Nta burenganzira ufite bwo kureba inyandiko z’ubugenzuzi.',
   },
@@ -561,7 +561,7 @@ export const rw: TranslationDictionary = {
       'Serivisi z’ubuvuzi, ibiciro byazo mu mafaranga y’u Rwanda (RWF) n’uko zitangwa bishinzwe n’abatanga ubufasha bemejwe.',
       'Abakoresha ntibemerewe kugerageza kubona amakuru cyangwa gukora ibikorwa batemerewe.',
     ],
-    accessibilityTitle: 'Korohera Bose',
+    accessibilityTitle: 'Imikoreshereze yorohereza bose',
     accessibilityBody: [
       'Urubuga rushobora gukoreshwa mu Kinyarwanda, Icyongereza no mu Gifaransa. Ushobora kandi guhitamo uburyo bugaragaza urumuri cyangwa umwijima. Nubwo hari igenzura rikoresha porogaramu, biracyakenewe ko abantu bagenzura neza ubusobanuro bw’indimi.',
       'Uru rubuga rwateguwe ku buryo rukoreshwa kuri mudasobwa no kuri telefoni. Haracyakenewe kugerageza neza imikoreshereze ya buto za klavye, porogaramu zisomera abantu ibiri kuri ecran n’ibindi bikoresho bifasha abafite ubumuga.',

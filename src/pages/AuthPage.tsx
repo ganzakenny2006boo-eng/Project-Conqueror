@@ -47,9 +47,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [regDistrict, setRegDistrict] = useState('');
 
   // Password Recovery fields
-  const [recStep, setRecStep] = useState<1 | 2 | 3 | 4>(1);
+  const [recStep, setRecStep] = useState<1 | 3 | 4>(1);
   const [recEmail, setRecEmail] = useState('');
-  const [recOtp, setRecOtp] = useState('');
   const [recPassword, setRecPassword] = useState('');
   const [recConfirmPassword, setRecConfirmPassword] = useState('');
   const [resendSeconds, setResendSeconds] = useState(0);
@@ -58,7 +57,21 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   useEffect(() => {
     setPortalEntry(initialPortal);
+    const requestedPortal = new URLSearchParams(window.location.search).get('portal');
+    if (requestedPortal === 'citizen' || requestedPortal === 'provider' || requestedPortal === 'admin') setPortalEntry(requestedPortal);
   }, [initialPortal]);
+
+  // Supabase validates the recovery callback. Invalid/expired callbacks return an error in the URL fragment.
+  useEffect(() => {
+    const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const callbackError = callbackParams.get('error_description') || callbackParams.get('error_code');
+    if (!callbackError) return;
+    markRecoverySession(false);
+    setMode('recovery');
+    setRecStep(1);
+    setError(mapAuthError({ message: callbackError, code: callbackParams.get('error_code') ?? undefined }, t));
+    window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+  }, [markRecoverySession, t]);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -148,123 +161,26 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
   };
 
-  const handleSendRecoveryOtp = async (e: React.FormEvent) => {
+  const handleSendRecoveryLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (portalEntry === 'admin') {
-      setError(t.auth.adminRecoverySeparate);
-      setMode('login');
-      return;
-    }
     setError(null);
     setNotice(null);
-
-    if (!isValidEmail(recEmail)) {
-      setError(t.auth.validation.invalidEmail);
-      return;
-    }
-
+    if (!isValidEmail(recEmail)) { setError(t.auth.validation.invalidEmail); return; }
     const client = getSupabaseClient();
-    if (!client) {
-      setError(t.auth.livePausedAuthNotice);
-      return;
-    }
-
+    if (!client) { setError(t.auth.livePausedAuthNotice); return; }
     setBusy(true);
-    const { error: recErr } = await client.auth.resetPasswordForEmail(recEmail.trim(), {
-      redirectTo: `${window.location.origin}/auth/citizen`,
-    });
+    const redirectTo = new URL('/auth/reset-password', window.location.origin);
+    redirectTo.searchParams.set('portal', portalEntry);
+    const { error: recoveryError } = await client.auth.resetPasswordForEmail(recEmail.trim(), { redirectTo: redirectTo.toString() });
     setBusy(false);
-
-    if (recErr) {
-      const message = (recErr.message ?? '').toLowerCase();
-      const isUnknownAccount = message.includes('user not found') || message.includes('email not found');
-      const isRateLimited = recErr.code === 'over_email_send_rate_limit' || recErr.code === 'over_request_rate_limit' || message.includes('rate limit');
-      if (!isUnknownAccount && isRateLimited) {
-        setError(t.auth.errors.rateLimit);
-        return;
-      }
-      if (!isUnknownAccount) {
-        setError(mapAuthError(recErr, t));
-        return;
-      }
-    }
-
-    setRecStep(2);
-    setRecOtp('');
-    setResendSeconds(60);
-    // Keep the response generic so the interface does not reveal whether an email is registered.
-    setNotice(t.auth.recoveryEmailSent);
-  };
-
-
-  const handleResendRecoveryOtp = async () => {
-    if (resendSeconds > 0 || busy) return;
-    const client = getSupabaseClient();
-    if (!client) {
-      setError(t.auth.livePausedAuthNotice);
-      return;
-    }
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    const { error: resendError } = await client.auth.resetPasswordForEmail(recEmail.trim(), {
-      redirectTo: `${window.location.origin}/auth/citizen`,
-    });
-    setBusy(false);
-    if (resendError) {
-      setError(mapAuthError(resendError, t));
-      return;
-    }
-    setRecOtp('');
+    if (recoveryError) { setError(mapAuthError(recoveryError, t)); return; }
+    // Supabase returns the same response for unknown addresses to prevent account enumeration.
     setResendSeconds(60);
     setNotice(t.auth.recoveryEmailSent);
-  };
-
-  const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (portalEntry === 'admin') {
-      setError(t.auth.adminRecoverySeparate);
-      setMode('login');
-      return;
-    }
-    setError(null);
-
-    if (!/^\d{6}$/.test(recOtp)) {
-      setError(t.auth.validation.otpRequired);
-      return;
-    }
-
-    const client = getSupabaseClient();
-    if (!client) {
-      setError(t.auth.livePausedAuthNotice);
-      return;
-    }
-
-    setBusy(true);
-    const { error: verifyErr } = await client.auth.verifyOtp({
-      email: recEmail.trim(),
-      token: recOtp,
-      type: 'recovery',
-    });
-    setBusy(false);
-
-    if (verifyErr) {
-      setError(mapAuthError(verifyErr, t));
-      return;
-    }
-
-    markRecoverySession(true);
-    setRecStep(3);
-    setNotice(null);
   };
 
   const handleSaveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (portalEntry === 'admin') {
-      setError(t.auth.adminRecoverySeparate);
-      setMode('login');
-      return;
-    }
     setError(null);
 
     if (!isRecoverySession) {
@@ -272,7 +188,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       setRecStep(2);
       return;
     }
-    if (recPassword.length < 8) {
+    const minimumPasswordLength = portalEntry === 'admin' ? 12 : 8;
+    if (recPassword.length < minimumPasswordLength) {
       setError(t.auth.validation.passwordMin);
       return;
     }
@@ -646,7 +563,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
           )}
 
           {recStep === 1 && (
-            <form onSubmit={handleSendRecoveryOtp} className="space-y-4">
+            <form onSubmit={handleSendRecoveryLink} className="space-y-4">
               <div>
                 <label htmlFor="rec-email" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.emailLabel}
@@ -666,49 +583,15 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 disabled={busy}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
-                {busy ? t.common.loading : t.auth.sendRecoveryOtpButton}
+                {busy ? t.common.loading : t.auth.sendRecoveryLinkButton}
               </button>
             </form>
           )}
 
-          {recStep === 2 && (
-            <form onSubmit={handleVerifyRecoveryOtp} className="space-y-4">
-              <div>
-                <label htmlFor="rec-otp" className="block text-xs font-medium text-ink mb-1.5">
-                  {t.auth.otpLabel}
-                </label>
-                <input
-                  id="rec-otp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  required
-                  value={recOtp}
-                  onChange={(e) => setRecOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm tracking-[0.35em] text-ink"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={busy || recOtp.length !== 6}
-                className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-              >
-                {busy ? t.common.loading : t.auth.verifyRecoveryOtpButton}
-              </button>
-              <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
-                <span>{resendSeconds > 0 ? t.auth.resendWait.replace('{seconds}', String(resendSeconds)) : t.auth.resendReady}</span>
-                <button
-                  type="button"
-                  disabled={busy || resendSeconds > 0}
-                  onClick={handleResendRecoveryOtp}
-                  className="font-semibold text-brand hover:underline disabled:opacity-50"
-                >
-                  {t.auth.resendRecoveryOtp}
-                </button>
-              </div>
-            </form>
+          {resendSeconds > 0 && recStep === 1 && (
+            <p className="text-xs text-ink-muted" role="status">
+              {t.auth.resendWait.replace('{seconds}', String(resendSeconds))}
+            </p>
           )}
 
           {recStep === 3 && (
@@ -748,7 +631,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                     type={showRecoveryConfirm ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={8}
+                    minLength={portalEntry === 'admin' ? 12 : 8}
                     value={recConfirmPassword}
                     onChange={(e) => setRecConfirmPassword(e.target.value)}
                     className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
@@ -781,6 +664,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 setMode('login');
                 setRecStep(1);
                 setNotice(null);
+                setError(null);
                 setLoginEmail(recEmail);
               }}
               className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
@@ -795,6 +679,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 setMode('login');
                 setRecStep(1);
                 setNotice(null);
+                setError(null);
               }}
               className="text-xs font-medium text-brand hover:underline"
             >

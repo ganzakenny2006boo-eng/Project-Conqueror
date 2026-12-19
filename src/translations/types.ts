@@ -245,6 +245,12 @@ export interface TranslationDictionary {
       serviceOptionalOption: string;
       descriptionLabel: string;
       descriptionPlaceholder: string;
+      preferredDateLabel: string;
+      preferredTimeLabel: string;
+      consultationModeLabel: string;
+      consultationModeOptions: { inPerson: string; online: string; either: string };
+      preferredLocationLabel: string;
+      affordabilityLabel: string;
       submitButton: string;
       referenceLabel: string;
       statusLabel: string;

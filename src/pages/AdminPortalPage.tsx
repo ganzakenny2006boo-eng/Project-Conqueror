@@ -305,31 +305,32 @@ export function AdminPortalPage() {
             <>
               {activeTab === 'overview' && (
                 <div className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-lg border border-border bg-card p-4">
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                    <button type="button" onClick={() => setActiveTab('providers')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.providers}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {organizations.length}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{organizations.length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.providers}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('services')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.services}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {services.length}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{services.length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.services}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('requests')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.requests}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {requests.length}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{requests.length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.requests}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('appointments')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.appointments}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {appointments.length}
-                      </p>
-                    </div>
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{appointments.length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.appointments}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('notifications')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
+                      <p className="text-xs text-ink-muted">{t.adminPortal.nav.notifications}</p>
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{notifications.filter((notification) => !notification.read_at).length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.citizenDashboard.notifications.unreadLabel}</p>
+                    </button>
                   </div>
 
                   <BackendNotice

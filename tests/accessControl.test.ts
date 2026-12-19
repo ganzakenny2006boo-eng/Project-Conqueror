@@ -43,10 +43,15 @@ test('AuthPage enables verified email/password citizen signup and does not use O
 test('AuthContext auto-provisions Google/email citizens only after admin and provider role checks', () => {
   const authSrc = readSrc('src/context/AuthContext.tsx');
   const adminCheck = authSrc.indexOf('checkIsActiveAdmin()');
-  const providerCheck = authSrc.indexOf('fetchProviderMemberships(activeUser.id)');
+  const providerCheck = authSrc.lastIndexOf('fetchProviderMemberships(activeUser.id)');
   const autoProvision = authSrc.indexOf('ensureCitizenProfile({');
   assert.ok(adminCheck >= 0 && providerCheck > adminCheck && autoProvision > providerCheck);
   assert.match(authSrc, /authProvider === 'google' && googleCitizenIntent/);
+  assert.match(authSrc, /applicationRes\.data\.application_status/);
+  assert.match(authSrc, /provider_suspended/);
+  assert.match(authSrc, /role_conflict/);
+  assert.match(authSrc, /fetchOwnProviderApplication\(\)/);
+  assert.match(readSrc('src/services/supabaseService.ts'), /\.eq\('user_id', userId\);/);
   assert.match(authSrc, /accountType === 'citizen'/);
 });
 

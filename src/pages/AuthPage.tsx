@@ -73,6 +73,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     } else if (user && !isRecoverySession && !isIncompleteRegistration) {
       if (accountKind === 'admin') navigate('/admin');
       else if (accountKind === 'provider_invitation_pending') navigate('/provider/invitations');
+      else if (['provider_applicant', 'provider_application_rejected', 'provider_application_approved', 'provider_suspended'].includes(accountKind)) navigate('/apply/provider');
       else if (accountKind === 'provider') navigate('/portal/provider');
       else if (accountKind === 'citizen') navigate('/dashboard/citizen');
     }

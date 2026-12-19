@@ -126,9 +126,9 @@ export const rw: TranslationDictionary = {
     unifiedCategoryNotice: 'Ibigo byose n’inzobere zemejwe bishyirwa mu cyiciro kimwe: Abatanga Ubufasha.',
     searchPlaceholder: 'Shakisha izina, ibisobanuro, cyangwa aho baherereye...',
     typeFilterLabel: 'Ubwoko bw’umutanga ubufasha',
-    emptyTitle: 'Nta Batanga Ubufasha bemejwe barandikwa',
+    emptyTitle: 'Turimo gutegura urutonde rw’abatanga ubufasha',
     emptyBody:
-      'Uru rutonde rugaragaza gusa Abatanga Ubufasha bemejwe. Kugeza ubu nta bemejwe baragaragara; ibitaro, amavuriro, imiryango n’inzobere bizajya bigaragara hano nibimara kwemezwa.',
+      'Turimo gutegura uru rutonde kugira ngo uzabashe kubona abatanga ubufasha bwizewe mu buzima bwo mu mutwe mu Rwanda. Amakuru yabo azajya agaragara hano bamaze kugenzurwa no kurangiza kwiyandikisha.'
     emptyActionServices: 'Reba Urutonde rwa Serivisi',
     emptyActionApply: 'Amakuru ku Kwiyandikisha',
     contactEmail: 'Imeyili',

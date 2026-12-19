@@ -128,7 +128,7 @@ export const rw: TranslationDictionary = {
     typeFilterLabel: 'Ubwoko bw’umutanga ubufasha',
     emptyTitle: 'Turimo gutegura urutonde rw’abatanga ubufasha',
     emptyBody:
-      'Turimo gutegura uru rutonde kugira ngo uzabashe kubona abatanga ubufasha mu buzima bwo mu mutwe mu Rwanda. Amakuru yabo azagaragara hano ari uko igenzura n’iyandikwa ryabo birangiye.'
+      'Turimo gutegura uru rutonde kugira ngo uzabashe kubona abatanga ubufasha mu buzima bwo mu mutwe mu Rwanda. Amakuru yabo azagaragara hano ari uko igenzura n’iyandikwa ryabo birangiye.',
     emptyActionServices: 'Reba Urutonde rwa Serivisi',
     emptyActionApply: 'Amakuru ku Kwiyandikisha',
     contactEmail: 'Imeyili',

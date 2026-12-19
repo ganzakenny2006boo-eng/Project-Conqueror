@@ -55,6 +55,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [resendSeconds, setResendSeconds] = useState(0);
   const [showRecoveryPassword, setShowRecoveryPassword] = useState(false);
   const [showRecoveryConfirm, setShowRecoveryConfirm] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegistrationPassword, setShowRegistrationPassword] = useState(false);
+  const [showRegistrationConfirm, setShowRegistrationConfirm] = useState(false);
 
   useEffect(() => {
     setPortalEntry(initialPortal);
@@ -73,6 +76,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     } else if (user && !isRecoverySession && !isIncompleteRegistration) {
       if (accountKind === 'admin') navigate('/admin');
       else if (accountKind === 'provider_invitation_pending') navigate('/provider/invitations');
+      else if (accountKind === 'provider_applicant') navigate('/apply/provider');
       else if (accountKind === 'provider') navigate('/portal/provider');
       else if (accountKind === 'citizen') navigate('/dashboard/citizen');
     }
@@ -344,7 +348,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   setPortalEntry(entry);
                   setError(null);
                   setNotice(null);
-                  if (entry !== 'citizen' && mode === 'register') {
+                  if (entry === 'admin' && mode === 'register') {
                     setMode('login');
                   }
                 }}
@@ -368,7 +372,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
       {/* Mode Tabs */}
       <div role="tablist" aria-label={t.auth.title} className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1">
-        {(['login', ...(portalEntry === 'citizen' ? ['register'] : []), 'recovery'] as AuthMode[]).map((tab) => (
+        {(['login', ...(portalEntry !== 'admin' ? ['register'] : []), 'recovery'] as AuthMode[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -444,15 +448,20 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 </button>
                 )}
               </div>
+              <div className="relative">
               <input
                 id="login-password"
-                type="password"
+                type={showLoginPassword ? 'text' : 'password'}
                 required
                 autoComplete="current-password"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
-                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
               />
+              <button type="button" onClick={() => setShowLoginPassword((v) => !v)} aria-label={showLoginPassword ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+                {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+              </div>
             </div>
 
             <button
@@ -481,7 +490,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       )}
 
       {/* Citizen email-and-password registration */}
-      {mode === 'register' && portalEntry === 'citizen' && (
+      {mode === 'register' && (portalEntry === 'citizen' || portalEntry === 'provider') && (
         <div className="rounded-lg border border-border bg-card p-6 space-y-4">
           <form
             onSubmit={async (e) => {
@@ -514,12 +523,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 email: regEmail.trim(),
                 password: regPassword,
                 options: {
-                  emailRedirectTo: `${window.location.origin}/auth/citizen`,
+                  emailRedirectTo: `${window.location.origin}/auth/${portalEntry}`,
                   data: {
-                    account_type: 'citizen',
+                    account_type: portalEntry === 'provider' ? 'provider_applicant' : 'citizen',
                     full_name: regFullName.trim(),
                     preferred_language: regLanguage,
-                    district: regDistrict.trim() || null,
+                    ...(portalEntry === 'citizen' ? { district: regDistrict.trim() || null } : {}),
                   },
                 },
               });
@@ -531,6 +540,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
               if (data.session) {
                 markIncompleteRegistration(false);
                 setNotice(t.auth.registrationCreatedNotice);
+                if (portalEntry === 'provider') navigate('/apply/provider');
               } else {
                 setNotice(t.auth.registrationEmailSent);
               }
@@ -570,31 +580,41 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <label htmlFor="reg-password" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.passwordLabel}
                 </label>
+                <div className="relative">
                 <input
                   id="reg-password"
-                  type="password"
+                  type={showRegistrationPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   minLength={8}
                   required
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
                 />
+                <button type="button" onClick={() => setShowRegistrationPassword((v) => !v)} aria-label={showRegistrationPassword ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+                  {showRegistrationPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+                </div>
               </div>
               <div>
                 <label htmlFor="reg-confirm-password" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.confirmPasswordLabel}
                 </label>
+                <div className="relative">
                 <input
                   id="reg-confirm-password"
-                  type="password"
+                  type={showRegistrationConfirm ? 'text' : 'password'}
                   autoComplete="new-password"
                   minLength={8}
                   required
                   value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                  className="h-10 w-full rounded-md border border-border bg-surface px-3 pr-10 text-sm text-ink"
                 />
+                <button type="button" onClick={() => setShowRegistrationConfirm((v) => !v)} aria-label={showRegistrationConfirm ? t.auth.hidePassword : t.auth.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">
+                  {showRegistrationConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+                </div>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -613,7 +633,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   <option value="fr">Français</option>
                 </select>
               </div>
-              <div>
+              {portalEntry === 'citizen' && <div>
                 <label htmlFor="reg-district" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.districtLabel}
                 </label>
@@ -624,7 +644,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   onChange={(e) => setRegDistrict(e.target.value)}
                   className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
                 />
-              </div>
+              </div>}
             </div>
             <button
               type="submit"

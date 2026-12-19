@@ -276,10 +276,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        // Provider applicants remain non-privileged until approved by an administrator.
+        const accountType = String(activeUser.user_metadata?.account_type ?? '');
+        if (accountType === 'provider_applicant') {
+          setCitizenProfile(null); setProviderMemberships([]); setProviderOrganization(null);
+          setAccountKind('provider_applicant'); setIsActiveAdminFlag(false);
+          setMustChangeAdminPassword(false); setAdminRole(null); setLoading(false); return;
+        }
         // New citizen OAuth/email registrations are provisioned automatically.
         // Administrator and provider memberships were checked above and always win.
         const authProvider = String(activeUser.app_metadata?.provider ?? '');
-        const accountType = String(activeUser.user_metadata?.account_type ?? '');
         let googleCitizenIntent = false;
         try {
           googleCitizenIntent = window.sessionStorage.getItem(GOOGLE_CITIZEN_INTENT_KEY) === 'true';

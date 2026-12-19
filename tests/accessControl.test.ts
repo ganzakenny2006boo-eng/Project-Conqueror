@@ -30,7 +30,11 @@ test('AuthPage enables verified email/password citizen signup and does not use O
   const authSrc = readSrc('src/pages/AuthPage.tsx');
   assert.match(authSrc, /client\.auth\.signUp\(/);
   assert.match(authSrc, /emailRedirectTo:/);
-  assert.match(authSrc, /account_type: 'citizen'/);
+  assert.match(authSrc, /account_type: portalEntry === 'provider' \? 'provider_applicant' : 'citizen'/);
+  assert.match(authSrc, /portalEntry !== 'admin' \? \['register'\] : \[\]/);
+  assert.match(authSrc, /showLoginPassword/);
+  assert.match(authSrc, /showRegistrationPassword/);
+  assert.match(authSrc, /navigate\('\/apply\/provider'\)/);
   assert.match(authSrc, /pc_google_citizen_intent/);
   assert.match(authSrc, /regPassword\.length < 8/);
   assert.match(authSrc, /regPassword !== regConfirmPassword/);
@@ -44,8 +48,10 @@ test('AuthContext auto-provisions Google/email citizens only after admin and pro
   const authSrc = readSrc('src/context/AuthContext.tsx');
   const adminCheck = authSrc.indexOf('checkIsActiveAdmin()');
   const providerCheck = authSrc.indexOf('fetchProviderMemberships(activeUser.id)');
+  const providerApplicant = authSrc.indexOf("accountType === 'provider_applicant'");
   const autoProvision = authSrc.indexOf('ensureCitizenProfile({');
-  assert.ok(adminCheck >= 0 && providerCheck > adminCheck && autoProvision > providerCheck);
+  assert.ok(adminCheck >= 0 && providerCheck > adminCheck && providerApplicant > providerCheck && autoProvision > providerApplicant);
+  assert.match(authSrc, /setAccountKind\('provider_applicant'\)/);
   assert.match(authSrc, /authProvider === 'google' && googleCitizenIntent/);
   assert.match(authSrc, /accountType === 'citizen'/);
 });

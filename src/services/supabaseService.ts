@@ -20,6 +20,7 @@ import type {
   ServiceRow,
   ProviderStaffInvitationRow,
   MyProviderStaffInvitationRow,
+  LanguageCode,
 } from '../types/database';
 
 export type SafeServiceError = 'live_disabled' | 'permission_denied' | 'unavailable';
@@ -191,6 +192,34 @@ export async function fetchActivePublicServices(): Promise<ServiceResult<PublicS
   }));
 
   return { data: mapped, error: null };
+}
+
+
+export async function fetchOwnLanguagePreference(): Promise<ServiceResult<LanguageCode>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client
+    .from('account_preferences')
+    .select('preferred_language')
+    .maybeSingle();
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const value = data?.preferred_language;
+  if (value !== 'en' && value !== 'rw' && value !== 'fr') {
+    return { data: null, error: null };
+  }
+  return { data: value, error: null };
+}
+
+export async function saveOwnLanguagePreference(language: LanguageCode): Promise<ServiceResult<LanguageCode>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client
+    .from('account_preferences')
+    .upsert({ preferred_language: language, updated_at: new Date().toISOString() })
+    .select('preferred_language')
+    .single();
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: data.preferred_language as LanguageCode, error: null };
 }
 
 export async function fetchCitizenProfile(userId: string): Promise<ServiceResult<CitizenRow>> {

@@ -187,6 +187,7 @@ export interface TranslationDictionary {
     registrationBlockedBody: string;
     roleConflictCitizenGuard: string;
     roleCheckFailedError: string;
+    adminRecoverySeparate: string;
   };
   applyProvider: {
     title: string;

@@ -237,6 +237,8 @@ export const fr: TranslationDictionary = {
       'Votre compte détient un rôle Prestataire de soutien ou Administrateur et ne peut pas créer de profil Citoyen.',
     roleCheckFailedError:
       'Nous n’avons pas pu vérifier les autorisations de votre compte pour le moment. Veuillez réessayer plus tard.',
+    adminRecoverySeparate:
+      'La récupération du mot de passe administrateur suit la procédure distincte de configuration du compte administrateur.',
   },
   applyProvider: {
     title: 'Rejoindre Project Conqueror en tant que Prestataire de soutien',

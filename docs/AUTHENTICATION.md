@@ -29,15 +29,10 @@ Project Conqueror uses **Supabase Auth** exclusively through a unified authentic
 
 ---
 
-## 2. Why OTP-First Citizen Registration Is Currently Blocked
+## 2. Citizen Registration (Email and Password)
 
-Client-side `signInWithOtp` cannot safely check whether an email already belongs to an existing Citizen, Support Provider, or Administrator without risking:
-- Sending login OTPs to existing privileged accounts, or
-- Allowing password overwrite (`updateUser`) on an existing account during registration.
+The current citizen registration form uses `client.auth.signUp()` with email and password. It stores the requested citizen profile fields as Auth user metadata and redirects email confirmation to `/auth/citizen`. When Supabase requires email confirmation, the user must confirm the email before a session is established. Once authenticated, `AuthContext` checks administrator and provider memberships first, then provisions the citizen profile from the registration metadata through the self-owned profile path.
 
-**Therefore, `client.auth.signInWithOtp` is intentionally omitted from `AuthPage.tsx` and the email registration form is disabled.**
+The application does not use OTP-first registration via `client.auth.signInWithOtp()`. This avoids treating a password-reset OTP as a registration credential or allowing a registration flow to overwrite an existing account password. Registration and recovery remain separate flows.
 
-### Backend Configuration Required to Enable OTP-First Registration
-1. Deploy a Supabase Edge Function or Auth Hook that checks `auth.users`, `citizens`, `organization_members`, and `admin_members` before issuing a registration OTP.
-2. Reject already-registered Citizen, Provider, and Administrator emails on the server before creating any session.
-3. Add database constraints/triggers preventing accounts in `organization_members` or `admin_members` from creating rows in `citizens`.
+The citizen email/password registration path must continue to be tested against the project's actual Supabase email-confirmation settings and redirect allowlist before production launch.

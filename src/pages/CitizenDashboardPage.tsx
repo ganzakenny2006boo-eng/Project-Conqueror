@@ -21,6 +21,7 @@ import {
   rpcDeclineReferralConsent,
   type SafeServiceError,
   updateCitizenProfile,
+  saveOwnLanguagePreference,
   withdrawCitizenConsent,
   markOwnNotificationRead,
 } from '../services/supabaseService';
@@ -292,6 +293,7 @@ export function CitizenDashboardPage() {
     }
 
     setLanguage(profileLang);
+    await saveOwnLanguagePreference(profileLang);
     await refreshAccountRole();
     setActionMessage(t.citizenDashboard.profile.savedMessage);
   };

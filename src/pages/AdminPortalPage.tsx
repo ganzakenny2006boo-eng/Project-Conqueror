@@ -306,12 +306,12 @@ export function AdminPortalPage() {
               {activeTab === 'overview' && (
                 <div className="space-y-6">
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                    <button type="button" onClick={() => setActiveTab('providers')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
+                    <button type="button" disabled={!canSeeProvidersAndServices} onClick={() => setActiveTab('providers')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand disabled:cursor-not-allowed disabled:opacity-50">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.providers}</p>
                       <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{organizations.length}</p>
                       <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.providers}</p>
                     </button>
-                    <button type="button" onClick={() => setActiveTab('services')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
+                    <button type="button" disabled={!canSeeProvidersAndServices} onClick={() => setActiveTab('services')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand disabled:cursor-not-allowed disabled:opacity-50">
                       <p className="text-xs text-ink-muted">{t.adminPortal.nav.services}</p>
                       <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{services.length}</p>
                       <p className="mt-1 text-[11px] text-ink-muted">{t.adminPortal.nav.services}</p>

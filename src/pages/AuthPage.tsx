@@ -580,7 +580,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
               </div>
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || resendSeconds > 0}
                 className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
               >
                 {busy ? t.common.loading : t.auth.sendRecoveryLinkButton}

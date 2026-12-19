@@ -61,6 +61,8 @@ function AppShell() {
         return <AuthPage initialPortal="provider" />;
       case '/auth/admin':
         return <AuthPage initialPortal="admin" />;
+      case '/auth/reset-password':
+        return <AuthPage initialPortal="citizen" />;
       case '/apply/provider':
         return <ProviderApplyPage />;
       case '/provider/invitations':

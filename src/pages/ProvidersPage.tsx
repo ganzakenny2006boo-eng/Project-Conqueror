@@ -212,7 +212,6 @@ export function ProvidersPage() {
                   </div>
                   <h3 className="font-serif text-xl font-semibold text-ink">{provider.name}</h3>
                   <p className="text-xs text-ink-muted">{provider.status}</p>
-                  <Link to="/auth/citizen" className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover">{t.providersPage.requestSupport}</Link>
                 </article>
               ))}
               <article className="rounded-lg border border-dashed border-border bg-surface p-5 space-y-2">

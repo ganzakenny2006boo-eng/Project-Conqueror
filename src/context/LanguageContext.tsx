@@ -10,6 +10,7 @@ interface LanguageContextValue {
 }
 
 const STORAGE_KEY = 'project_conqueror_language';
+const EXPLICIT_CHOICE_KEY = 'project_conqueror_language_selected';
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
@@ -32,7 +33,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [language]);
 
   const setLanguage = (lang: LanguageCode) => {
-    setLanguageState(normalizeLanguage(lang));
+    const nextLanguage = normalizeLanguage(lang);
+    setLanguageState(nextLanguage);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, nextLanguage);
+      window.localStorage.setItem(EXPLICIT_CHOICE_KEY, 'true');
+    } catch {
+      // Keep the in-memory selection if browser storage is unavailable.
+    }
   };
 
   return (

@@ -213,9 +213,11 @@ export async function fetchOwnLanguagePreference(): Promise<ServiceResult<Langua
 export async function saveOwnLanguagePreference(language: LanguageCode): Promise<ServiceResult<LanguageCode>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError || !authData.user) return { data: null, error: 'permission_denied' };
   const { data, error } = await client
     .from('account_preferences')
-    .upsert({ preferred_language: language, updated_at: new Date().toISOString() })
+    .upsert({ user_id: authData.user.id, preferred_language: language, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
     .select('preferred_language')
     .single();
   if (error) return { data: null, error: classifySupabaseError(error) };

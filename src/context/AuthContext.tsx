@@ -232,6 +232,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (memberRes.data && memberRes.data.length > 0) {
           const activeMemberships = memberRes.data.filter((membership) => membership.active);
           if (activeMemberships.length === 0) {
+            const [citizenIdentity, providerApplication] = await Promise.all([fetchCitizenProfile(activeUser.id), fetchOwnProviderApplication()]);
+            if (!isCurrentResolution()) return;
+            if (citizenIdentity.error || providerApplication.error) { clearRoleState(); setAuthError(citizenIdentity.error ?? providerApplication.error); setLoading(false); return; }
+            if (citizenIdentity.data || providerApplication.data) { clearRoleState(); setAuthError('role_conflict'); setLoading(false); return; }
             setProviderMemberships([]); setProviderOrganization(null); setCitizenProfile(null);
             setAccountKind('provider_suspended'); setIsActiveAdminFlag(false); setAdminRole(null);
             setLoading(false); return;

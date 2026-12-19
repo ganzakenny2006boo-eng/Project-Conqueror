@@ -449,7 +449,8 @@ export async function fetchProviderMemberships(userId: string): Promise<ServiceR
   const { data, error } = await client
     .from('organization_members')
     .select('id, organization_id, user_id, member_role, active, created_at')
-    .eq('user_id', userId);
+    .eq('user_id', userId)
+    .eq('active', true);
 
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: (data ?? []) as OrganizationMemberRow[], error: null };

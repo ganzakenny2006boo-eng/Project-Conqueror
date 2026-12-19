@@ -254,9 +254,5 @@ export type ResolvedAccountKind =
   | 'citizen'
   | 'provider'
   | 'provider_invitation_pending'
-  | 'provider_applicant'
-  | 'provider_application_rejected'
-  | 'provider_application_approved'
-  | 'provider_suspended'
   | 'admin'
   | 'unassigned';

@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const ROOT = process.cwd();
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const migration = read('supabase/migrations/20261217100000_fk_indexes_and_rls_initplan.sql');
+const migration = read('supabase/migrations/20261217013241_fk_indexes_and_rls_initplan.sql');
 
 test('database hardening migration adds exactly the 14 missing FK indexes', () => {
   const expected = [
@@ -51,7 +51,7 @@ test('RLS optimisation changes only the eight identified citizen-owned policies'
 });
 
 test('consent remains the only route that dispatches a citizen referral to a provider', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const consentStart = workflow.indexOf('create or replace function public.grant_referral_consent');
   const consentEnd = workflow.indexOf('$function$;', consentStart);
   const consentBody = workflow.slice(consentStart, consentEnd);
@@ -64,7 +64,7 @@ test('consent remains the only route that dispatches a citizen referral to a pro
 });
 
 test('citizen, provider and administrator boundaries remain explicit in referral RPCs', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   assert.match(workflow, /t\.citizen_id = v_user_id/);
   assert.match(workflow, /om\.organization_id = v_organization_id/);
   assert.match(workflow, /om\.member_role = 'organization_admin'/);
@@ -91,7 +91,7 @@ test('private appointment notes are not exposed to citizens or broad table queri
 });
 
 test('appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.confirm_appointment(');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -104,7 +104,7 @@ test('appointment confirmation requires provider approval, citizen price accepta
 });
 
 test('provider referral details checks consent and membership in the same statement as the data read', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.get_provider_referral_details');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -118,7 +118,7 @@ test('provider referral details checks consent and membership in the same statem
 });
 
 test('provider, citizen and administrator workflow actions lock active consent against concurrent withdrawal', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const functions = [
     'respond_to_appointment',
     'decide_appointment_price',
@@ -137,7 +137,7 @@ test('provider, citizen and administrator workflow actions lock active consent a
 
 
 test('consent withdrawal uses an audited RPC and cancels active referral tickets', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -155,7 +155,7 @@ test('consent withdrawal uses an audited RPC and cancels active referral tickets
 });
 
 test('legacy referral-send RPC is restricted to active coordinators and consented verified referrals', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.send_appointment_to_organization');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -169,7 +169,7 @@ test('legacy referral-send RPC is restricted to active coordinators and consente
 });
 
 test('price acceptance and confirmation require a currently verified provider with an active administrator', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   for (const name of ['propose_appointment_price', 'decide_appointment_price', 'confirm_appointment']) {
     const start = workflow.indexOf(`create or replace function public.${name}(`);
     const end = workflow.indexOf('$function$;', start);
@@ -183,7 +183,7 @@ test('price acceptance and confirmation require a currently verified provider wi
 
 
 test('provider receives a readable generic withdrawal notice after referral access is revoked', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -208,7 +208,7 @@ test('provider receives a readable generic withdrawal notice after referral acce
 
 
 test('consent withdrawal revokes all active consent rows for the same request and provider', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.withdraw_referral_consent');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -217,7 +217,7 @@ test('consent withdrawal revokes all active consent rows for the same request an
 
 
 test('provider reschedule requests have a consent-gated administrator reopen path', () => {
-  const workflow = read('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const start = workflow.indexOf('create or replace function public.reopen_rescheduled_referral');
   const end = workflow.indexOf('$function$;', start);
   const body = workflow.slice(start, end);
@@ -236,7 +236,7 @@ test('provider reschedule requests have a consent-gated administrator reopen pat
 
 
 test('provider must propose a future appointment schedule before administrator confirmation', () => {
-  const migration = read('supabase/migrations/20261217200000_provider_appointment_scheduling.sql');
+  const migration = read('supabase/migrations/20261217024906_provider_appointment_scheduling.sql');
   const scheduleStart = migration.indexOf('create or replace function public.schedule_appointment');
   const scheduleEnd = migration.indexOf('$function$;', scheduleStart);
   const schedule = migration.slice(scheduleStart, scheduleEnd);

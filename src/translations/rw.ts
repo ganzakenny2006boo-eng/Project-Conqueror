@@ -57,7 +57,7 @@ export const rw: TranslationDictionary = {
     heroTitle: 'Guhuza buri muturage, aho ari hose.',
     heroSubtitle:
       'Project Conqueror ifasha abantu bo mu Rwanda kubona amakuru no guhuzwa n’abatanga ubufasha mu buzima bwo mu mutwe bagenzuwe. Ibyo bikorwa hubahirizwa ibanga n’uburenganzira bw’umuntu.',
-    primaryCta: 'Shaka Ubufasha',
+    primaryCta: 'Saba Gahunda',
     secondaryCta: 'Injira nk’Umuturage',
     heroImageAlt:
       'Umunyeshuri w’Umunyarwanda umwenyura afite telefoni igaragaza urubuga rwa Project Conqueror',

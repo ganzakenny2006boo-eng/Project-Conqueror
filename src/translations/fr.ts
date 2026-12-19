@@ -22,6 +22,9 @@ export const fr: TranslationDictionary = {
     themeLight: 'Mode clair',
     themeDark: 'Mode sombre',
     languageLabel: 'Langue',
+    invitations: 'Invitations',
+    primaryNavigation: 'Navigation principale',
+    mobileNavigation: 'Navigation mobile',
   },
   common: {
     loading: 'Chargement des informations vérifiées...',

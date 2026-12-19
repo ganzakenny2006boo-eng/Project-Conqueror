@@ -126,9 +126,9 @@ export const fr: TranslationDictionary = {
     unifiedCategoryNotice: 'Tous les organismes et spécialistes vérifiés sont regroupés sous une seule catégorie : Prestataires de soutien.',
     searchPlaceholder: 'Rechercher par nom, description ou adresse...',
     typeFilterLabel: 'Type de prestataire',
-    emptyTitle: 'Aucun Prestataire de soutien vérifié répertorié pour le moment',
+    emptyTitle: 'Notre annuaire de soutien est en préparation',
     emptyBody:
-      'Ce répertoire affiche uniquement les Prestataires de soutien vérifiés. Les hôpitaux, cliniques, ONG et spécialistes apparaîtront ici dès leur validation.',
+      'Nous préparons cet annuaire afin de vous aider à trouver des services de soutien en santé mentale fiables au Rwanda. Les informations sur les prestataires seront publiées après les vérifications et les démarches d’intégration nécessaires.',
     emptyActionServices: 'Voir le répertoire des services',
     emptyActionApply: 'Informations de candidature',
     contactEmail: 'E-mail',

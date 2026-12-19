@@ -138,12 +138,9 @@ export interface TranslationDictionary {
     sendOtpButton: string;
     verifyOtpButton: string;
     completeRegistrationButton: string;
-    sendRecoveryOtpButton: string;
-    verifyRecoveryOtpButton: string;
+    sendRecoveryLinkButton: string;
     updatePasswordButton: string;
-    resendRecoveryOtp: string;
     resendWait: string;
-    resendReady: string;
     recoveryEmailSent: string;
     passwordRequirements: string;
     showPassword: string;

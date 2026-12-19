@@ -28,9 +28,9 @@ interface PublicSupportContent {
 
 const content: Record<LanguageCode, PublicSupportContent> = {
   en: {
-    providerNotice: 'Temporary proposed listings. These names are not confirmation of a partnership, provider approval, or verified professional credentials.',
+    providerNotice: 'Directory preview: these names are being considered for future onboarding. They are not yet available for referrals.',
     proposedProvidersTitle: 'Proposed Support Providers',
-    proposedProvidersIntro: 'The following names are being considered for future collaboration. Details will be updated or removed as discussions and verification progress.',
+    proposedProvidersIntro: 'Names currently under consideration for future onboarding. Provider details will be added after the appropriate discussions and checks.',
     providerStatus: 'Temporary listing · confirmation pending',
     additionalClinics: 'Additional clinics',
     additionalClinicsDescription: 'Other clinic names and details will be added after discussions and confirmation.',
@@ -73,9 +73,9 @@ const content: Record<LanguageCode, PublicSupportContent> = {
     ],
   },
   fr: {
-    providerNotice: 'Références temporaires proposées. Ces noms ne confirment ni un partenariat, ni une approbation, ni des qualifications professionnelles vérifiées.',
+    providerNotice: 'Aperçu de l’annuaire : ces noms sont envisagés pour un futur référencement. Ils ne sont pas encore disponibles pour les demandes d’orientation.',
     proposedProvidersTitle: 'Prestataires de soutien proposés',
-    proposedProvidersIntro: 'Les noms suivants sont envisagés pour une éventuelle collaboration. Les informations seront mises à jour ou retirées au fur et à mesure des échanges et des vérifications.',
+    proposedProvidersIntro: 'Ces noms sont à l’étude pour un futur référencement. Les informations seront ajoutées après les échanges et vérifications nécessaires.',
     providerStatus: 'Référence temporaire · confirmation en attente',
     additionalClinics: 'Autres cliniques',
     additionalClinicsDescription: 'Les noms et informations des autres cliniques seront ajoutés après discussion et confirmation.',
@@ -118,7 +118,7 @@ const content: Record<LanguageCode, PublicSupportContent> = {
     ],
   },
   rw: {
-    providerNotice: 'Amazina y’agateganyo y’abashobora gukorana natwe. Aya mazina ntasobanura ko ubufatanye bwamaze kwemezwa, ko abatanga serivisi bemerewe, cyangwa ko impamyabumenyi zabo zagenzuwe.',
+    providerNotice: 'Urutonde rw’agateganyo: aya mazina aratekerezwaho kuzakorana na Project Conqueror. Ntabwo arakoreshwa mu kohereza ubusabe bwo guhabwa serivisi.',
     proposedProvidersTitle: 'Abatanga Ubufasha Bashobora Gukorana Natwe',
     proposedProvidersIntro: 'Aya mazina arimo gutekerezwaho mu bufatanye bushoboka. Amakuru azavugururwa cyangwa akurweho uko ibiganiro n’igenzura bizagenda.',
     providerStatus: 'Urutonde rw’agateganyo · kwemezwa birategerejwe',

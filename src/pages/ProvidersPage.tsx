@@ -7,9 +7,11 @@ import { Link } from '../routes/RouterContext';
 import { fetchVerifiedProviders, type SafeServiceError } from '../services/supabaseService';
 import { formatServiceError } from '../translations';
 import type { OrganizationRow } from '../types/database';
+import { getPublicSupportContent } from '../data/publicSupportDirectory';
 
 export function ProvidersPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const publicContent = getPublicSupportContent(language);
   const [providers, setProviders] = useState<OrganizationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<SafeServiceError | null>(null);
@@ -40,6 +42,13 @@ export function ProvidersPage() {
     }
     return Array.from(types).sort();
   }, [providers]);
+
+  const filteredProposedProviders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return publicContent.providers.filter((p) =>
+      !q || p.name.toLowerCase().includes(q) || p.kind.toLowerCase().includes(q)
+    );
+  }, [publicContent.providers, searchQuery]);
 
   const filteredProviders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -106,7 +115,7 @@ export function ProvidersPage() {
         <div className="rounded-lg border border-border bg-card p-8 text-sm text-ink-muted">
           {t.common.loading}
         </div>
-      ) : filteredProviders.length === 0 ? (
+      ) : filteredProviders.length === 0 && filteredProposedProviders.length === 0 ? (
         <EmptyState
           title={t.providersPage.emptyTitle}
           description={t.providersPage.emptyBody}
@@ -114,7 +123,8 @@ export function ProvidersPage() {
           secondaryAction={{ label: t.providersPage.emptyActionApply, to: '/apply/provider' }}
         />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <>
+        {filteredProviders.length > 0 && <div className="grid gap-6 md:grid-cols-2">
           {filteredProviders.map((provider) => (
             <article key={provider.id} className="rounded-lg border border-border bg-card p-6 space-y-4">
               <div className="space-y-1.5">
@@ -185,7 +195,33 @@ export function ProvidersPage() {
               </div>
             </article>
           ))}
-        </div>
+        </div>}
+        {filteredProposedProviders.length > 0 && (
+          <section className="space-y-4" aria-labelledby="proposed-support-providers">
+            <div className="border-b border-border pb-3 space-y-2">
+              <h2 id="proposed-support-providers" className="font-serif text-2xl font-semibold text-ink">{publicContent.proposedProvidersTitle}</h2>
+              <p className="max-w-3xl text-sm leading-relaxed text-ink-muted">{publicContent.proposedProvidersIntro}</p>
+              <p className="text-xs leading-relaxed text-ink-muted">{publicContent.providerNotice}</p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredProposedProviders.map((provider) => (
+                <article key={provider.name} className="rounded-lg border border-dashed border-border bg-card p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-ink-muted">{provider.kind}</span>
+                    <span className="rounded-sm border border-border px-2 py-1 text-[11px] font-medium text-ink-muted">{publicContent.providerStatus}</span>
+                  </div>
+                  <h3 className="font-serif text-xl font-semibold text-ink">{provider.name}</h3>
+                  <p className="text-xs text-ink-muted">{provider.status}</p>
+                </article>
+              ))}
+              <article className="rounded-lg border border-dashed border-border bg-surface p-5 space-y-2">
+                <h3 className="font-serif text-lg font-semibold text-ink">{publicContent.additionalClinics}</h3>
+                <p className="text-sm leading-relaxed text-ink-muted">{publicContent.additionalClinicsDescription}</p>
+              </article>
+            </div>
+          </section>
+        )}
+        </>
       )}
     </div>
   );

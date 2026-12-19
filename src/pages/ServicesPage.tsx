@@ -7,9 +7,11 @@ import { Link } from '../routes/RouterContext';
 import { fetchActivePublicServices, type SafeServiceError } from '../services/supabaseService';
 import { formatServiceError } from '../translations';
 import type { PublicServiceWithProvider } from '../types/database';
+import { getPublicSupportContent } from '../data/publicSupportDirectory';
 
 export function ServicesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const publicContent = getPublicSupportContent(language);
   const [services, setServices] = useState<PublicServiceWithProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<SafeServiceError | null>(null);
@@ -182,6 +184,23 @@ export function ServicesPage() {
           ))}
         </div>
       )}
+
+      <section className="space-y-6 border-t border-border pt-8" aria-labelledby="mental-health-concerns">
+        <div className="max-w-3xl space-y-3">
+          <h2 id="mental-health-concerns" className="font-serif text-2xl font-semibold text-ink sm:text-3xl">{publicContent.concernsTitle}</h2>
+          <p className="text-base leading-relaxed text-ink-muted">{publicContent.concernsIntro}</p>
+          <p className="text-xs leading-relaxed text-ink-muted">{publicContent.concernsDisclaimer}</p>
+          <Link to="/auth/citizen" className="inline-flex h-10 items-center rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">{publicContent.requestSupport}</Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {publicContent.concerns.map((concern) => (
+            <article key={concern.title} className="border-t border-border bg-card px-4 py-4 space-y-2">
+              <h3 className="font-serif text-lg font-semibold text-ink">{concern.title}</h3>
+              <p className="text-sm leading-relaxed text-ink-muted">{concern.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

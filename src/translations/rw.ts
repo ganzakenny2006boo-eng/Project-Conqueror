@@ -237,6 +237,8 @@ export const rw: TranslationDictionary = {
       'Konti yawe ifite inshingano y’Umutanga Ubufasha cyangwa Umuyobozi kandi ntiyemerewe gukora umwirondoro w’umuturage.',
     roleCheckFailedError:
       'Ntibyakunze kugenzura uburenganzira bwa konti yawe ubu. Nyamuneka ongera ugerageze nyuma.',
+    adminRecoverySeparate:
+      'Guhindura ijambobanga ry’umuyobozi bikorwa binyuze mu buryo bwihariye bwo gushyiraho konti y’ubuyobozi.',
   },
   applyProvider: {
     title: 'Iyandikishe nk’Umutanga Ubufasha muri Project Conqueror',

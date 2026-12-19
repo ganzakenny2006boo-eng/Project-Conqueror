@@ -56,7 +56,7 @@ export function mapAuthError(err: { message?: string; code?: string } | null | u
   if (code === 'otp_expired' || msg.includes('expired') || msg.includes('has expired')) {
     return t.auth.errors.expiredCode;
   }
-  if (msg.includes('invalid token') || msg.includes('invalid otp') || msg.includes('otp')) {
+  if (msg.includes('invalid') || msg.includes('token') || msg.includes('recovery link') || msg.includes('email link')) {
     return t.auth.errors.invalidCode;
   }
   return t.auth.errors.genericAuthError;

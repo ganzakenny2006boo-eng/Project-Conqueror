@@ -160,7 +160,7 @@ test('Homepage images are imported so Vite includes them in the production bundl
 test('Citizen referral sharing requires explicit consent and can be declined before provider access', () => {
   const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
-  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const migration = readSrc('supabase/migrations/20261217013231_complete_referral_workflow.sql');
 
   assert.match(citizenSrc, /ticket\.status === 'Draft'/);
   assert.match(citizenSrc, /checked=\{Boolean\(consentChecks\[ticket\.id\]\)\}/);
@@ -179,7 +179,7 @@ test('Citizen referral sharing requires explicit consent and can be declined bef
 test('Administrators can prepare referrals only for verified providers and receive workflow notifications', () => {
   const adminSrc = readSrc('src/pages/AdminPortalPage.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
-  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const migration = readSrc('supabase/migrations/20261217013231_complete_referral_workflow.sql');
 
   assert.match(adminSrc, /fetchVerifiedProviders\(\)/);
   assert.match(adminSrc, /fetchActivePublicServices\(\)/);
@@ -195,7 +195,7 @@ test('Administrators can prepare referrals only for verified providers and recei
 test('Provider referral summaries are returned only through the consent- and organisation-checked RPC', () => {
   const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
-  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const migration = readSrc('supabase/migrations/20261217013231_complete_referral_workflow.sql');
 
   assert.match(providerSrc, /fetchProviderReferralDetails\(ticket\.id\)/);
   assert.match(providerSrc, /referralDetails\[ticket\.id\]\.request_description/);
@@ -210,7 +210,7 @@ test('Provider referral summaries are returned only through the consent- and org
 });
 
 test('Appointment confirmation requires provider approval, citizen price acceptance and active consent', () => {
-  const migration = readSrc('supabase/migrations/20261216090000_complete_referral_workflow.sql');
+  const migration = readSrc('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const confirmStart = migration.indexOf('create or replace function public.confirm_appointment(');
   const confirmEnd = migration.indexOf('$function$;', confirmStart);
   const confirmSql = migration.slice(confirmStart, confirmEnd);
@@ -251,7 +251,7 @@ test('Referral workflow notification copy is localized for English, Kinyarwanda 
 
 
 test('Project Conqueror administrator access is restricted to the exact two-email allowlist', () => {
-  const migration = readSrc('supabase/migrations/20261217180000_two_identity_admin_allowlist.sql');
+  const migration = readSrc('supabase/migrations/20261217013321_two_identity_admin_allowlist.sql');
   const authSrc = readSrc('src/context/AuthContext.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
   const inviteFn = readSrc('supabase/functions/invite-allowlisted-admin/index.ts');
@@ -277,7 +277,7 @@ test('Initial administrator password setup is forced and performed only by a tru
   const appSrc = readSrc('src/App.tsx');
   const pageSrc = readSrc('src/pages/AdminPasswordSetupPage.tsx');
   const functionSrc = readSrc('supabase/functions/complete-admin-password-setup/index.ts');
-  const migration = readSrc('supabase/migrations/20261217180000_two_identity_admin_allowlist.sql');
+  const migration = readSrc('supabase/migrations/20261217013321_two_identity_admin_allowlist.sql');
 
   assert.match(appSrc, /accountKind === 'admin' && mustChangeAdminPassword/);
   assert.match(pageSrc, /functions\.invoke\('complete-admin-password-setup'/);
@@ -294,7 +294,7 @@ test('Initial administrator password setup is forced and performed only by a tru
 
 
 test('Provider staff invitations require organisation-admin authority and explicit recipient acceptance', () => {
-  const migration = readSrc('supabase/migrations/20261217190000_provider_staff_invitations.sql');
+  const migration = readSrc('supabase/migrations/20261217013338_provider_staff_invitations.sql');
   const edge = readSrc('supabase/functions/invite-provider-staff/index.ts');
   const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
   const invitationPage = readSrc('src/pages/ProviderInvitationsPage.tsx');

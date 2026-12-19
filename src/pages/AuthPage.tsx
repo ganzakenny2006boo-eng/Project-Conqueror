@@ -185,7 +185,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
     if (!isRecoverySession) {
       setError(t.auth.errors.recoveryVerificationRequired);
-      setRecStep(2);
+      setRecStep(1);
       return;
     }
     const minimumPasswordLength = portalEntry === 'admin' ? 12 : 8;
@@ -209,7 +209,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     if (!recoverySessionData.session || !isRecoverySession) {
       setBusy(false);
       setError(t.auth.errors.recoveryVerificationRequired);
-      setRecStep(2);
+      setRecStep(1);
       return;
     }
     const { error: updateErr } = await client.auth.updateUser({ password: recPassword });

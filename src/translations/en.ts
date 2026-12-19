@@ -237,6 +237,8 @@ export const en: TranslationDictionary = {
       'Your account belongs to a Support Provider or Administrator role and cannot be used to create a Citizen profile.',
     roleCheckFailedError:
       'We could not verify your account permissions right now. Please try again later.',
+    adminRecoverySeparate:
+      'Administrator password recovery uses the separate administrator setup process.',
   },
   applyProvider: {
     title: 'Join Project Conqueror as a Support Provider',

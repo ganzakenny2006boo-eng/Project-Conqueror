@@ -131,36 +131,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     await refreshAccountRole();
   };
 
-  const handleGoogleLogin = async () => {
-    setError(null);
-    const client = getSupabaseClient();
-    if (!client) {
-      setError(t.auth.livePausedAuthNotice);
-      return;
-    }
-
-    try {
-      window.sessionStorage.setItem('pc_google_citizen_intent', 'true');
-    } catch {
-      setError(t.auth.roleCheckFailedError);
-      return;
-    }
-
-    setBusy(true);
-    const { error: oauthErr } = await client.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/citizen`,
-      },
-    });
-    setBusy(false);
-
-    if (oauthErr) {
-      try { window.sessionStorage.removeItem('pc_google_citizen_intent'); } catch { /* ignore storage errors */ }
-      setError(mapAuthError(oauthErr, t));
-    }
-  };
-
   const handleSendRecoveryLink = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -382,19 +352,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
             </button>
           </form>
 
-          {portalEntry === 'citizen' && (
-            <div className="border-t border-border pt-4 space-y-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGoogleLogin}
-                className="h-10 w-full rounded-md border border-border bg-surface px-5 text-sm font-medium text-ink hover:border-brand disabled:opacity-60"
-              >
-                {t.auth.googleButton}
-              </button>
-              <p className="text-xs leading-relaxed text-ink-muted">{t.auth.googleSecurityNote}</p>
-            </div>
-          )}
         </div>
       )}
 

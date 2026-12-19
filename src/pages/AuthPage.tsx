@@ -150,7 +150,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const handleSendRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (portalEntry === 'admin') {
-      setError('Administrator password recovery uses the separate administrator setup process.');
+      setError(t.auth.adminRecoverySeparate);
       setMode('login');
       return;
     }
@@ -222,7 +222,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (portalEntry === 'admin') {
-      setError('Administrator password recovery uses the separate administrator setup process.');
+      setError(t.auth.adminRecoverySeparate);
       setMode('login');
       return;
     }
@@ -260,7 +260,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const handleSaveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (portalEntry === 'admin') {
-      setError('Administrator password recovery uses the separate administrator setup process.');
+      setError(t.auth.adminRecoverySeparate);
       setMode('login');
       return;
     }

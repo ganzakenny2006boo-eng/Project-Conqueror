@@ -15,7 +15,7 @@ export function Header() {
   const { accountKind, user, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const invitationLabel = language === 'fr' ? 'Invitations' : language === 'rw' ? 'Ubutumire' : 'Invitations';
+  const invitationLabel = t.nav.invitations;
 
   const portalRoute =
     accountKind === 'provider_invitation_pending'
@@ -65,7 +65,7 @@ export function Header() {
         </Link>
 
         {/* Zone 2: Concise single-line navigation links */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-7">
+        <nav aria-label={t.nav.primaryNavigation} className="hidden lg:flex items-center gap-7">
           {navItems.map((item) => {
             const active = pathname === item.to;
             return (
@@ -154,7 +154,7 @@ export function Header() {
       {/* Mobile navigation drawer */}
       {mobileOpen && (
         <div className="border-t border-border bg-card px-4 py-4 lg:hidden">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
+          <nav aria-label={t.nav.mobileNavigation} className="flex flex-col gap-2">
             {navItems.map((item) => {
               const active = pathname === item.to;
               return (

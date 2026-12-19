@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { TRANSLATIONS, normalizeLanguage } from '../translations';
 import type { TranslationDictionary } from '../translations/types';
 import type { LanguageCode } from '../types/database';
@@ -32,7 +32,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [language]);
 
-  const setLanguage = (lang: LanguageCode) => {
+  const setLanguage = useCallback((lang: LanguageCode) => {
     const nextLanguage = normalizeLanguage(lang);
     setLanguageState(nextLanguage);
     try {
@@ -41,7 +41,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Keep the in-memory selection if browser storage is unavailable.
     }
-  };
+  }, []);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t: TRANSLATIONS[language] }}>

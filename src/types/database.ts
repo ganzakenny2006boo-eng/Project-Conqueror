@@ -122,6 +122,11 @@ export interface RequestRow {
   reference_number: string;
   description: string;
   status: string;
+  preferred_appointment_date?: string | null;
+  preferred_appointment_time?: string | null;
+  preferred_consultation_mode?: 'in_person' | 'online' | 'either' | null;
+  preferred_location?: string | null;
+  affordability_note?: string | null;
   created_at: string;
   updated_at: string;
 }

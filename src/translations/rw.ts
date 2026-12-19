@@ -13,7 +13,7 @@ export const rw: TranslationDictionary = {
     services: 'Serivisi',
     applyProvider: 'Ku Batanga Ubufasha',
     signIn: 'Injira',
-    dashboard: 'Ikibaho Cyanjye',
+    dashboard: 'Urubuga rwanjye',
     providerPortal: 'Urubuga rw’Abatanga Ubufasha',
     adminPortal: 'Ubuyobozi',
     signOut: 'Sohoka',
@@ -59,7 +59,7 @@ export const rw: TranslationDictionary = {
     heroImageAlt:
       'Umunyeshuri w’Umunyarwanda umwenyura afite telefoni igaragaza urubuga rwa Project Conqueror',
     disclaimerBanner:
-      'Icyitonderwa: Project Conqueror ihuza abantu n’abatanga ubufasha. Ntabwo ari ivuriro cyangwa ikigo gitanga ubuvuzi.',
+      'Icyitonderwa: Project Conqueror ihuza abantu n’abatanga ubufasha; ntabwo ubwayo itanga serivisi z’ubuvuzi.',
     howItWorksTitle: 'Uko urubuga rukora',
     howItWorksIntro:
       'Dore intambwe enye z’ingenzi, uhereye ku gushaka ubufasha kugeza ku kwemeza gahunda.',
@@ -204,7 +204,7 @@ export const rw: TranslationDictionary = {
       invalidCode: 'Uyu murongo wo guhindura ijambobanga si wo cyangwa wararangiye. Saba undi murongo.',
       expiredCode: 'Uyu murongo wararangiye cyangwa wamaze gukoreshwa. Saba undi murongo.',
       recoveryVerificationRequired: 'Banza ufungure umurongo wemewe wo guhindura ijambobanga.',
-      genericAuthError: 'Ntibyakunze kwinjira ubu. Nyamuneka genzura amakuru yawe wongere ugerageze.',
+      genericAuthError: 'Kwinjira ntibyashobotse. Reba niba wanditse neza amakuru yawe, wongere ugerageze.',
     },
     stepLabels: {
       step1: 'Intambwe 1 · Imeyili',
@@ -272,7 +272,7 @@ export const rw: TranslationDictionary = {
     submitDisabledLabel: 'Ubusabe Burafunzwe Ubu',
   },
   citizenDashboard: {
-    title: 'Ahakorerwa ibikorwa by’Umuturage',
+    title: 'Urubuga rw’Umuturage',
     welcomePrefix: 'Murakaza neza,',
     nav: {
       overview: 'Incamake',
@@ -492,7 +492,7 @@ export const rw: TranslationDictionary = {
       resendAfterReschedule: 'Ongera wohereze ku mutanga ubufasha',
       awaitingProviderSchedule: 'Hategerejwe ko umutanga ubufasha atanga itariki, isaha n’aho gahunda izabera.'
     },
-    auditUnavailableBody: 'Ntabwo ufite uburenganzira bwo kureba inyandiko z’ubugenzuzi ubu.',
+    auditUnavailableBody: 'Nta burenganzira ufite bwo kureba inyandiko z’ubugenzuzi.',
   },
   systemNotifications: {
     provider_application_published: { title: 'Umwirondoro wawe watangajwe', message: 'Umwirondoro wawe waragenzuwe kandi ubu uraboneka ku rutonde rusange rw’abatanga ubufasha.' },
@@ -557,7 +557,7 @@ export const rw: TranslationDictionary = {
     ],
     termsTitle: 'Amabwiriza y’Ikoreshwa',
     termsBody: [
-      'Project Conqueror ni urubuga ruhuza abantu n’abatanga ubufasha mu Rwanda. Ntabwo ari ibitaro cyangwa ivuriro.',
+      'Project Conqueror ni urubuga ruhuza abantu n’abatanga ubufasha mu Rwanda; ntabwo ari ikigo gitanga ubuvuzi.',
       'Serivisi z’ubuvuzi, ibiciro byazo mu mafaranga y’u Rwanda (RWF) n’uko zitangwa bishinzwe n’abatanga ubufasha bemejwe.',
       'Abakoresha ntibemerewe kugerageza kubona amakuru cyangwa gukora ibikorwa batemerewe.',
     ],

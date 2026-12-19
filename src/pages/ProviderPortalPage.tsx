@@ -245,6 +245,9 @@ export function ProviderPortalPage() {
     await loadProviderData();
   };
 
+  const pendingReferrals = appointments.filter((ticket) => ticket.status === 'Sent to organization' && ticket.organization_response === 'Pending').length;
+  const unreadNotifications = notifications.filter((notification) => !notification.read_at).length;
+
   const navItems: { id: ProviderTab; label: string }[] = [
     { id: 'overview', label: t.providerPortal.nav.overview },
     { id: 'referrals', label: t.providerPortal.nav.referrals },
@@ -318,25 +321,27 @@ export function ProviderPortalPage() {
             <>
               {activeTab === 'overview' && (
                 <div className="space-y-6">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-lg border border-border bg-card p-4">
-                      <p className="text-xs text-ink-muted">{t.providerPortal.nav.appointments}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {appointments.length}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <button type="button" onClick={() => setActiveTab('referrals')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
+                      <p className="text-xs text-ink-muted">{t.providerPortal.nav.referrals}</p>
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{appointments.length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.providerPortal.nav.referrals}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('referrals')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
+                      <p className="text-xs text-ink-muted">{t.providerPortal.respondForm.responseLabel}</p>
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{pendingReferrals}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.providerPortal.nav.referrals}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('services')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.providerPortal.nav.services}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {services.length}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-card p-4">
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{services.filter((service) => service.active).length}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.providerPortal.nav.services}</p>
+                    </button>
+                    <button type="button" onClick={() => setActiveTab('notifications')} className="border border-border bg-card p-4 text-left transition-colors hover:border-brand">
                       <p className="text-xs text-ink-muted">{t.providerPortal.nav.notifications}</p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
-                        {notifications.length}
-                      </p>
-                    </div>
+                      <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-ink">{unreadNotifications}</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">{t.citizenDashboard.notifications.unreadLabel}</p>
+                    </button>
                   </div>
 
                   <BackendNotice

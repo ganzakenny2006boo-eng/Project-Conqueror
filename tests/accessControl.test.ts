@@ -112,20 +112,24 @@ test('internal appointment notes are available only through the role-checked RPC
   assert.equal(citizenSrc.includes('fetchAuthorizedAppointmentNotes'), false);
 });
 
-test('Password recovery requires a six-digit Supabase recovery OTP before password update', () => {
+test('Password recovery uses secure email links and a Supabase recovery session, never an OTP entry screen', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
-  assert.match(authSrc, /resetPasswordForEmail\(recEmail\.trim\(\)/);
-  assert.match(authSrc, /isUnknownAccount/);
-  assert.match(authSrc, /recoveryEmailSent/);
-  assert.match(authSrc, /type: 'recovery'/);
-  assert.match(authSrc, /if \(!\/\^\\d\{6\}\$\/\.test\(recOtp\)\)/);
-  assert.match(authSrc, /markRecoverySession\(true\)/);
-  assert.match(authSrc, /if \(!isRecoverySession\)/);
+  assert.match(authSrc, /client\.auth\.resetPasswordForEmail\(recEmail\.trim\(\)/);
+  assert.match(authSrc, /\/auth\/reset-password/);
+  assert.match(authSrc, /redirectTo\.searchParams\.set\('portal', portalEntry\)/);
   assert.match(authSrc, /client\.auth\.updateUser\(\{ password: recPassword \}\)/);
-  assert.match(authSrc, /setResendSeconds\(60\)/);
-  assert.match(authSrc, /recStep === 3/);
-  assert.match(authSrc, /recStep === 4/);
   assert.match(authSrc, /recoverySessionData\.session/);
+  assert.match(authSrc, /minimumPasswordLength/);
+  assert.equal(authSrc.includes('verifyOtp'), false);
+  assert.equal(authSrc.includes('recOtp'), false);
+  assert.equal(authSrc.includes('rec-otp'), false);
+  assert.equal(authSrc.includes('sendRecoveryOtpButton'), false);
+  assert.match(authSrc, /callbackParams\.get\('error_description'\)/);
+  for (const language of ['en', 'rw', 'fr']) {
+    const dictionary = readSrc(`src/translations/${language}.ts`);
+    assert.match(dictionary, /sendRecoveryLinkButton/);
+    assert.match(dictionary, /recoveryEmailSent/);
+  }
 });
 
 test('Official Project Conqueror logo asset is used across shared navigation and auth', () => {

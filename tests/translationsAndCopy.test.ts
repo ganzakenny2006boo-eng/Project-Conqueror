@@ -83,3 +83,29 @@ test('service and auth error formatters return non-technical localized messages 
     );
   }
 });
+
+test('translated messages preserve every runtime placeholder across all 3 languages', () => {
+  const languages = ['en', 'rw', 'fr'] as const;
+  const collected = Object.fromEntries(
+    languages.map((lang) => [lang, collectKeysAndStrings(TRANSLATIONS[lang]).strings])
+  ) as Record<(typeof languages)[number], { path: string; value: string }[]>;
+
+  const placeholders = (value: string) =>
+    [...value.matchAll(/\\{([a-zA-Z0-9_]+)\\}/g)]
+      .map((match) => match[0])
+      .sort();
+
+  const englishByPath = new Map(collected.en.map((entry) => [entry.path, entry.value]));
+
+  for (const lang of ['rw', 'fr'] as const) {
+    for (const entry of collected[lang]) {
+      const englishValue = englishByPath.get(entry.path);
+      assert.notEqual(englishValue, undefined, `Missing English source at ${entry.path}`);
+      assert.deepEqual(
+        placeholders(entry.value),
+        placeholders(englishValue!),
+        `Runtime placeholders differ in ${lang} at ${entry.path}`
+      );
+    }
+  }
+});

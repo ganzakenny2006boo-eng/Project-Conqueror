@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { Link, useRouter } from '../routes/RouterContext';
 import type { LanguageCode } from '../types/database';
+import { saveOwnLanguagePreference } from '../services/supabaseService';
 import { BrandLogo } from './BrandMark';
 
 export function Header() {
@@ -48,6 +49,7 @@ export function Header() {
 
   const handleLanguageChange = (nextLang: LanguageCode) => {
     setLanguage(nextLang);
+    if (user) void saveOwnLanguagePreference(nextLang);
   };
 
   return (

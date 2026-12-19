@@ -151,7 +151,8 @@ test('Header keeps navigation available on tablet widths as well as mobile and d
   const headerSrc = readSrc('src/components/Header.tsx');
 
   // Desktop links/actions appear at lg; the collapsible navigation remains available below lg.
-  assert.match(headerSrc, /aria-label="Primary navigation" className="hidden lg:flex/);
+  assert.match(headerSrc, /aria-label=\{t\.nav\.primaryNavigation\} className="hidden lg:flex/);
+  assert.match(headerSrc, /aria-label=\{t\.nav\.mobileNavigation\} className="flex flex-col gap-2"/);
   assert.match(headerSrc, /className="hidden lg:flex items-center gap-3 shrink-0"/);
   assert.match(headerSrc, /className="inline-flex h-10 w-10[^"]* lg:hidden shrink-0"/);
   assert.match(headerSrc, /className="border-t border-border bg-card px-4 py-4 lg:hidden"/);

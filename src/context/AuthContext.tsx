@@ -9,6 +9,7 @@ import {
   ensureCitizenProfile,
   fetchProviderMemberships,
   fetchProviderOrganization,
+  fetchOwnProviderApplication,
   resolveOwnAdminRole,
 } from '../services/supabaseService';
 import type {
@@ -151,6 +152,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         if (pendingAdminRes.data === true) {
+          const [otherProviderRes, otherCitizenRes, otherApplicationRes] = await Promise.all([
+            fetchProviderMemberships(activeUser.id), fetchCitizenProfile(activeUser.id), fetchOwnProviderApplication(),
+          ]);
+          if (!isCurrentResolution()) return;
+          if (otherProviderRes.error || otherCitizenRes.error || otherApplicationRes.error) {
+            clearRoleState(); setAuthError('role_unverified'); setLoading(false); return;
+          }
+          if ((otherProviderRes.data?.length ?? 0) > 0 || otherCitizenRes.data || otherApplicationRes.data) {
+            clearRoleState(); setAuthError('role_conflict'); setLoading(false); return;
+          }
           try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           const roleRes = await resolveOwnAdminRole(activeUser.id);
           if (!isCurrentResolution()) return;
@@ -178,6 +189,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (adminFlagRes.data === true) {
+          const [otherProviderRes, otherCitizenRes, otherApplicationRes] = await Promise.all([
+            fetchProviderMemberships(activeUser.id), fetchCitizenProfile(activeUser.id), fetchOwnProviderApplication(),
+          ]);
+          if (!isCurrentResolution()) return;
+          if (otherProviderRes.error || otherCitizenRes.error || otherApplicationRes.error) {
+            clearRoleState(); setAuthError('role_unverified'); setLoading(false); return;
+          }
+          if ((otherProviderRes.data?.length ?? 0) > 0 || otherCitizenRes.data || otherApplicationRes.data) {
+            clearRoleState(); setAuthError('role_conflict'); setLoading(false); return;
+          }
           try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setIsActiveAdminFlag(true);
           setMustChangeAdminPassword(false);
@@ -209,9 +230,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (memberRes.data && memberRes.data.length > 0) {
+          const activeMemberships = memberRes.data.filter((membership) => membership.active);
+          if (activeMemberships.length === 0) {
+            setProviderMemberships([]); setProviderOrganization(null); setCitizenProfile(null);
+            setAccountKind('provider_suspended'); setIsActiveAdminFlag(false); setAdminRole(null);
+            setLoading(false); return;
+          }
+          const [citizenIdentity, providerApplication] = await Promise.all([fetchCitizenProfile(activeUser.id), fetchOwnProviderApplication()]);
+          if (!isCurrentResolution()) return;
+          if (citizenIdentity.error || providerApplication.error) { clearRoleState(); setAuthError(citizenIdentity.error ?? providerApplication.error); setLoading(false); return; }
+          if (citizenIdentity.data || (providerApplication.data && ['pending', 'rejected'].includes(providerApplication.data.application_status))) { clearRoleState(); setAuthError('role_conflict'); setLoading(false); return; }
           try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
-          const primaryMembership = memberRes.data[0];
-          setProviderMemberships(memberRes.data);
+          const primaryMembership = activeMemberships[0];
+          setProviderMemberships(activeMemberships);
           const orgRes = await fetchProviderOrganization(primaryMembership.organization_id);
           if (!isCurrentResolution()) return;
           // An active membership alone is not enough to establish a usable
@@ -242,6 +273,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         if (providerInvitationRes.data === true) {
+          const citizenIdentity = await fetchCitizenProfile(activeUser.id);
+          if (!isCurrentResolution()) return;
+          if (citizenIdentity.error) { clearRoleState(); setAuthError(citizenIdentity.error); setLoading(false); return; }
+          if (citizenIdentity.data) { clearRoleState(); setAuthError('role_conflict'); setLoading(false); return; }
           clearRoleState();
           setCitizenProfile(null);
           setAccountKind('provider_invitation_pending');
@@ -262,6 +297,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (citizenRes.data) {
+          const ownApplication = await fetchOwnProviderApplication();
+          if (!isCurrentResolution()) return;
+          if (ownApplication.error) { clearRoleState(); setAuthError(ownApplication.error); setLoading(false); return; }
+          if (ownApplication.data) { clearRoleState(); setAuthError('role_conflict'); setLoading(false); return; }
           try { window.sessionStorage.removeItem(GOOGLE_CITIZEN_INTENT_KEY); } catch { /* ignore storage errors */ }
           setCitizenProfile(citizenRes.data);
           if (citizenRes.data.preferred_language) {
@@ -279,9 +318,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Provider applicants remain non-privileged until approved by an administrator.
         const accountType = String(activeUser.user_metadata?.account_type ?? '');
         if (accountType === 'provider_applicant') {
+          const applicationRes = await fetchOwnProviderApplication();
+          if (!isCurrentResolution()) return;
+          if (applicationRes.error) { clearRoleState(); setAuthError(applicationRes.error); setLoading(false); return; }
+          if (!applicationRes.data) { clearRoleState(); setAccountKind('unassigned'); setLoading(false); return; }
           setCitizenProfile(null); setProviderMemberships([]); setProviderOrganization(null);
-          setAccountKind('provider_applicant'); setIsActiveAdminFlag(false);
-          setMustChangeAdminPassword(false); setAdminRole(null); setLoading(false); return;
+          const applicationStatus = applicationRes.data.application_status;
+          setAccountKind(applicationStatus === 'pending' ? 'provider_applicant' : applicationStatus === 'rejected' ? 'provider_application_rejected' : 'provider_application_approved');
+          setIsActiveAdminFlag(false); setMustChangeAdminPassword(false); setAdminRole(null); setLoading(false); return;
         }
         // New citizen OAuth/email registrations are provisioned automatically.
         // Administrator and provider memberships were checked above and always win.

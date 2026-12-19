@@ -52,6 +52,10 @@ test('AuthContext auto-provisions Google/email citizens only after admin and pro
   const autoProvision = authSrc.indexOf('ensureCitizenProfile({');
   assert.ok(adminCheck >= 0 && providerCheck > adminCheck && providerApplicant > providerCheck && autoProvision > providerApplicant);
   assert.match(authSrc, /setAccountKind\('provider_applicant'\)/);
+  assert.match(authSrc, /applicationRes\.data\.application_status/);
+  assert.match(authSrc, /provider_suspended/);
+  assert.match(authSrc, /role_conflict/);
+  assert.match(readSrc('src/services/supabaseService.ts'), /\.eq\('user_id', userId\);/);
   assert.match(authSrc, /authProvider === 'google' && googleCitizenIntent/);
   assert.match(authSrc, /accountType === 'citizen'/);
 });

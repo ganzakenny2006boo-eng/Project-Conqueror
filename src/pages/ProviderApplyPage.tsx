@@ -16,6 +16,7 @@ export function ProviderApplyPage() {
   const { language, t } = useLanguage();
   const { user, accountKind, refreshAccountRole } = useAuth();
   const c = copy[language];
+  const accessSuspended = accountKind === 'provider_suspended';
   const [application, setApplication] = useState<ProviderApplicationRow | null>(null);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,7 @@ export function ProviderApplyPage() {
   return <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
     <header className="space-y-2 border-b border-border pb-5"><h1 className="font-serif text-3xl font-semibold text-ink">{language === 'fr' ? 'Devenir prestataire de soutien' : language === 'rw' ? 'Saba kuba utanga serivisi z’ubufasha' : 'Apply to become a Support Provider'}</h1><p className="text-sm text-ink-muted">{language === 'fr' ? 'Les candidatures sont examinées avant toute activation ou publication dans l’annuaire.' : language === 'rw' ? 'Ubusabe busuzumwa mbere yo gufungura konti cyangwa gushyirwa ku rutonde rusange.' : 'Applications are reviewed before any account is activated or a provider is published in the directory.'}</p></header>
     {!user ? <section className="rounded-lg border border-border bg-card p-6"><p className="text-sm text-ink-muted">{c.signInBody}</p><Link to="/auth/provider" className="mt-4 inline-flex rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white">{c.signIn}</Link></section> : loading ? <p className="text-sm text-ink-muted">{c.loading}</p> : <>
+      {accessSuspended && <section role="status" className="rounded-lg border border-border bg-card p-5 text-sm text-ink-muted">{language === 'fr' ? 'Votre accès prestataire est suspendu. Contactez Project Conqueror pour obtenir des précisions. Les fonctions opérationnelles sont désactivées.' : language === 'rw' ? 'Uburenganzira bwawe bwo gutanga serivisi bwahagaritswe. Vugana na Project Conqueror kugira ngo ubone ibisobanuro. Imikorere y’akazi irafunzwe.' : 'Your Support Provider access is suspended. Contact Project Conqueror for clarification. Operational dashboard access is disabled.'}</section>}
       {error && <p role="alert" className="rounded-md border border-red-300 p-3 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{c.submitted}</p>}
       {evidenceMessage && <p role="status" className="rounded-md border border-green-300 p-3 text-sm text-green-800">{evidenceMessage}</p>}
@@ -100,7 +102,7 @@ export function ProviderApplyPage() {
         </div>
         {evidence.length > 0 && <div className="space-y-2"><h3 className="text-sm font-semibold text-ink">{c.uploaded}</h3><ul className="divide-y divide-border">{evidence.map((file) => <li key={file.path} className="flex items-center justify-between gap-3 py-2 text-sm"><span className="truncate text-ink-muted">{file.name}</span><span className="flex shrink-0 items-center gap-3 text-xs text-ink-muted">{file.size ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : ''}<button type="button" onClick={()=>void downloadEvidence(file.path)} className="font-semibold text-brand underline">{c.downloadEvidence}</button></span></li>)}</ul></div>}
       </section>}
-      {(!application || application.application_status === 'rejected') && accountKind !== 'provider' && <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-border bg-card p-6">
+      {(!application || application.application_status === 'rejected') && accountKind !== 'provider' && !accessSuspended && <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-border bg-card p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">{c.form}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {field('organizationName', c.name, true)}

@@ -22,6 +22,9 @@ export const rw: TranslationDictionary = {
     themeLight: 'Urumuri',
     themeDark: 'Umwijima',
     languageLabel: 'Ururimi',
+    invitations: 'Ubutumire',
+    primaryNavigation: 'Ibikubiyemo by’ingenzi',
+    mobileNavigation: 'Ibikubiyemo byo kuri telefoni',
   },
   common: {
     loading: 'Turimo gutegura amakuru...',

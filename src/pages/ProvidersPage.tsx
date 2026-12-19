@@ -205,13 +205,9 @@ export function ProvidersPage() {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {filteredProposedProviders.map((provider) => (
-                <article key={provider.name} className="rounded-lg border border-dashed border-border bg-card p-5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-ink-muted">{provider.kind}</span>
-                    <span className="rounded-sm border border-border px-2 py-1 text-[11px] font-medium text-ink-muted">{publicContent.providerStatus}</span>
-                  </div>
+                <article key={provider.name} className="border border-border bg-card p-5 space-y-2">
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{provider.kind}</p>
                   <h3 className="font-serif text-xl font-semibold text-ink">{provider.name}</h3>
-                  <p className="text-xs text-ink-muted">{provider.status}</p>
                 </article>
               ))}
               <article className="rounded-lg border border-dashed border-border bg-surface p-5 space-y-2">

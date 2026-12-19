@@ -11,6 +11,8 @@ import {
   fetchProviderOrganization,
   fetchOwnProviderApplication,
   resolveOwnAdminRole,
+  fetchOwnLanguagePreference,
+  saveOwnLanguagePreference,
 } from '../services/supabaseService';
 import type {
   AdminRole,
@@ -19,7 +21,6 @@ import type {
   OrganizationRow,
   ResolvedAccountKind,
 } from '../types/database';
-import { normalizeLanguage } from '../translations';
 import { useLanguage } from './LanguageContext';
 
 const RECOVERY_SESSION_KEY = 'pc_recovery_session_active';
@@ -302,9 +303,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (ownApplication.error) { clearRoleState(); setAuthError(ownApplication.error); setLoading(false); return; }
           if (ownApplication.data) { clearRoleState(); setAuthError('role_conflict'); setLoading(false); return; }
           setCitizenProfile(citizenRes.data);
-          if (citizenRes.data.preferred_language) {
-            setLanguage(normalizeLanguage(citizenRes.data.preferred_language));
-          }
           if (registrationPending) {
             setAccountKind('incomplete_registration');
           } else {
@@ -350,9 +348,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           setCitizenProfile(profileRes.data);
-          if (profileRes.data.preferred_language) {
-            setLanguage(normalizeLanguage(profileRes.data.preferred_language));
-          }
           setAccountKind('citizen');
           setLoading(false);
           return;
@@ -426,6 +421,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, [isIncompleteRegistration, isRecoverySession, markIncompleteRegistration, markRecoverySession, resolveUserContext]);
+
+
+  // Restore the account-wide preference for every role. A previously selected
+  // browser preference is migrated once when no server preference exists.
+  useEffect(() => {
+    if (!user?.id || loading || isRecoverySession) return;
+    let cancelled = false;
+    const restorePreference = async () => {
+      const storedChoice = (() => {
+        try {
+          return window.localStorage.getItem('project_conqueror_language');
+        } catch {
+          return null;
+        }
+      })();
+      const explicitChoice = (() => {
+        try {
+          return window.localStorage.getItem('project_conqueror_language_selected') === 'true';
+        } catch {
+          return false;
+        }
+      })();
+      const localLanguage = storedChoice === 'rw' || storedChoice === 'fr' || storedChoice === 'en' ? storedChoice : 'en';
+      const saved = await fetchOwnLanguagePreference();
+      if (cancelled) return;
+      if (explicitChoice) {
+        const result = await saveOwnLanguagePreference(localLanguage);
+        if (!cancelled && result.error) return;
+        return;
+      }
+      if (saved.data) {
+        setLanguage(saved.data);
+        return;
+      }
+      const legacyLanguage = citizenProfile?.preferred_language;
+      const initialLanguage = legacyLanguage === 'rw' || legacyLanguage === 'fr' || legacyLanguage === 'en'
+        ? legacyLanguage
+        : localLanguage;
+      setLanguage(initialLanguage);
+      await saveOwnLanguagePreference(initialLanguage);
+    };
+    void restorePreference();
+    return () => { cancelled = true; };
+  }, [user?.id, loading, isRecoverySession, citizenProfile?.preferred_language, setLanguage]);
 
   const signOut = useCallback(async () => {
     const client = getSupabaseClient();

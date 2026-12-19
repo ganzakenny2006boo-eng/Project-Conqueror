@@ -256,8 +256,8 @@ export function ProviderPortalPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="mb-6 border-b border-border pb-5 space-y-2">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+      <div className="mb-8 rounded-xl border border-brand/20 bg-brand-pale p-6 space-y-2">
         <div className="flex items-center gap-2.5">
           <BrandEmblem className="h-6 w-6 shrink-0" />
           <p className="text-xs font-semibold uppercase tracking-wider text-brand">
@@ -274,9 +274,9 @@ export function ProviderPortalPage() {
         </p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
-          <nav aria-label={t.providerPortal.title} className="flex flex-wrap gap-1.5 lg:flex-col">
+      <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="h-fit rounded-xl border border-border bg-card p-3 lg:sticky lg:top-6">
+          <nav aria-label={t.providerPortal.title} className="flex flex-col gap-2">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -298,7 +298,7 @@ export function ProviderPortalPage() {
           </nav>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 space-y-6">
           {!isOrgAdmin && (
             <BackendNotice title={t.providerPortal.roleLabel} body={t.providerPortal.limitedRoleNotice} />
           )}

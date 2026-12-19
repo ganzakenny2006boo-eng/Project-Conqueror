@@ -240,8 +240,8 @@ export function AdminPortalPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="mb-6 border-b border-border pb-5 space-y-2">
+    <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:py-10">
+      <div className="mb-7 border-b-2 border-brand bg-surface px-5 py-5 space-y-2">
         <div className="flex items-center gap-2.5">
           <BrandEmblem className="h-6 w-6 shrink-0" />
           <p className="text-xs font-semibold uppercase tracking-wider text-brand">{t.adminPortal.title}</p>
@@ -259,9 +259,9 @@ export function AdminPortalPage() {
         )}
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
-          <nav aria-label={t.adminPortal.title} className="flex flex-wrap gap-1.5 lg:flex-col">
+      <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="h-fit rounded-lg border border-border bg-card p-4 xl:sticky xl:top-6">
+          <nav aria-label={t.adminPortal.title} className="grid grid-cols-2 gap-2 xl:grid-cols-1">
             {navItems
               .filter((item) => item.visible)
               .map((item) => (
@@ -285,7 +285,7 @@ export function AdminPortalPage() {
           </nav>
         </aside>
 
-        <main className="lg:col-span-9 space-y-6">
+        <main className="min-w-0 space-y-6">
           {isAuditor && (
             <BackendNotice title={t.adminPortal.roles.auditor} body={t.adminPortal.readOnlyAuditorNotice} />
           )}

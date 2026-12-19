@@ -22,6 +22,9 @@ export interface TranslationDictionary {
     themeLight: string;
     themeDark: string;
     languageLabel: string;
+    invitations: string;
+    primaryNavigation: string;
+    mobileNavigation: string;
   };
   common: {
     loading: string;

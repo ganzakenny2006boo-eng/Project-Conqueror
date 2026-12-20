@@ -14,6 +14,7 @@ import type {
   OrganizationRow,
   PriceDecision,
   PublicServiceWithProvider,
+  ProviderReferralDetails,
   RequestRow,
   RequestStatusHistoryRow,
   ServiceRow,
@@ -169,7 +170,7 @@ export async function fetchCitizenRequests(citizenId: string): Promise<ServiceRe
 
   const { data, error } = await client
     .from('requests')
-    .select('id, citizen_id, service_id, reference_number, description, status, created_at, updated_at')
+    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
@@ -182,6 +183,11 @@ export async function createCitizenRequest(payload: {
   service_id: string | null;
   reference_number: string;
   description: string;
+  preferred_appointment_date?: string | null;
+  preferred_appointment_time?: string | null;
+  preferred_consultation_mode?: 'in_person' | 'online' | 'either' | null;
+  preferred_location?: string | null;
+  affordability_note?: string | null;
 }): Promise<ServiceResult<RequestRow>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();
@@ -193,9 +199,14 @@ export async function createCitizenRequest(payload: {
       service_id: payload.service_id || null,
       reference_number: payload.reference_number,
       description: payload.description.trim(),
+      preferred_appointment_date: payload.preferred_appointment_date || null,
+      preferred_appointment_time: payload.preferred_appointment_time || null,
+      preferred_consultation_mode: payload.preferred_consultation_mode || null,
+      preferred_location: payload.preferred_location?.trim() || null,
+      affordability_note: payload.affordability_note?.trim() || null,
       status: 'Pending',
     })
-    .select('id, citizen_id, service_id, reference_number, description, status, created_at, updated_at')
+    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .single();
 
   if (error) return { data: null, error: classifySupabaseError(error) };
@@ -385,6 +396,21 @@ export async function fetchProviderAppointments(
 
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: (data ?? []) as AppointmentTicketRow[], error: null };
+}
+
+export async function fetchProviderReferralDetails(
+  ticketId: string
+): Promise<ServiceResult<ProviderReferralDetails>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('get_provider_referral_details', {
+    p_ticket_id: ticketId,
+  });
+
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: (row as ProviderReferralDetails | undefined) ?? null, error: null };
 }
 
 export async function fetchProviderStaffMembers(

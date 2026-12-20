@@ -80,6 +80,11 @@ export interface RequestRow {
   reference_number: string;
   description: string;
   status: string;
+  preferred_appointment_date: string | null;
+  preferred_appointment_time: string | null;
+  preferred_consultation_mode: 'in_person' | 'online' | 'either' | null;
+  preferred_location: string | null;
+  affordability_note: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -160,6 +165,20 @@ export interface AppointmentTicketRow {
   updated_at: string;
   organization_response: OrganizationResponse;
   organization_name?: string | null;
+}
+
+export interface ProviderReferralDetails {
+  citizen_full_name: string;
+  citizen_district: string | null;
+  request_reference: string;
+  request_description: string;
+  service_name: string | null;
+  request_created_at: string;
+  preferred_appointment_date: string | null;
+  preferred_appointment_time: string | null;
+  preferred_consultation_mode: 'in_person' | 'online' | 'either' | null;
+  preferred_location: string | null;
+  affordability_note: string | null;
 }
 
 export interface AppointmentTicketHistoryRow {

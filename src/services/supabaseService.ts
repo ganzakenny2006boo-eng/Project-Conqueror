@@ -624,7 +624,7 @@ export async function fetchAdminRequests(): Promise<ServiceResult<RequestRow[]>>
 
   const { data, error } = await client
     .from('requests')
-    .select('id, citizen_id, service_id, reference_number, description, status, created_at, updated_at')
+    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .order('created_at', { ascending: false });
 
   if (error) return { data: null, error: classifySupabaseError(error) };

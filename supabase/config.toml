@@ -1,0 +1,13 @@
+project_id = "kawcbwhqcbzyemjuopcu"
+
+[functions.complete-admin-password-setup]
+verify_jwt = true
+
+[functions.invite-allowlisted-admin]
+verify_jwt = true
+
+[functions.invite-provider-staff]
+verify_jwt = true
+
+[functions.complete-provider-staff-password-setup]
+verify_jwt = true

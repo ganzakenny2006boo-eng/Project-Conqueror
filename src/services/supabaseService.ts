@@ -438,6 +438,14 @@ export async function checkIsActiveAdmin(): Promise<ServiceResult<boolean>> {
   return { data: Boolean(data), error: null };
 }
 
+export async function checkIsAllowlistedAdminIdentity(): Promise<ServiceResult<boolean>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('is_allowlisted_admin_identity');
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: Boolean(data), error: null };
+}
+
 export async function resolveOwnAdminRole(userId: string): Promise<ServiceResult<AdminRole | null>> {
   const client = getSupabaseClient();
   if (!client) return disabledResult();

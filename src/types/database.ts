@@ -219,6 +219,7 @@ export type ResolvedAccountKind =
   | 'anonymous'
   | 'incomplete_registration'
   | 'recovery_session'
+  | 'admin_password_setup'
   | 'citizen'
   | 'provider'
   | 'admin'

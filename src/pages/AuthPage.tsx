@@ -53,6 +53,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [recOtp, setRecOtp] = useState('');
   const [recPassword, setRecPassword] = useState('');
   const [recConfirmPassword, setRecConfirmPassword] = useState('');
+  const [setupCurrentPassword, setSetupCurrentPassword] = useState('');
 
   useEffect(() => {
     setPortalEntry(initialPortal);
@@ -60,6 +61,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   useEffect(() => {
     if (isRecoverySession) {
+      setMode('recovery');
+      setRecStep(3);
+    } else if (user && accountKind === 'admin_password_setup') {
       setMode('recovery');
       setRecStep(3);
     } else if (user && !isRecoverySession && !isIncompleteRegistration) {
@@ -251,8 +255,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     e.preventDefault();
     setError(null);
 
-    if (recPassword.length < 8) {
-      setError(t.auth.validation.passwordMin);
+    const minimumLength = accountKind === 'admin_password_setup' ? 12 : 8;
+    if (recPassword.length < minimumLength) {
+      setError(accountKind === 'admin_password_setup' ? t.auth.adminPasswordMin : t.auth.validation.passwordMin);
       return;
     }
     if (recPassword !== recConfirmPassword) {
@@ -267,6 +272,34 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
 
     setBusy(true);
+    if (accountKind === 'admin_password_setup') {
+      if (!setupCurrentPassword) {
+        setBusy(false);
+        setError(t.common.requiredField);
+        return;
+      }
+      const { data, error: setupError } = await client.functions.invoke('complete-admin-password-setup', {
+        body: { currentPassword: setupCurrentPassword, password: recPassword },
+      });
+      if (setupError || data?.success !== true) {
+        setBusy(false);
+        setError(typeof data?.error === 'string' ? data.error : t.common.requestFailedError);
+        return;
+      }
+
+      // The trusted Edge Function clears app_metadata and activates the allowlisted
+      // administrator atomically. Sign out so the next login receives a fresh JWT.
+      await signOut();
+      setBusy(false);
+      setRecStep(1);
+      setRecPassword('');
+      setRecConfirmPassword('');
+      setSetupCurrentPassword('');
+      setMode('login');
+      setNotice(t.auth.adminPasswordSetupSuccess);
+      return;
+    }
+
     const { error: updateErr } = await client.auth.updateUser({ password: recPassword });
     if (updateErr) {
       setBusy(false);
@@ -573,9 +606,11 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       {/* PASSWORD RECOVERY */}
       {mode === 'recovery' && (
         <div className="rounded-lg border border-border bg-card p-6 space-y-5">
-          {isRecoverySession && (
+          {accountKind === 'admin_password_setup' ? (
+            <p className="text-xs leading-relaxed text-ink-muted">{t.auth.adminPasswordSetupNotice}</p>
+          ) : isRecoverySession ? (
             <p className="text-xs leading-relaxed text-ink-muted">{t.auth.recoverySessionWarning}</p>
-          )}
+          ) : null}
 
           {recStep === 1 && (
             <form onSubmit={handleSendRecoveryOtp} className="space-y-4">
@@ -630,6 +665,22 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
           {recStep === 3 && (
             <form onSubmit={handleSaveNewPassword} className="space-y-4">
+              {accountKind === 'admin_password_setup' && (
+                <div>
+                  <label htmlFor="admin-current-pw" className="block text-xs font-medium text-ink mb-1.5">
+                    {t.auth.currentPasswordLabel}
+                  </label>
+                  <input
+                    id="admin-current-pw"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={setupCurrentPassword}
+                    onChange={(e) => setSetupCurrentPassword(e.target.value)}
+                    className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                  />
+                </div>
+              )}
               <div>
                 <label htmlFor="rec-new-pw" className="block text-xs font-medium text-ink mb-1.5">
                   {t.auth.passwordLabel}
@@ -638,7 +689,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   id="rec-new-pw"
                   type="password"
                   required
-                  minLength={8}
+                  minLength={accountKind === 'admin_password_setup' ? 12 : 8}
                   value={recPassword}
                   onChange={(e) => setRecPassword(e.target.value)}
                   className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"

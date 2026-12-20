@@ -127,6 +127,7 @@ export interface TranslationDictionary {
     tabRecovery: string;
     emailLabel: string;
     passwordLabel: string;
+    currentPasswordLabel: string;
     confirmPasswordLabel: string;
     fullNameLabel: string;
     preferredLanguageLabel: string;
@@ -146,6 +147,9 @@ export interface TranslationDictionary {
     recoverySessionWarning: string;
     googleSecurityNote: string;
     livePausedAuthNotice: string;
+    adminPasswordSetupNotice: string;
+    adminPasswordMin: string;
+    adminPasswordSetupSuccess: string;
     validation: {
       invalidEmail: string;
       passwordMin: string;

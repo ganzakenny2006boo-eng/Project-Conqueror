@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
 import {
   checkIsActiveAdmin,
+  checkIsAllowlistedAdminIdentity,
   fetchCitizenProfile,
   fetchProviderMemberships,
   fetchProviderOrganization,
@@ -158,6 +159,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setCitizenProfile(null);
           setProviderMemberships([]);
           setProviderOrganization(null);
+          setLoading(false);
+          return;
+        }
+
+        // Pending allowlisted administrators must complete the secure first-password setup
+        // before they are treated as active administrators or any other account type.
+        const pendingAdminRes = await checkIsAllowlistedAdminIdentity();
+        if (!isCurrentResolution()) return;
+        if (pendingAdminRes.error) {
+          clearRoleState();
+          setAuthError(pendingAdminRes.error);
+          setLoading(false);
+          return;
+        }
+        if (pendingAdminRes.data === true) {
+          clearRoleState();
+          setAccountKind('admin_password_setup');
           setLoading(false);
           return;
         }

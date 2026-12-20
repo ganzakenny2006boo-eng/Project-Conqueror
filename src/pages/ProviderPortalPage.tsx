@@ -411,6 +411,46 @@ export function ProviderPortalPage() {
                                   <dt className="text-xs text-ink-muted">{t.providerPortal.referralDetails.requestDescriptionLabel}</dt>
                                   <dd className="whitespace-pre-wrap text-ink">{referralDetails[ticket.id].request_description}</dd>
                                 </div>
+                                {(referralDetails[ticket.id].preferred_appointment_date || referralDetails[ticket.id].preferred_appointment_time || referralDetails[ticket.id].preferred_consultation_mode || referralDetails[ticket.id].preferred_location || referralDetails[ticket.id].affordability_note) && (
+                                  <>
+                                    {referralDetails[ticket.id].preferred_appointment_date && (
+                                      <div>
+                                        <dt className="text-xs text-ink-muted">{t.citizenDashboard.requests.preferredDateLabel}</dt>
+                                        <dd className="text-ink">{referralDetails[ticket.id].preferred_appointment_date}</dd>
+                                      </div>
+                                    )}
+                                    {referralDetails[ticket.id].preferred_appointment_time && (
+                                      <div>
+                                        <dt className="text-xs text-ink-muted">{t.citizenDashboard.requests.preferredTimeLabel}</dt>
+                                        <dd className="text-ink">{referralDetails[ticket.id].preferred_appointment_time}</dd>
+                                      </div>
+                                    )}
+                                    {referralDetails[ticket.id].preferred_consultation_mode && (
+                                      <div>
+                                        <dt className="text-xs text-ink-muted">{t.citizenDashboard.requests.consultationModeLabel}</dt>
+                                        <dd className="text-ink">
+                                          {referralDetails[ticket.id].preferred_consultation_mode === 'in_person'
+                                            ? t.citizenDashboard.requests.consultationModeOptions.inPerson
+                                            : referralDetails[ticket.id].preferred_consultation_mode === 'online'
+                                              ? t.citizenDashboard.requests.consultationModeOptions.online
+                                              : t.citizenDashboard.requests.consultationModeOptions.either}
+                                        </dd>
+                                      </div>
+                                    )}
+                                    {referralDetails[ticket.id].preferred_location && (
+                                      <div>
+                                        <dt className="text-xs text-ink-muted">{t.citizenDashboard.requests.preferredLocationLabel}</dt>
+                                        <dd className="text-ink">{referralDetails[ticket.id].preferred_location}</dd>
+                                      </div>
+                                    )}
+                                    {referralDetails[ticket.id].affordability_note && (
+                                      <div className="sm:col-span-2">
+                                        <dt className="text-xs text-ink-muted">{t.citizenDashboard.requests.affordabilityLabel}</dt>
+                                        <dd className="text-ink">{referralDetails[ticket.id].affordability_note}</dd>
+                                      </div>
+                                    )}
+                                  </>
+                                )}
                               </dl>
                             </section>
                           )}

@@ -163,6 +163,7 @@ export const rw: TranslationDictionary = {
     tabRecovery: 'Subiza Ijambobanga',
     emailLabel: 'Aderesi ya imeyili',
     passwordLabel: 'Ijambobanga',
+    currentPasswordLabel: 'Ijambo ry’ibanga ry’agateganyo ukoresha ubu',
     confirmPasswordLabel: 'Emeza ijambobanga',
     fullNameLabel: 'Amazina yose',
     preferredLanguageLabel: 'Ururimi wifuza',
@@ -185,6 +186,9 @@ export const rw: TranslationDictionary = {
     googleSecurityNote:
       'Kwinjira na Google ntibitanga uburenganzira bw’Umutanga Ubufasha cyangwa Ubuyobozi ku buryo bwikora, kandi ntibisiba umwirondoro usanzwe.',
     livePausedAuthNotice: 'Kwinjira ntibishoboka by’agateganyo. Nyamuneka uzongere ugerageze nyuma.',
+    adminPasswordSetupNotice: 'Konti y’ubuyobozi ntirakora. Andika ijambo ry’ibanga ry’agateganyo wakoresheje winjira, hanyuma uhitemo irishya rifite nibura inyuguti 12. Konti izakora ari uko ubu buryo bwizewe burangiye.',
+    adminPasswordMin: 'Hitamo ijambo rishya ry’ibanga ry’ubuyobozi rifite nibura inyuguti 12.',
+    adminPasswordSetupSuccess: 'Ijambo ry’ibanga ry’ubuyobozi ryahinduwe. Ongera winjire ukoresheje irishya kugira ngo konti yawe y’ubuyobozi ikore.',
     validation: {
       invalidEmail: 'Nyamuneka andika imeyili ikwiye.',
       passwordMin: 'Ijambobanga rigomba kugira nibura inyuguti 8.',

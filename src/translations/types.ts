@@ -96,6 +96,7 @@ export interface TranslationDictionary {
     emptyTitle: string;
     emptyBody: string;
     emptyActionServices: string;
+    emptyActionRequest: string;
     emptyActionApply: string;
     contactEmail: string;
     contactPhone: string;
@@ -113,6 +114,7 @@ export interface TranslationDictionary {
     emptyTitle: string;
     emptyBody: string;
     emptyActionProviders: string;
+    emptyActionRequest: string;
     providerLabel: string;
     locationLabel: string;
     categoryLabel: string;
@@ -232,6 +234,10 @@ export interface TranslationDictionary {
     requests: {
       title: string;
       newRequestTitle: string;
+      supportCategoryLabel: string;
+      supportCategoryPlaceholder: string;
+      categoryHelp: string;
+      categoryRequired: string;
       serviceSelectLabel: string;
       serviceOptionalOption: string;
       descriptionLabel: string;

@@ -1,45 +1,58 @@
 # Database Contract — Project Conqueror
 
-This frontend connects strictly to the **13 existing Supabase tables** and **6 public RPC functions**. No database tables, columns, triggers, or policies were created, renamed, or altered.
+Production project: `kawcbwhqcbzyemjuopcu`. The frontend uses the public Supabase URL and publishable/anon key only. It must never contain the service-role key or database password.
 
----
+## Application tables
 
-## 1. Existing 13 Application Tables
+All 15 public application tables have Row Level Security enabled.
 
-| Table | Primary Columns Used by Frontend | Frontend Usage |
-|---|---|---|
-| `citizens` | `id`, `full_name`, `preferred_language`, `district`, `created_at` | Citizen profile read/create/update (`id = auth.uid()`). No invented `email` or `phone` columns. |
-| `organizations` | `id`, `name`, `description`, `email`, `phone`, `website`, `address`, `verified`, `created_at`, `provider_type` | Public Support Providers directory (`verified = true`), Provider Profile, Admin oversight. |
-| `services` | `id`, `organization_id`, `name`, `description`, `category`, `location`, `active`, `created_at` | Public Services directory (`active = true` + `organizations.verified = true`), Citizen service selection, Provider services list, Admin oversight. |
-| `requests` | `id`, `citizen_id`, `service_id`, `reference_number`, `description`, `status` (default `Pending`), `created_at`, `updated_at` | Citizen request creation & tracking, Admin request coordination. |
-| `consent_records` | `id`, `citizen_id`, `request_id`, `organization_id`, `consent_given`, `consent_text`, `consented_at`, `withdrawn_at`, `created_at` | Citizen referral & consent read visibility (`SELECT`). *(Note: citizen consent creation UI is absent and direct consent withdrawal `UPDATE` lacks confirmed RLS/RPC support.)* |
-| `appointment_tickets` | `id`, `ticket_code`, `citizen_id`, `request_id`, `organization_id`, `created_by`, `proposed_appointment_at`, `confirmed_appointment_at`, `appointment_location`, `agreed_price`, `currency`, `price_decision`, `doctor_response`, `status`, `organization_response_notes`, `created_at`, `updated_at`, `organization_response` | **Blocked on read:** table currently lacks direct authenticated `SELECT` permissions/RLS, preventing Citizen, Provider, and Admin portals from loading tickets until `SELECT` RLS or read RPCs are added. |
-| `appointment_ticket_history` | `id`, `appointment_ticket_id`, `old_status`, `new_status`, `changed_by`, `notes`, `created_at` | Citizen appointment status timeline. *(Blocked indirectly until `appointment_tickets` returns ticket IDs to query against.)* |
-| `request_status_history` | `id`, `request_id`, `old_status`, `new_status`, `changed_by`, `notes`, `created_at` | Citizen request status timeline. |
-| `notifications` | `id`, `citizen_id`, `request_id`, `title`, `message`, `channel`, `sent_at`, `read_at`, `created_at` | Private Citizen notifications read-only (`read_at` mark-as-read mutation unconfirmed). |
-| `account_notifications` | `id`, `recipient_user_id`, `appointment_ticket_id`, `request_id`, `notification_type`, `title`, `message`, `channel`, `delivery_status`, `read_at`, `sent_at`, `created_at` | Account-level notifications read-only for Citizen & Support Provider portals (`read_at` mark-as-read mutation unconfirmed). |
-| `organization_members` | `id`, `organization_id`, `user_id`, `member_role` (`organization_admin`, `doctor`, `staff`), `active`, `created_at` | Provider portal role resolution (`member_role`, never `role`). Fellow staff listing for `organization_admin` depends on org-scoped `SELECT` RLS. |
-| `admin_members` | `id`, `user_id`, `admin_role` (`super_admin`, `coordinator`, `support_officer`, `auditor`), `active`, `created_at` | **Blocked on direct read:** `admin_members` currently lacks authenticated `SELECT` grants/RLS, so `resolveOwnAdminRole()` fails closed (`adminRole = null`) and `/admin` cannot open in live mode until fixed. |
-| `audit_logs` | `id`, `actor_id`, `action`, `entity_type`, `entity_id`, `details`, `created_at` | Intended for `super_admin` and `auditor` oversight only; currently unreachable because `/admin` is blocked by `admin_members`, and requires confirmed admin `SELECT` RLS + logging triggers. |
+| Table | Purpose |
+|---|---|
+| `citizens` | Private citizen profile, keyed to `auth.uid()`. |
+| `organizations` | Support Provider organisations; public reads are limited to verified organisations. |
+| `services` | Provider services; public reads are limited to active services from verified organisations. |
+| `requests` | Citizen support requests and tracking references. |
+| `request_status_history` | Citizen-owned request history; active administrators can also read for coordination. |
+| `consent_records` | Explicit citizen consent for a specific request/provider relationship. |
+| `appointment_tickets` | Referral and appointment workflow state. |
+| `appointment_ticket_history` | History for tickets visible to the citizen owner, consented provider organisation administrator, or active administrator. |
+| `notifications` | Private citizen notifications. |
+| `account_notifications` | Private in-app notifications for citizens, providers, and administrators. |
+| `organization_members` | Provider account membership and role. |
+| `admin_members` | Administrator membership and role. |
+| `audit_logs` | Restricted administrative audit records. |
+| `provider_applications` | Private provider application and review records. |
+| `account_preferences` | User-owned preferences, including language selection. |
 
----
+## Verified access controls
 
-## 2. Existing Public RPC Functions
+- Authenticated SELECT grants exist on `appointment_tickets`, `appointment_ticket_history`, and `request_status_history`; RLS policies scope the returned rows.
+- Citizens can read their own requests, consent records, notifications, appointment tickets, and histories.
+- Provider access to appointment tickets and referral details is limited to active organisation administrators and active consent for the specific citizen/request/provider relationship.
+- Active administrators can read the records required for authorised coordination and oversight.
+- Public organisation/service reads remain limited to verified organisations and active services from verified organisations.
+- Consent withdrawal is handled through a transactional SECURITY DEFINER RPC rather than direct client-side table updates.
 
-All RPC calls in `src/services/supabaseService.ts` match the exact backend names and parameter signatures:
+## Appointment/referral RPC contract
 
-1. `send_appointment_to_organization({ p_ticket_id })` — Admin coordination (`coordinator`, `support_officer`, `super_admin`). *(Wired in `AdminPortalPage.tsx`, but unreachable in UI until `admin_members` and `appointment_tickets` can be read.)*
-2. `respond_to_appointment({ p_ticket_id, p_response, p_notes })` — Authorised `organization_admin` with active citizen consent (`Approved`, `Rejected`, `Reschedule requested`). *(Wired in `ProviderPortalPage.tsx`, but unreachable in UI until `appointment_tickets` can be read.)*
-3. `propose_appointment_price({ p_ticket_id, p_price, p_currency })` — Authorised `super_admin` only (default currency `RWF`, non-negative `p_price`). *(Wired in `AdminPortalPage.tsx`, but unreachable in UI until `admin_members` and `appointment_tickets` can be read.)*
-4. `decide_appointment_price({ p_ticket_id, p_decision })` — Authorised `citizen` owner only (`Accepted` or `Declined`). *(Wired in `CitizenDashboardPage.tsx`, but unreachable in UI until `appointment_tickets` can be read.)*
-5. `confirm_appointment({ p_ticket_id, p_confirmed_at, p_location })` — Authorised `super_admin` only. *(Wired in `AdminPortalPage.tsx`, but unreachable in UI until `admin_members` and `appointment_tickets` can be read.)*
-6. `is_active_admin()` — Returns boolean indicating active admin membership (does not expose `admin_role`; usable directly today).
+The frontend uses these production RPCs with matching parameter names:
 
----
+- `create_appointment_ticket(p_request_id, p_organization_id)` — an authorised coordinator creates a draft ticket for an open request and verified provider.
+- `grant_referral_consent(p_ticket_id, p_language)` — the citizen grants explicit consent; the RPC records consent and sends the referral.
+- `decline_referral_consent(p_ticket_id)` — the citizen declines the proposed referral.
+- `send_appointment_to_organization(p_ticket_id)` — authorised referral coordination action where applicable.
+- `respond_to_appointment(p_ticket_id, p_response, p_notes)` — the provider organisation administrator responds.
+- `propose_appointment_price(p_ticket_id, p_price, p_currency)` — the super administrator proposes the fee.
+- `decide_appointment_price(p_ticket_id, p_decision)` — the citizen accepts or declines the proposed fee.
+- `schedule_appointment(p_ticket_id, p_proposed_appointment_at, p_location)` — the provider organisation administrator proposes the schedule after approval and price acceptance.
+- `confirm_appointment(p_ticket_id, p_confirmed_at, p_location)` — the super administrator confirms the exact provider-proposed schedule.
+- `withdraw_referral_consent(p_consent_id)` — the citizen withdraws consent; active referrals are cancelled and access is revoked.
+- `is_active_admin()` and the self-read policy on `admin_members` support administrator role resolution.
+- `get_provider_org_staff(p_organization_id)` returns staff only to an active administrator of that organisation.
 
-## 3. Official Appointment Status Enumerations
+Other production functions support provider applications, provider staff invitations, service management, notifications, and audit operations. They remain subject to their own role and row-level checks.
 
-Exact values preserved without alteration:
+## Appointment status values
 
 - `Draft`
 - `Sent to organization`
@@ -53,3 +66,9 @@ Exact values preserved without alteration:
 - `Reschedule requested`
 - `Completed`
 - `Cancelled`
+
+## Operational notes
+
+- A referral ticket cannot be created until at least one Support Provider is registered, verified, and has an active organisation administrator. No provider organisations are registered yet; this is intentional pending agreements.
+- The frontend must remain disabled until its Google AI Studio build environment supplies `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_SUPABASE_ENABLE_LIVE=true`.
+- Test the citizen, provider, and administrator roles with real test accounts after the latest app build is published. Do not use real sensitive citizen records for first-pass testing.

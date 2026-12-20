@@ -6,12 +6,18 @@ export interface RpcSignatureSpec {
     | 'get_provider_org_staff'
     | 'propose_appointment_price'
     | 'respond_to_appointment'
-    | 'send_appointment_to_organization';
+    | 'send_appointment_to_organization'
+    | 'withdraw_referral_consent';
   params: string[];
   description: string;
 }
 
 export const KNOWN_PUBLIC_RPCS: RpcSignatureSpec[] = [
+  {
+    name: 'withdraw_referral_consent',
+    params: ['p_consent_id'],
+    description: 'Atomically withdraws citizen consent, cancels active referrals, blocks provider access, and records notifications and audit history.',
+  },
   {
     name: 'confirm_appointment',
     params: ['p_ticket_id', 'p_confirmed_at', 'p_location'],
@@ -72,20 +78,6 @@ export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
       'Add a server-side Edge Function or Auth hook to verify whether an email already belongs to an existing citizen, provider, or admin before issuing a registration OTP.',
   },
   {
-    id: 'admin-role-resolution',
-    area: 'admin',
-    feature: 'Role-specific Administrator authorisation (/admin)',
-    requirement:
-      'is_active_admin() returns only boolean and admin_members has no authenticated table permissions or RLS policies. Add a secure RPC (e.g. get_my_admin_role()) or self-read SELECT RLS policy on admin_members.',
-  },
-  {
-    id: 'appointment-tickets-read',
-    area: 'citizen',
-    feature: 'Reading appointment_tickets across Citizen, Provider, and Admin portals',
-    requirement:
-      'appointment_tickets currently has no direct authenticated table permissions. Add scoped SELECT RLS policies + GRANT SELECT or dedicated SECURITY DEFINER read RPCs for owning citizens, consented organization_admin members, and active admins.',
-  },
-  {
     id: 'provider-invitations',
     area: 'provider',
     feature: 'Provider staff invitation and onboarding',
@@ -98,13 +90,6 @@ export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
     feature: 'Assigning referrals to individual doctors or staff',
     requirement:
       'Add an assigned_member_id column (or assignment table) and RLS policies differentiating organization_admin, doctor, and staff access.',
-  },
-  {
-    id: 'citizen-consent-withdrawal-rpc',
-    area: 'citizen',
-    feature: 'Dedicated consent withdrawal workflow',
-    requirement:
-      'Verify RLS UPDATE policy on consent_records or provide a withdraw_consent(p_consent_id) RPC that updates withdrawn_at and notifies linked organizations.',
   },
   {
     id: 'general-audit-log-endpoint',

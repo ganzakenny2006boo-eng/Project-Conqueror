@@ -32,16 +32,12 @@ The database RPCs enforce role, provider verification, and consent checks. The f
 - Provider appointment responses and scheduling currently require an active `organization_admin` account. Individual doctor/staff referral assignment and online staff invitation UI are not yet part of the launch workflow.
 - Notification records can be read; a complete read/unread interaction in every portal has not been confirmed.
 - Google OAuth provider configuration, redirect allow-list, and password-recovery email templates must be checked in Supabase Auth.
-- The production app's build-time variables must be supplied in Google AI Studio:
-  - `VITE_SUPABASE_URL`
-  - `VITE_SUPABASE_ANON_KEY` (a publishable/legacy anon key only)
-  - `VITE_SUPABASE_ENABLE_LIVE=true`
-- Keep `service_role` and database passwords out of all frontend variables and browser bundles.
+- The tracked `.env.production` now supplies the production Vite build with the Supabase project URL, the public publishable key, and `VITE_SUPABASE_ENABLE_LIVE=true`. Google AI Studio must sync the latest `main` branch and perform a production build. Keep `service_role` and database passwords out of all frontend variables and browser bundles.
 
 ## Remaining launch verification
 
-1. Sync the latest GitHub `main` branch into the existing Google AI Studio project.
-2. Set the three frontend environment variables above in the AI Studio runtime/build configuration, then build and publish.
+1. Sync the latest GitHub `main` branch into the existing Google AI Studio project and use a production build so `.env.production` is loaded.
+2. Publish the AI Studio build and verify that the app connects to the existing Supabase project.
 3. Test actual sign-in and role resolution with the citizen and super-admin accounts, then test with a provider organisation account after one has been formally onboarded.
 4. Test the complete appointment path using a controlled test request and a verified test provider before opening the service to the public.
 5. Have a fluent Kinyarwanda reviewer check the complete interface and consent wording before public launch.

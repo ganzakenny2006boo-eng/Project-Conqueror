@@ -8,6 +8,7 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   fetchAccountNotifications,
   fetchProviderAppointments,
+  fetchProviderReferralDetails,
   fetchProviderServices,
   fetchProviderStaffMembers,
   rpcRespondToAppointment,
@@ -20,6 +21,7 @@ import type {
   AppointmentTicketRow,
   OrganizationMemberRow,
   OrganizationResponse,
+  ProviderReferralDetails,
   ServiceRow,
 } from '../types/database';
 
@@ -43,6 +45,7 @@ export function ProviderPortalPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
+  const [referralDetails, setReferralDetails] = useState<Record<string, ProviderReferralDetails>>({});
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [staff, setStaff] = useState<OrganizationMemberRow[]>([]);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
@@ -83,6 +86,18 @@ export function ProviderPortalPage() {
     }
 
     setAppointments(appRes.data ?? []);
+    if (isOrgAdmin && appRes.data?.length) {
+      const eligible = appRes.data.filter((ticket) =>
+        ['Sent to organization', 'Received by organization', 'Awaiting doctor response', 'Awaiting citizen price approval', 'Awaiting appointment confirmation', 'Confirmed'].includes(ticket.status)
+      );
+      const detailRows = await Promise.all(eligible.map(async (ticket) => {
+        const result = await fetchProviderReferralDetails(ticket.id);
+        return result.data ? [ticket.id, result.data] as const : null;
+      }));
+      setReferralDetails(Object.fromEntries(detailRows.filter((row): row is NonNullable<typeof row> => row !== null)));
+    } else {
+      setReferralDetails({});
+    }
     setServices(srvRes.data ?? []);
     setStaff(staffRes.data ?? []);
     setNotifications(notifRes.data ?? []);
@@ -261,6 +276,46 @@ export function ProviderPortalPage() {
                               tone={appointmentStatusTone(ticket.status)}
                             />
                           </div>
+
+                          {referralDetails[ticket.id] && (
+                            <div className="border-b border-border pb-4 space-y-2">
+                              <p className="text-sm font-semibold text-ink">{referralDetails[ticket.id].citizen_full_name}</p>
+                              <p className="text-xs text-ink-muted">
+                                {referralDetails[ticket.id].request_reference}
+                                {referralDetails[ticket.id].citizen_district ? ' · ' + referralDetails[ticket.id].citizen_district : ''}
+                              </p>
+                              <p className="text-sm leading-relaxed text-ink">{referralDetails[ticket.id].request_description}</p>
+                              {referralDetails[ticket.id].service_name && (
+                                <p className="text-xs text-ink-muted">{t.citizenDashboard.requests.serviceSelectLabel}: {referralDetails[ticket.id].service_name}</p>
+                              )}
+                              <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                                {(referralDetails[ticket.id].preferred_appointment_date || referralDetails[ticket.id].preferred_appointment_time) && (
+                                  <div>
+                                    <dt className="text-ink-muted">{t.citizenDashboard.requests.preferredDateLabel} / {t.citizenDashboard.requests.preferredTimeLabel}</dt>
+                                    <dd className="text-ink">{[referralDetails[ticket.id].preferred_appointment_date, referralDetails[ticket.id].preferred_appointment_time].filter(Boolean).join(' · ')}</dd>
+                                  </div>
+                                )}
+                                {referralDetails[ticket.id].preferred_consultation_mode && (
+                                  <div>
+                                    <dt className="text-ink-muted">{t.citizenDashboard.requests.consultationModeLabel}</dt>
+                                    <dd className="text-ink">{referralDetails[ticket.id].preferred_consultation_mode === 'in_person' ? t.citizenDashboard.requests.inPersonOption : referralDetails[ticket.id].preferred_consultation_mode === 'online' ? t.citizenDashboard.requests.onlineOption : t.citizenDashboard.requests.eitherOption}</dd>
+                                  </div>
+                                )}
+                                {referralDetails[ticket.id].preferred_location && (
+                                  <div>
+                                    <dt className="text-ink-muted">{t.citizenDashboard.requests.preferredLocationLabel}</dt>
+                                    <dd className="text-ink">{referralDetails[ticket.id].preferred_location}</dd>
+                                  </div>
+                                )}
+                                {referralDetails[ticket.id].affordability_note && (
+                                  <div className="sm:col-span-2">
+                                    <dt className="text-ink-muted">{t.citizenDashboard.requests.affordabilityNoteLabel}</dt>
+                                    <dd className="text-ink">{referralDetails[ticket.id].affordability_note}</dd>
+                                  </div>
+                                )}
+                              </dl>
+                            </div>
+                          )}
 
                           <dl className="grid gap-3 text-xs sm:grid-cols-3 text-ink-muted">
                             <div>

@@ -350,6 +350,34 @@ export function AdminPortalPage() {
                             <StatusText label={req.status} tone="neutral" />
                           </div>
                           <p className="text-xs text-ink-muted">{req.description}</p>
+                          {(req.preferred_appointment_date || req.preferred_appointment_time || req.preferred_consultation_mode || req.preferred_location || req.affordability_note) && (
+                            <dl className="grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
+                              {(req.preferred_appointment_date || req.preferred_appointment_time) && (
+                                <div>
+                                  <dt className="text-ink-muted">{t.citizenDashboard.requests.preferredDateLabel} / {t.citizenDashboard.requests.preferredTimeLabel}</dt>
+                                  <dd className="text-ink">{[req.preferred_appointment_date, req.preferred_appointment_time].filter(Boolean).join(' · ')}</dd>
+                                </div>
+                              )}
+                              {req.preferred_consultation_mode && (
+                                <div>
+                                  <dt className="text-ink-muted">{t.citizenDashboard.requests.consultationModeLabel}</dt>
+                                  <dd className="text-ink">{req.preferred_consultation_mode === 'in_person' ? t.citizenDashboard.requests.inPersonOption : req.preferred_consultation_mode === 'online' ? t.citizenDashboard.requests.onlineOption : t.citizenDashboard.requests.eitherOption}</dd>
+                                </div>
+                              )}
+                              {req.preferred_location && (
+                                <div>
+                                  <dt className="text-ink-muted">{t.citizenDashboard.requests.preferredLocationLabel}</dt>
+                                  <dd className="text-ink">{req.preferred_location}</dd>
+                                </div>
+                              )}
+                              {req.affordability_note && (
+                                <div className="sm:col-span-2">
+                                  <dt className="text-ink-muted">{t.citizenDashboard.requests.affordabilityNoteLabel}</dt>
+                                  <dd className="text-ink">{req.affordability_note}</dd>
+                                </div>
+                              )}
+                            </dl>
+                          )}
                           {!isAuditor && (
                             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                               <label className="sr-only" htmlFor={"provider-for-" + req.id}>

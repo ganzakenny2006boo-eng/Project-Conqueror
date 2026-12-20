@@ -130,6 +130,7 @@ export const fr: TranslationDictionary = {
     emptyBody:
       'Ce répertoire affiche uniquement les Prestataires de soutien vérifiés. Les hôpitaux, cliniques, ONG et spécialistes apparaîtront ici dès leur validation.',
     emptyActionServices: 'Voir le répertoire des services',
+    emptyActionRequest: 'Demander un soutien',
     emptyActionApply: 'Informations de candidature',
     contactEmail: 'E-mail',
     contactPhone: 'Téléphone',
@@ -148,6 +149,7 @@ export const fr: TranslationDictionary = {
     emptyBody:
       'Les services actifs proposés par les Prestataires de soutien vérifiés apparaîtront ici automatiquement. Project Conqueror n’affiche jamais de tarifs ni d’horaires non confirmés.',
     emptyActionProviders: 'Voir les Prestataires de soutien',
+    emptyActionRequest: 'Soumettre une demande de soutien',
     providerLabel: 'Prestataire de soutien',
     locationLabel: 'Lieu',
     categoryLabel: 'Catégorie',
@@ -290,7 +292,11 @@ export const fr: TranslationDictionary = {
     requests: {
       title: 'Mes demandes de soutien',
       newRequestTitle: 'Soumettre une nouvelle demande de soutien',
-      serviceSelectLabel: 'Service (facultatif)',
+      supportCategoryLabel: 'Quel type de soutien recherchez-vous ?',
+      supportCategoryPlaceholder: 'Choisissez une catégorie de soutien',
+      categoryHelp: 'Vous pouvez soumettre une demande même si aucun prestataire ou service n’est actuellement répertorié. L’équipe examinera votre demande et cherchera une orientation adaptée. Cela ne garantit pas la disponibilité d’un prestataire ni un rendez-vous.',
+      categoryRequired: 'Veuillez choisir une catégorie de soutien.',
+      serviceSelectLabel: 'Service précis d’un prestataire (facultatif)',
       serviceOptionalOption: 'Demande générale (aucun service précis sélectionné)',
       descriptionLabel: 'Décrivez le soutien dont vous avez besoin',
       descriptionPlaceholder: 'Partagez les éléments utiles en toute confidentialité.',
@@ -310,7 +316,7 @@ export const fr: TranslationDictionary = {
       statusLabel: 'Statut',
       createdLabel: 'Soumise le',
       emptyTitle: 'Aucune demande enregistrée',
-      emptyBody: 'Utilisez le formulaire ci-dessus lorsque vous êtes prêt à contacter un Prestataire de soutien vérifié.',
+      emptyBody: 'Vous pouvez soumettre une demande à tout moment. Même si aucun prestataire vérifié n’est actuellement disponible pour votre besoin, votre demande peut être enregistrée pour examen et suivi d’orientation.',
       createdSuccess: 'Votre demande de soutien a été enregistrée.',
     },
     referrals: {

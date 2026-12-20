@@ -77,6 +77,11 @@ export function CitizenDashboardPage() {
   // New request form
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
   const [requestDescription, setRequestDescription] = useState('');
+  const [preferredAppointmentDate, setPreferredAppointmentDate] = useState('');
+  const [preferredAppointmentTime, setPreferredAppointmentTime] = useState('');
+  const [preferredConsultationMode, setPreferredConsultationMode] = useState<'in_person' | 'online' | 'either' | ''>('');
+  const [preferredLocation, setPreferredLocation] = useState('');
+  const [affordabilityNote, setAffordabilityNote] = useState('');
   const [submittingRequest, setSubmittingRequest] = useState(false);
 
   // Tracking filter
@@ -168,6 +173,11 @@ export function CitizenDashboardPage() {
       service_id: selectedServiceId || null,
       reference_number: generateReferenceNumber(),
       description: requestDescription.trim(),
+      preferred_appointment_date: preferredAppointmentDate || null,
+      preferred_appointment_time: preferredAppointmentTime || null,
+      preferred_consultation_mode: preferredConsultationMode || null,
+      preferred_location: preferredLocation.trim() || null,
+      affordability_note: affordabilityNote.trim() || null,
     });
     setSubmittingRequest(false);
 
@@ -178,6 +188,11 @@ export function CitizenDashboardPage() {
 
     setRequestDescription('');
     setSelectedServiceId('');
+    setPreferredAppointmentDate('');
+    setPreferredAppointmentTime('');
+    setPreferredConsultationMode('');
+    setPreferredLocation('');
+    setAffordabilityNote('');
     setActionMessage(t.citizenDashboard.requests.createdSuccess);
     await loadDashboardData();
   };
@@ -521,6 +536,76 @@ export function CitizenDashboardPage() {
                           placeholder={t.citizenDashboard.requests.descriptionPlaceholder}
                           className="w-full rounded-md border border-border bg-surface p-3 text-sm text-ink"
                         />
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="req-date" className="block text-xs font-medium text-ink mb-1.5">
+                            {t.citizenDashboard.requests.preferredDateLabel}
+                          </label>
+                          <input
+                            id="req-date"
+                            type="date"
+                            min={new Date().toISOString().slice(0, 10)}
+                            value={preferredAppointmentDate}
+                            onChange={(e) => setPreferredAppointmentDate(e.target.value)}
+                            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="req-time" className="block text-xs font-medium text-ink mb-1.5">
+                            {t.citizenDashboard.requests.preferredTimeLabel}
+                          </label>
+                          <input
+                            id="req-time"
+                            type="time"
+                            value={preferredAppointmentTime}
+                            onChange={(e) => setPreferredAppointmentTime(e.target.value)}
+                            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="req-mode" className="block text-xs font-medium text-ink mb-1.5">
+                            {t.citizenDashboard.requests.consultationModeLabel}
+                          </label>
+                          <select
+                            id="req-mode"
+                            value={preferredConsultationMode}
+                            onChange={(e) => setPreferredConsultationMode(e.target.value as typeof preferredConsultationMode)}
+                            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                          >
+                            <option value="">{t.citizenDashboard.requests.noPreferenceOption}</option>
+                            <option value="in_person">{t.citizenDashboard.requests.inPersonOption}</option>
+                            <option value="online">{t.citizenDashboard.requests.onlineOption}</option>
+                            <option value="either">{t.citizenDashboard.requests.eitherOption}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="req-location" className="block text-xs font-medium text-ink mb-1.5">
+                            {t.citizenDashboard.requests.preferredLocationLabel}
+                          </label>
+                          <input
+                            id="req-location"
+                            type="text"
+                            value={preferredLocation}
+                            onChange={(e) => setPreferredLocation(e.target.value)}
+                            placeholder={t.citizenDashboard.requests.preferredLocationPlaceholder}
+                            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label htmlFor="req-affordability" className="block text-xs font-medium text-ink mb-1.5">
+                            {t.citizenDashboard.requests.affordabilityNoteLabel}
+                          </label>
+                          <textarea
+                            id="req-affordability"
+                            rows={2}
+                            value={affordabilityNote}
+                            onChange={(e) => setAffordabilityNote(e.target.value)}
+                            placeholder={t.citizenDashboard.requests.affordabilityNotePlaceholder}
+                            className="w-full rounded-md border border-border bg-surface p-3 text-sm text-ink"
+                          />
+                        </div>
                       </div>
 
                       <button

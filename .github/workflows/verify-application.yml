@@ -3,6 +3,7 @@ name: Verify Project Conqueror
 on:
   push:
     branches:
+      - main
       - fix/auth-role-detection
   pull_request:
     branches:

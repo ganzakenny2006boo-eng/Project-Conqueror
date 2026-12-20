@@ -18,6 +18,7 @@ import type {
   RequestRow,
   RequestStatusHistoryRow,
   ServiceRow,
+  SupportCategoryRow,
 } from '../types/database';
 
 export type SafeServiceError = 'live_disabled' | 'permission_denied' | 'unavailable';
@@ -68,6 +69,20 @@ export async function fetchVerifiedProviders(): Promise<ServiceResult<Organizati
     return { data: null, error: classifySupabaseError(error) };
   }
   return { data: (data ?? []) as OrganizationRow[], error: null };
+}
+
+export async function fetchActiveSupportCategories(): Promise<ServiceResult<SupportCategoryRow[]>> {
+  const client = getSupabaseClient();
+  if (!client) return { data: [], error: null, liveDisabled: true };
+
+  const { data, error } = await client
+    .from('support_categories')
+    .select('id, code, name_en, name_rw, name_fr, description_en, description_rw, description_fr, display_order, active, created_at')
+    .eq('active', true)
+    .order('display_order', { ascending: true });
+
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: (data ?? []) as SupportCategoryRow[], error: null };
 }
 
 export async function fetchActivePublicServices(): Promise<ServiceResult<PublicServiceWithProvider[]>> {
@@ -170,7 +185,7 @@ export async function fetchCitizenRequests(citizenId: string): Promise<ServiceRe
 
   const { data, error } = await client
     .from('requests')
-    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
+    .select('id, citizen_id, service_id, support_category_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
@@ -181,6 +196,7 @@ export async function fetchCitizenRequests(citizenId: string): Promise<ServiceRe
 export async function createCitizenRequest(payload: {
   citizen_id: string;
   service_id: string | null;
+  support_category_id?: string | null;
   reference_number: string;
   description: string;
   preferred_appointment_date?: string | null;
@@ -197,6 +213,7 @@ export async function createCitizenRequest(payload: {
     .insert({
       citizen_id: payload.citizen_id,
       service_id: payload.service_id || null,
+      support_category_id: payload.support_category_id || null,
       reference_number: payload.reference_number,
       description: payload.description.trim(),
       preferred_appointment_date: payload.preferred_appointment_date || null,
@@ -206,7 +223,7 @@ export async function createCitizenRequest(payload: {
       affordability_note: payload.affordability_note?.trim() || null,
       status: 'Pending',
     })
-    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
+    .select('id, citizen_id, service_id, support_category_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .single();
 
   if (error) return { data: null, error: classifySupabaseError(error) };

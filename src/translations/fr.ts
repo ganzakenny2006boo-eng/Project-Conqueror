@@ -247,8 +247,8 @@ export const fr: TranslationDictionary = {
     unifiedPortalNote:
       'Tous les organismes et professionnels agréés utilisent un seul portail unifié : le Portail Prestataire.',
     backendNoticeTitle: 'Candidatures Prestataires',
-    backendNoticeBody: 'Les candidatures de prestataires ne sont pas ouvertes actuellement. Revenez bientôt.',
-    readinessTitle: 'Informations demandées à l’ouverture des candidatures',
+    backendNoticeBody: 'Soumettez votre candidature ci-dessous. Son envoi ne garantit ni son approbation ni sa publication dans l’annuaire public.',
+    readinessTitle: 'Formulaire de candidature Prestataire',
     fields: {
       organizationName: 'Nom de l’organisation ou du praticien',
       providerType: 'Type de prestataire',
@@ -265,7 +265,7 @@ export const fr: TranslationDictionary = {
       address: 'District, Secteur, Adresse physique au Rwanda',
       description: 'Présentez brièvement vos services de santé mentale et langues proposées',
     },
-    submitDisabledLabel: 'Candidatures actuellement fermées',
+    submitDisabledLabel: 'Envoyer la candidature',
   },
   citizenDashboard: {
     title: 'Tableau de bord Citoyen',

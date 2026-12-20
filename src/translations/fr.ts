@@ -163,6 +163,7 @@ export const fr: TranslationDictionary = {
     tabRecovery: 'Mot de passe oublié',
     emailLabel: 'Adresse e-mail',
     passwordLabel: 'Mot de passe',
+    currentPasswordLabel: 'Mot de passe temporaire actuel',
     confirmPasswordLabel: 'Confirmer le mot de passe',
     fullNameLabel: 'Nom complet',
     preferredLanguageLabel: 'Langue préférée',
@@ -185,6 +186,9 @@ export const fr: TranslationDictionary = {
     googleSecurityNote:
       'La connexion Google n’attribue jamais automatiquement un rôle Prestataire ou Administrateur et n’écrase aucun profil existant.',
     livePausedAuthNotice: 'La connexion est temporairement indisponible. Veuillez réessayer plus tard.',
+    adminPasswordSetupNotice: 'Ce compte administrateur n’est pas encore actif. Saisissez le mot de passe temporaire utilisé pour vous connecter, puis choisissez un nouveau mot de passe d’au moins 12 caractères. Le compte ne sera activé qu’après cette procédure sécurisée.',
+    adminPasswordMin: 'Choisissez un nouveau mot de passe administrateur d’au moins 12 caractères.',
+    adminPasswordSetupSuccess: 'Votre mot de passe administrateur a été modifié. Reconnectez-vous avec le nouveau mot de passe pour activer votre session administrateur.',
     validation: {
       invalidEmail: 'Veuillez saisir une adresse e-mail valide.',
       passwordMin: 'Le mot de passe doit contenir au moins 8 caractères.',

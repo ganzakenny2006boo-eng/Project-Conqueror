@@ -42,11 +42,14 @@ jobs:
         with:
           version: latest
 
+      - name: Link the production Supabase project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
       - name: Check remote migration history
-        run: supabase migration list --remote="$SUPABASE_PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
+        run: supabase migration list --linked
 
       - name: Preview database migrations
-        run: supabase db push --dry-run --remote="$SUPABASE_PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --linked --dry-run
 
       - name: Apply database migrations
-        run: supabase db push --yes --remote="$SUPABASE_PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --linked --yes

@@ -232,6 +232,17 @@ export interface TranslationDictionary {
       serviceOptionalOption: string;
       descriptionLabel: string;
       descriptionPlaceholder: string;
+      preferredDateLabel: string;
+      preferredTimeLabel: string;
+      consultationModeLabel: string;
+      noPreferenceOption: string;
+      inPersonOption: string;
+      onlineOption: string;
+      eitherOption: string;
+      preferredLocationLabel: string;
+      preferredLocationPlaceholder: string;
+      affordabilityNoteLabel: string;
+      affordabilityNotePlaceholder: string;
       submitButton: string;
       referenceLabel: string;
       statusLabel: string;

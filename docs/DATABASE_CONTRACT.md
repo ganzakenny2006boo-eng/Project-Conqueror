@@ -70,5 +70,5 @@ Other production functions support provider applications, provider staff invitat
 ## Operational notes
 
 - A referral ticket cannot be created until at least one Support Provider is registered, verified, and has an active organisation administrator. No provider organisations are registered yet; this is intentional pending agreements.
-- The frontend must remain disabled until its Google AI Studio build environment supplies `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_SUPABASE_ENABLE_LIVE=true`.
+- The tracked `.env.production` supplies `VITE_SUPABASE_URL`, the public `VITE_SUPABASE_ANON_KEY` publishable key, and `VITE_SUPABASE_ENABLE_LIVE=true`. Google AI Studio must sync `main` and build in production mode to load this configuration.
 - Test the citizen, provider, and administrator roles with real test accounts after the latest app build is published. Do not use real sensitive citizen records for first-pass testing.

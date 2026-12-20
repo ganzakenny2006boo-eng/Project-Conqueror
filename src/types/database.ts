@@ -73,10 +73,25 @@ export interface ServiceRow {
   created_at: string;
 }
 
+export interface SupportCategoryRow {
+  id: string;
+  code: string;
+  name_en: string;
+  name_rw: string;
+  name_fr: string;
+  description_en: string;
+  description_rw: string;
+  description_fr: string;
+  display_order: number;
+  active: boolean;
+  created_at: string;
+}
+
 export interface RequestRow {
   id: string;
   citizen_id: string;
   service_id: string | null;
+  support_category_id: string | null;
   reference_number: string;
   description: string;
   status: string;

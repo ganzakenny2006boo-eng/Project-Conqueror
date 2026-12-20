@@ -92,7 +92,7 @@ export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
     area: 'public',
     feature: 'Support Provider application submission (/apply/provider)',
     requirement:
-      'Create a provider_applications table (or secure Edge Function) with RLS allowing public/authenticated submission and admin review before creating organizations rows.',
+      'Production provider_applications storage and review/publish RPCs exist. The public application form remains intentionally disabled until provider onboarding agreements and evidence-review procedures are approved.',
   },
   {
     id: 'otp-first-registration-guard',
@@ -106,7 +106,7 @@ export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
     area: 'provider',
     feature: 'Provider staff invitation and onboarding',
     requirement:
-      'Add an organization_invitations table and acceptance RPC so organization_admin users can invite doctor and staff accounts safely.',
+      'Production invitation tables and role-checked invitation/acceptance RPCs exist; the provider portal invitation UI is not yet wired.',
   },
   {
     id: 'individual-referral-assignment',
@@ -120,6 +120,6 @@ export const KNOWN_BACKEND_GAPS: BackendGapItem[] = [
     area: 'admin',
     feature: 'Comprehensive audit logging & auditor read views',
     requirement:
-      'Verify RLS read permissions on audit_logs for auditor/super_admin roles and server-side triggers for sensitive referral and verification mutations.',
+      'Admin/auditor audit-log read policy and SELECT permission are present; remaining work is to review trigger coverage for every sensitive mutation.',
   },
 ];

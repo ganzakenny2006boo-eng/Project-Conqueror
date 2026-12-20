@@ -663,7 +663,7 @@ export function CitizenDashboardPage() {
                         </div>
                         <div>
                           <label htmlFor="req-time" className="block text-xs font-medium text-ink mb-1.5">{t.citizenDashboard.requests.preferredTimeLabel}</label>
-                          <input id="req-time" type="text" value={preferredAppointmentTime} onChange={(e) => setPreferredAppointmentTime(e.target.value)} placeholder="e.g. Morning / 14:00–16:00" className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
+                          <input id="req-time" type="text" value={preferredAppointmentTime} onChange={(e) => setPreferredAppointmentTime(e.target.value)} placeholder={t.citizenDashboard.requests.preferredTimePlaceholder} className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
                         </div>
                         <div>
                           <label htmlFor="req-mode" className="block text-xs font-medium text-ink mb-1.5">{t.citizenDashboard.requests.consultationModeLabel}</label>

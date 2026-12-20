@@ -28,6 +28,7 @@ The database RPCs enforce role, provider verification, and consent checks. The f
 ## Important operating constraints
 
 - **No Support Provider organisations are registered yet.** This is intentional until discussions, verification, and agreements are completed. The public directory will therefore remain empty, and an administrator cannot create a referral ticket until at least one provider is verified. Citizens can still submit and track support requests.
+- The allowlisted super-administrator account is currently inactive because the database requires its initial password to be changed. The app now detects this state and routes the administrator through the deployed `complete-admin-password-setup` Edge Function. After the AI Studio sync, sign in with the current temporary password, set a new password of at least 12 characters, then sign in again. Do not manually set the database membership active.
 - The provider application form remains disabled in the public UI until the organisation's provider onboarding and evidence-review process is ready. The backend application/review functions exist.
 - Provider appointment responses and scheduling currently require an active `organization_admin` account. Individual doctor/staff referral assignment and online staff invitation UI are not yet part of the launch workflow.
 - Notification records can be read; a complete read/unread interaction in every portal has not been confirmed.

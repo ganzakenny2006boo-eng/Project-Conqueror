@@ -282,13 +282,17 @@ export async function fetchCitizenAppointments(citizenId: string): Promise<Servi
   const { data, error } = await client
     .from('appointment_tickets')
     .select(
-      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, organization_response_notes, created_at, updated_at, organization_response'
+      'id, ticket_code, citizen_id, request_id, organization_id, created_by, proposed_appointment_at, confirmed_appointment_at, appointment_location, agreed_price, currency, price_decision, doctor_response, status, organization_response_notes, created_at, updated_at, organization_response, organizations(name)'
     )
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
   if (error) return { data: null, error: classifySupabaseError(error) };
-  return { data: (data ?? []) as AppointmentTicketRow[], error: null };
+  const mapped = (data ?? []).map((row: Record<string, unknown>) => ({
+    ...row,
+    organization_name: (row.organizations as { name?: string } | null)?.name ?? null,
+  })) as AppointmentTicketRow[];
+  return { data: mapped, error: null };
 }
 
 export async function fetchRequestHistory(requestIds: string[]): Promise<ServiceResult<RequestStatusHistoryRow[]>> {
@@ -492,6 +496,64 @@ export async function fetchAdminAuditLogs(): Promise<ServiceResult<AuditLogRow[]
 
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: (data ?? []) as AuditLogRow[], error: null };
+}
+
+export async function rpcCreateAppointmentTicket(
+  requestId: string,
+  organizationId: string
+): Promise<ServiceResult<{ ticket_id: string; ticket_code: string }>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('create_appointment_ticket', {
+    p_request_id: requestId,
+    p_organization_id: organizationId,
+  });
+
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.ticket_id || !row?.ticket_code) return { data: null, error: 'unavailable' };
+  return { data: row as { ticket_id: string; ticket_code: string }, error: null };
+}
+
+export async function rpcGrantReferralConsent(
+  ticketId: string,
+  language: 'en' | 'rw' | 'fr'
+): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('grant_referral_consent', {
+    p_ticket_id: ticketId,
+    p_language: language,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
+}
+
+export async function rpcDeclineReferralConsent(ticketId: string): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('decline_referral_consent', {
+    p_ticket_id: ticketId,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
+}
+
+export async function rpcScheduleAppointment(
+  ticketId: string,
+  proposedAt: string,
+  location: string
+): Promise<ServiceResult<string>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+  const { data, error } = await client.rpc('schedule_appointment', {
+    p_ticket_id: ticketId,
+    p_proposed_appointment_at: proposedAt,
+    p_location: location,
+  });
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  return { data: String(data), error: null };
 }
 
 export async function rpcDecideAppointmentPrice(

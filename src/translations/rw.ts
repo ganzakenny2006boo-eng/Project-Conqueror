@@ -247,8 +247,8 @@ export const rw: TranslationDictionary = {
     unifiedPortalNote:
       'Ibigo byose n’inzobere zemejwe bakorera mu rubuga rumwe rw’Abatanga Ubufasha.',
     backendNoticeTitle: 'Ubusabe bw’Abatanga Ubufasha',
-    backendNoticeBody: 'Ubusabe bw’abatanga ubufasha ntiburafungurwa ubu. Nyamuneka muzongere mugenzure vuba.',
-    readinessTitle: 'Amakuru Akenewe Igihe Ubusabe Buzafungurwa',
+    backendNoticeBody: 'Ohereza ubusabe bwawe ukoresheje iyi fishi. Kohereza ubusabe ntibivuze ko bwemewe cyangwa ko uzahita ugaragara ku rubuga rusange.',
+    readinessTitle: 'Ifishi yo gusaba kwiyandikisha nk’umutanga ubufasha',
     fields: {
       organizationName: 'Izina ry’ikigo cyangwa inzobere',
       providerType: 'Ubwoko bw’umutanga ubufasha',
@@ -265,7 +265,7 @@ export const rw: TranslationDictionary = {
       address: 'Akarere, Umurenge, Aderesi mu Rwanda',
       description: 'Sobanura muri make serivisi z’ubuzima bwo mu mutwe mutanga n’indimi mukoresha',
     },
-    submitDisabledLabel: 'Ubusabe Burafunzwe Ubu',
+    submitDisabledLabel: 'Ohereza ubusabe',
   },
   citizenDashboard: {
     title: 'Ikibaho cy’Umuturage',

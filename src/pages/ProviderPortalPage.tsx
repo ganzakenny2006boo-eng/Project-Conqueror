@@ -114,9 +114,11 @@ export function ProviderPortalPage() {
         return detail.data ? ([ticket.id, detail.data] as const) : null;
       })
     );
-    setReferralDetails(
-      Object.fromEntries(detailResults.filter((entry): entry is NonNullable<typeof entry> => entry !== null))
-    );
+    const detailsByTicket: Record<string, ProviderReferralDetails> = {};
+    for (const entry of detailResults) {
+      if (entry) detailsByTicket[entry[0]] = entry[1];
+    }
+    setReferralDetails(detailsByTicket);
     setAppointments(appRes.data ?? []);
     setServices(srvRes.data ?? []);
     setStaff(staffRes.data ?? []);

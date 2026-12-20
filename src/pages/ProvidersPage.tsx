@@ -109,7 +109,7 @@ export function ProvidersPage() {
         <EmptyState
           title={t.providersPage.emptyTitle}
           description={t.providersPage.emptyBody}
-          primaryAction={{ label: t.providersPage.emptyActionServices, to: '/services' }}
+          primaryAction={{ label: t.providersPage.emptyActionRequest, to: '/auth/citizen' }}
           secondaryAction={{ label: t.providersPage.emptyActionApply, to: '/apply/provider' }}
         />
       ) : (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BackendNotice } from '../components/BackendNotice';
+import { ProviderApplicationsPanel } from '../components/ProviderApplicationsPanel';
 import { BrandEmblem } from '../components/BrandMark';
 import { appointmentStatusTone, ErrorBanner, StatusText } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
@@ -25,7 +26,7 @@ import type {
   ServiceRow,
 } from '../types/database';
 
-type AdminTab = 'overview' | 'providers' | 'services' | 'requests' | 'appointments' | 'audit';
+type AdminTab = 'overview' | 'providerApplications' | 'providers' | 'services' | 'requests' | 'appointments' | 'audit';
 
 export function AdminPortalPage() {
   const { t } = useLanguage();
@@ -52,6 +53,7 @@ export function AdminPortalPage() {
 
   const isSuperAdmin = adminRole === 'super_admin';
   const isAuditor = adminRole === 'auditor';
+  const applicationTabLabel = t.meta.languageName === 'Français' ? 'Candidatures' : t.meta.languageName === 'Ikinyarwanda' ? 'Ubusabe' : 'Applications';
 
   const loadAdminData = useCallback(async () => {
     if (!adminRole) return;
@@ -170,6 +172,7 @@ export function AdminPortalPage() {
 
   const navItems: { id: AdminTab; label: string; visible: boolean }[] = [
     { id: 'overview', label: t.adminPortal.nav.overview, visible: true },
+    { id: 'providerApplications', label: applicationTabLabel, visible: adminRole === 'super_admin' || adminRole === 'coordinator' },
     { id: 'providers', label: t.adminPortal.nav.providers, visible: canSeeProvidersAndServices },
     { id: 'services', label: t.adminPortal.nav.services, visible: canSeeProvidersAndServices },
     { id: 'requests', label: t.adminPortal.nav.requests, visible: true },
@@ -271,6 +274,8 @@ export function AdminPortalPage() {
                   />
                 </div>
               )}
+
+              {activeTab === 'providerApplications' && (adminRole === 'super_admin' || adminRole === 'coordinator') && <ProviderApplicationsPanel />}
 
               {activeTab === 'providers' && (
                 <div className="space-y-4">

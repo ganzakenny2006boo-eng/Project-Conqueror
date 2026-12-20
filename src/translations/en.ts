@@ -305,6 +305,7 @@ export const en: TranslationDictionary = {
       descriptionPlaceholder: 'Briefly describe the support you are seeking. Avoid unnecessary sensitive details.',
       preferredDateLabel: 'Preferred appointment date (optional)',
       preferredTimeLabel: 'Preferred time or time range (optional)',
+      preferredTimePlaceholder: 'e.g. Morning or 14:00–16:00',
       consultationModeLabel: 'Preferred consultation method',
       consultationModeOptions: { inPerson: 'In person', online: 'Online', either: 'Either is suitable' },
       preferredLocationLabel: 'Preferred district or area (optional)',

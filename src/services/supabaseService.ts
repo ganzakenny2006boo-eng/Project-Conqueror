@@ -206,7 +206,7 @@ export async function createCitizenRequest(payload: {
       affordability_note: payload.affordability_note?.trim() || null,
       status: 'Pending',
     })
-    .select('id, citizen_id, service_id, reference_number, description, status, created_at, updated_at')
+    .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .single();
 
   if (error) return { data: null, error: classifySupabaseError(error) };

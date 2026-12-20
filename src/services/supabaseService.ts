@@ -14,6 +14,7 @@ import type {
   OrganizationRow,
   PriceDecision,
   PublicServiceWithProvider,
+  ProviderReferralDetails,
   RequestRow,
   RequestStatusHistoryRow,
   ServiceRow,
@@ -395,6 +396,21 @@ export async function fetchProviderAppointments(
 
   if (error) return { data: null, error: classifySupabaseError(error) };
   return { data: (data ?? []) as AppointmentTicketRow[], error: null };
+}
+
+export async function fetchProviderReferralDetails(
+  ticketId: string
+): Promise<ServiceResult<ProviderReferralDetails>> {
+  const client = getSupabaseClient();
+  if (!client) return disabledResult();
+
+  const { data, error } = await client.rpc('get_provider_referral_details', {
+    p_ticket_id: ticketId,
+  });
+
+  if (error) return { data: null, error: classifySupabaseError(error) };
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: (row as ProviderReferralDetails | undefined) ?? null, error: null };
 }
 
 export async function fetchProviderStaffMembers(

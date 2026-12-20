@@ -9,6 +9,7 @@ import {
   createCitizenRequest,
   fetchAccountNotifications,
   fetchActivePublicServices,
+  fetchActiveSupportCategories,
   fetchAppointmentHistory,
   fetchCitizenAppointments,
   fetchCitizenConsentRecords,
@@ -35,6 +36,7 @@ import type {
   PublicServiceWithProvider,
   RequestRow,
   RequestStatusHistoryRow,
+  SupportCategoryRow,
 } from '../types/database';
 
 type CitizenTab =
@@ -73,9 +75,11 @@ export function CitizenDashboardPage() {
   const [appointmentHistory, setAppointmentHistory] = useState<AppointmentTicketHistoryRow[]>([]);
   const [providers, setProviders] = useState<OrganizationRow[]>([]);
   const [services, setServices] = useState<PublicServiceWithProvider[]>([]);
+  const [supportCategories, setSupportCategories] = useState<SupportCategoryRow[]>([]);
 
   // New request form
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedSupportCategoryId, setSelectedSupportCategoryId] = useState<string>('');
   const [requestDescription, setRequestDescription] = useState('');
   const [preferredAppointmentDate, setPreferredAppointmentDate] = useState('');
   const [preferredAppointmentTime, setPreferredAppointmentTime] = useState('');
@@ -110,7 +114,7 @@ export function CitizenDashboardPage() {
     setAppointmentsError(null);
     setWithdrawError(null);
 
-    const [reqRes, conRes, appRes, notifRes, accNotifRes, provRes, srvRes] = await Promise.all([
+    const [reqRes, conRes, appRes, notifRes, accNotifRes, provRes, srvRes, categoryRes] = await Promise.all([
       fetchCitizenRequests(citizenProfile.id),
       fetchCitizenConsentRecords(citizenProfile.id),
       fetchCitizenAppointments(citizenProfile.id),
@@ -118,6 +122,7 @@ export function CitizenDashboardPage() {
       fetchAccountNotifications(user.id),
       fetchVerifiedProviders(),
       fetchActivePublicServices(),
+      fetchActiveSupportCategories(),
     ]);
 
     if (appRes.error) {
@@ -130,7 +135,8 @@ export function CitizenDashboardPage() {
       notifRes.error ||
       accNotifRes.error ||
       provRes.error ||
-      srvRes.error;
+      srvRes.error ||
+      categoryRes.error;
     if (firstError) setError(formatServiceError(firstError, t));
 
     const reqRows = reqRes.data ?? [];
@@ -142,6 +148,7 @@ export function CitizenDashboardPage() {
     setAccountNotifications(accNotifRes.data ?? []);
     setProviders(provRes.data ?? []);
     setServices(srvRes.data ?? []);
+    setSupportCategories(categoryRes.data ?? []);
 
     const [reqHistRes, appHistRes] = await Promise.all([
       fetchRequestHistory(reqRows.map((r) => r.id)),
@@ -162,6 +169,11 @@ export function CitizenDashboardPage() {
     setError(null);
     setActionMessage(null);
 
+    if (!selectedSupportCategoryId) {
+      setError(t.citizenDashboard.requests.categoryRequired);
+      return;
+    }
+
     if (!requestDescription.trim()) {
       setError(t.common.requiredField);
       return;
@@ -171,6 +183,7 @@ export function CitizenDashboardPage() {
     const res = await createCitizenRequest({
       citizen_id: citizenProfile.id,
       service_id: selectedServiceId || null,
+      support_category_id: selectedSupportCategoryId,
       reference_number: generateReferenceNumber(),
       description: requestDescription.trim(),
       preferred_appointment_date: preferredAppointmentDate || null,
@@ -188,6 +201,7 @@ export function CitizenDashboardPage() {
 
     setRequestDescription('');
     setSelectedServiceId('');
+    setSelectedSupportCategoryId('');
     setPreferredAppointmentDate('');
     setPreferredAppointmentTime('');
     setPreferredConsultationMode('');
@@ -504,6 +518,28 @@ export function CitizenDashboardPage() {
                       {t.citizenDashboard.requests.newRequestTitle}
                     </h2>
                     <form onSubmit={handleSubmitRequest} className="space-y-4">
+                      <div>
+                        <label htmlFor="req-support-category" className="block text-xs font-medium text-ink mb-1.5">
+                          {t.citizenDashboard.requests.supportCategoryLabel}
+                        </label>
+                        <select
+                          id="req-support-category"
+                          required
+                          value={selectedSupportCategoryId}
+                          onChange={(e) => setSelectedSupportCategoryId(e.target.value)}
+                          className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                        >
+                          <option value="">{t.citizenDashboard.requests.supportCategoryPlaceholder}</option>
+                          {supportCategories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {language === 'rw' ? category.name_rw : language === 'fr' ? category.name_fr : category.name_en}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                          {t.citizenDashboard.requests.categoryHelp}
+                        </p>
+                      </div>
                       <div>
                         <label htmlFor="req-service" className="block text-xs font-medium text-ink mb-1.5">
                           {t.citizenDashboard.requests.serviceSelectLabel}

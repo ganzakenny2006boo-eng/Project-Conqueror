@@ -195,6 +195,11 @@ export interface ProviderReferralDetails {
   request_description: string;
   service_name: string | null;
   request_created_at: string;
+  preferred_appointment_date: string | null;
+  preferred_appointment_time: string | null;
+  preferred_consultation_mode: 'in_person' | 'online' | 'either' | null;
+  preferred_location: string | null;
+  affordability_note: string | null;
 }
 
 export interface AppointmentTicketRow {

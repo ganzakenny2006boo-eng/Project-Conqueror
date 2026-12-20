@@ -247,6 +247,7 @@ export interface TranslationDictionary {
       descriptionPlaceholder: string;
       preferredDateLabel: string;
       preferredTimeLabel: string;
+      preferredTimePlaceholder: string;
       consultationModeLabel: string;
       consultationModeOptions: { inPerson: string; online: string; either: string };
       preferredLocationLabel: string;

@@ -1,6 +1,10 @@
 export interface RpcSignatureSpec {
   name:
     | 'confirm_appointment'
+    | 'create_appointment_ticket'
+    | 'decline_referral_consent'
+    | 'grant_referral_consent'
+    | 'schedule_appointment'
     | 'decide_appointment_price'
     | 'is_active_admin'
     | 'get_provider_org_staff'
@@ -13,6 +17,26 @@ export interface RpcSignatureSpec {
 }
 
 export const KNOWN_PUBLIC_RPCS: RpcSignatureSpec[] = [
+  {
+    name: 'create_appointment_ticket',
+    params: ['p_request_id', 'p_organization_id'],
+    description: 'Creates a draft referral ticket for an active support request and a verified provider.',
+  },
+  {
+    name: 'grant_referral_consent',
+    params: ['p_ticket_id', 'p_language'],
+    description: 'Records explicit citizen consent and sends the referral to the verified provider.',
+  },
+  {
+    name: 'decline_referral_consent',
+    params: ['p_ticket_id'],
+    description: 'Records that the citizen declined the proposed referral and prevents provider access.',
+  },
+  {
+    name: 'schedule_appointment',
+    params: ['p_ticket_id', 'p_proposed_appointment_at', 'p_location'],
+    description: 'Allows an authorised provider administrator to propose a schedule after price acceptance.',
+  },
   {
     name: 'withdraw_referral_consent',
     params: ['p_consent_id'],

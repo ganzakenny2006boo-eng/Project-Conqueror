@@ -302,6 +302,10 @@ export const rw: TranslationDictionary = {
       title: 'Koherezwa & Inyandiko z’Uburenganzira',
       subtitle: 'Inyandiko z’uburenganzira zigena niba amakuru y’ubusabe bwawe asangizwa Umutanga Ubufasha.',
       providerLabel: 'Umutanga Ubufasha',
+      consentPrompt: 'Umutanga Ubufasha yatoranyijwe ku busabe bwawe. Hitamo niba wemera ko amakuru y’ubusabe bwawe asangizwa uwo mutanga ubufasha.',
+      consentDetails: 'Niwemera, amakuru y’ubusabe bwawe azasangizwa uyu Mutanga Ubufasha wemejwe kugira ngo ayasuzume agusubize. Ushobora gukuraho ubu burenganzira nyuma.',
+      grantConsentButton: 'Emera gusangiza amakuru',
+      declineConsentButton: 'Ntusangize amakuru',
       consentGivenLabel: 'Uburenganzira bwatanzwe',
       consentWithdrawnLabel: 'Uburenganzira bwavanyweho',
       consentedAtLabel: 'Bwatanzwe ku wa',
@@ -405,6 +409,12 @@ export const rw: TranslationDictionary = {
       notesLabel: 'Ibisobanuro by’igisubizo',
       submitResponse: 'Ohereza Igisubizo',
     },
+    scheduleForm: {
+      notice: 'Umuturage yemeye igiciro cyatanzwe. Tanga itariki, isaha n’aho gahunda izabera kugira ngo ubuyobozi bw’urubuga bibyemeze.',
+      dateLabel: 'Itariki n’isaha biteganyijwe',
+      locationLabel: 'Aho gahunda izabera',
+      submitButton: 'Ohereza gahunda iteganyijwe',
+    },
     emptyReferrals: 'Nta busabe buhuje n’uburenganzira bwahawe ikigo cyanyu buraboneka.',
     emptyNotifications: 'Nta butumwa bwa konti y’umutanga ubufasha buraboneka.',
     emptyServices: 'Nta serivisi zirashyirwa ku kigo cyanyu.',
@@ -435,6 +445,13 @@ export const rw: TranslationDictionary = {
     appointmentsBlockedNotice:
       'Amakuru ya gahunda ntashobora gufungurwa ubu. Nyamuneka uzongere ugerageze nyuma.',
     sendToOrgButton: 'Ohereza ku Kigo',
+    requestActions: {
+      providerLabel: 'Umutanga Ubufasha wemejwe',
+      selectProviderPlaceholder: 'Hitamo Umutanga Ubufasha wemejwe',
+      createReferralButton: 'Kora inyandiko yo kohereza ubusabe',
+      ticketCreated: 'Inyandiko yo kohereza ubusabe yakozwe. Umuturage agomba kubanza kuyisuzuma no gutanga uburenganzira mbere y’uko ikigo kibona amakuru.',
+      noVerifiedProvidersNotice: 'Nta Batanga Ubufasha bemejwe barandikwa kugeza ubu. Ntibishoboka gukora inyandiko yo kohereza ubusabe hataraboneka uwemejwe.',
+    },
     appointmentActions: {
       proposePriceLabel: 'Igiciro Gitangwa',
       currencyLabel: 'Ifaranga',

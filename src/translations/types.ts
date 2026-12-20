@@ -244,6 +244,10 @@ export interface TranslationDictionary {
       title: string;
       subtitle: string;
       providerLabel: string;
+      consentPrompt: string;
+      consentDetails: string;
+      grantConsentButton: string;
+      declineConsentButton: string;
       consentGivenLabel: string;
       consentWithdrawnLabel: string;
       consentedAtLabel: string;
@@ -331,6 +335,12 @@ export interface TranslationDictionary {
       notesLabel: string;
       submitResponse: string;
     };
+    scheduleForm: {
+      notice: string;
+      dateLabel: string;
+      locationLabel: string;
+      submitButton: string;
+    };
     emptyReferrals: string;
     emptyNotifications: string;
     emptyServices: string;
@@ -359,6 +369,13 @@ export interface TranslationDictionary {
     superAdminOnlyNotice: string;
     appointmentsBlockedNotice: string;
     sendToOrgButton: string;
+    requestActions: {
+      providerLabel: string;
+      selectProviderPlaceholder: string;
+      createReferralButton: string;
+      ticketCreated: string;
+      noVerifiedProvidersNotice: string;
+    };
     appointmentActions: {
       proposePriceLabel: string;
       currencyLabel: string;

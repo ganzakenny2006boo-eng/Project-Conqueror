@@ -159,6 +159,7 @@ export interface AppointmentTicketRow {
   created_at: string;
   updated_at: string;
   organization_response: OrganizationResponse;
+  organization_name?: string | null;
 }
 
 export interface AppointmentTicketHistoryRow {

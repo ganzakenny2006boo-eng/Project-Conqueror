@@ -11,6 +11,7 @@ import {
   fetchAdminRequests,
   fetchAdminServices,
   rpcConfirmAppointment,
+  rpcCreateAppointmentTicket,
   rpcProposeAppointmentPrice,
   rpcSendAppointmentToOrganization,
   type SafeServiceError,
@@ -47,6 +48,7 @@ export function AdminPortalPage() {
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
   const [confirmDates, setConfirmDates] = useState<Record<string, string>>({});
   const [confirmLocations, setConfirmLocations] = useState<Record<string, string>>({});
+  const [providerChoices, setProviderChoices] = useState<Record<string, string>>({});
 
   const isSuperAdmin = adminRole === 'super_admin';
   const isAuditor = adminRole === 'auditor';
@@ -60,9 +62,7 @@ export function AdminPortalPage() {
 
     const canReadOversightData = isSuperAdmin || isAuditor;
     const [orgRes, srvRes, reqRes, appRes] = await Promise.all([
-      canReadOversightData
-        ? fetchAdminOrganizations()
-        : Promise.resolve({ data: [], error: null }),
+      fetchAdminOrganizations(),
       canReadOversightData
         ? fetchAdminServices()
         : Promise.resolve({ data: [], error: null }),
@@ -94,6 +94,24 @@ export function AdminPortalPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  const handleCreateReferralTicket = async (requestId: string) => {
+    if (isAuditor) return;
+    const organizationId = providerChoices[requestId];
+    if (!organizationId) {
+      setError(t.common.requiredField);
+      return;
+    }
+    setError(null);
+    setActionMessage(null);
+    const res = await rpcCreateAppointmentTicket(requestId, organizationId);
+    if (res.error) {
+      setError(formatServiceError(res.error, t));
+      return;
+    }
+    setActionMessage(t.adminPortal.requestActions.ticketCreated);
+    await loadAdminData();
+  };
 
   const handleSendToOrganization = async (ticketId: string) => {
     if (isAuditor) return;
@@ -332,6 +350,35 @@ export function AdminPortalPage() {
                             <StatusText label={req.status} tone="neutral" />
                           </div>
                           <p className="text-xs text-ink-muted">{req.description}</p>
+                          {!isAuditor && (
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                              <label className="sr-only" htmlFor={"provider-for-" + req.id}>
+                                {t.adminPortal.requestActions.providerLabel}
+                              </label>
+                              <select
+                                id={"provider-for-" + req.id}
+                                value={providerChoices[req.id] ?? ""}
+                                onChange={(e) => setProviderChoices((prev) => ({ ...prev, [req.id]: e.target.value }))}
+                                className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                              >
+                                <option value="">{t.adminPortal.requestActions.selectProviderPlaceholder}</option>
+                                {organizations.filter((org) => org.verified).map((org) => (
+                                  <option key={org.id} value={org.id}>{org.name}</option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!organizations.some((org) => org.verified)}
+                                onClick={() => handleCreateReferralTicket(req.id)}
+                                className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {t.adminPortal.requestActions.createReferralButton}
+                              </button>
+                            </div>
+                          )}
+                          {organizations.every((org) => !org.verified) && !isAuditor && (
+                            <p className="text-xs text-ink-muted">{t.adminPortal.requestActions.noVerifiedProvidersNotice}</p>
+                          )}
                         </div>
                       ))}
                     </div>

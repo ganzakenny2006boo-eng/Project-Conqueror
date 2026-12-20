@@ -17,6 +17,8 @@ import {
   fetchRequestHistory,
   fetchVerifiedProviders,
   rpcDecideAppointmentPrice,
+  rpcGrantReferralConsent,
+  rpcDeclineReferralConsent,
   type SafeServiceError,
   updateCitizenProfile,
   withdrawCitizenConsent,
@@ -52,7 +54,7 @@ function generateReferenceNumber(): string {
 }
 
 export function CitizenDashboardPage() {
-  const { t, setLanguage } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const { user, citizenProfile, refreshAccountRole } = useAuth();
 
   const [activeTab, setActiveTab] = useState<CitizenTab>('overview');
@@ -193,6 +195,20 @@ export function CitizenDashboardPage() {
           ? t.citizenDashboard.referrals.withdrawPermissionNotice
           : formatServiceError(res.error, t)
       );
+      return;
+    }
+    setActionMessage(t.common.successSaved);
+    await loadDashboardData();
+  };
+
+  const handleReferralConsent = async (ticketId: string, decision: 'grant' | 'decline') => {
+    setError(null);
+    setActionMessage(null);
+    const res = decision === 'grant'
+      ? await rpcGrantReferralConsent(ticketId, language)
+      : await rpcDeclineReferralConsent(ticketId);
+    if (res.error) {
+      setError(formatServiceError(res.error, t));
       return;
     }
     setActionMessage(t.common.successSaved);
@@ -731,6 +747,36 @@ export function CitizenDashboardPage() {
                                 </dd>
                               </div>
                             </dl>
+
+                            {ticket.status === 'Draft' && (
+                              <div className="border-t border-border pt-4 space-y-3">
+                                <p className="text-sm font-semibold text-ink">
+                                  {t.citizenDashboard.referrals.consentPrompt}
+                                </p>
+                                {ticket.organization_name && (
+                                  <p className="text-sm text-ink-muted">{t.citizenDashboard.referrals.providerLabel}: {ticket.organization_name}</p>
+                                )}
+                                <p className="text-xs leading-relaxed text-ink-muted">
+                                  {t.citizenDashboard.referrals.consentDetails}
+                                </p>
+                                <div className="flex flex-wrap gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReferralConsent(ticket.id, 'grant')}
+                                    className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+                                  >
+                                    {t.citizenDashboard.referrals.grantConsentButton}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReferralConsent(ticket.id, 'decline')}
+                                    className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-medium text-ink hover:border-brand"
+                                  >
+                                    {t.citizenDashboard.referrals.declineConsentButton}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
 
                             {ticket.organization_response_notes && (
                               <p className="text-xs leading-relaxed text-ink-muted border-t border-border pt-3">

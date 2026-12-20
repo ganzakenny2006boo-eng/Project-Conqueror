@@ -302,6 +302,10 @@ export const en: TranslationDictionary = {
       title: 'My Referrals & Consent Records',
       subtitle: 'Consent records determine whether your request details may be shared with a Support Provider.',
       providerLabel: 'Support Provider',
+      consentPrompt: 'A Support Provider has been proposed for your request. Decide whether you want to share your request details.',
+      consentDetails: 'If you agree, your request information will be shared with this verified provider so they can review and respond. You can withdraw consent later.',
+      grantConsentButton: 'Share request and consent',
+      declineConsentButton: 'Do not share',
       consentGivenLabel: 'Consent Given',
       consentWithdrawnLabel: 'Consent Withdrawn',
       consentedAtLabel: 'Consented on',
@@ -406,6 +410,12 @@ export const en: TranslationDictionary = {
       notesLabel: 'Response Notes',
       submitResponse: 'Send Response',
     },
+    scheduleForm: {
+      notice: 'The citizen accepted the proposed fee. Submit a proposed appointment date, time and location for platform confirmation.',
+      dateLabel: 'Proposed date and time',
+      locationLabel: 'Proposed location',
+      submitButton: 'Submit proposed schedule',
+    },
     emptyReferrals: 'No consented referrals or appointment tickets assigned to your organisation.',
     emptyNotifications: 'No account notifications for your provider account.',
     emptyServices: 'No services registered for your organisation yet.',
@@ -436,6 +446,13 @@ export const en: TranslationDictionary = {
     appointmentsBlockedNotice:
       'Appointment records are temporarily unavailable. Please try again later.',
     sendToOrgButton: 'Send to Organization',
+    requestActions: {
+      providerLabel: 'Verified Support Provider',
+      selectProviderPlaceholder: 'Select a verified provider',
+      createReferralButton: 'Create referral ticket',
+      ticketCreated: 'Referral ticket created. The citizen must review and give consent before provider access.',
+      noVerifiedProvidersNotice: 'No verified Support Providers are registered yet. A referral ticket cannot be created until one is verified.',
+    },
     appointmentActions: {
       proposePriceLabel: 'Proposed Fee',
       currencyLabel: 'Currency',

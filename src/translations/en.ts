@@ -247,8 +247,8 @@ export const en: TranslationDictionary = {
     unifiedPortalNote:
       'All approved organisations and independent professionals operate within one unified Support Provider Portal.',
     backendNoticeTitle: 'Provider Applications',
-    backendNoticeBody: 'Provider applications are not currently open. Please check again soon.',
-    readinessTitle: 'Information Needed When Applications Open',
+    backendNoticeBody: 'Submit your application below. Submission does not guarantee approval or public listing.',
+    readinessTitle: 'Provider application form',
     fields: {
       organizationName: 'Organisation or practitioner name',
       providerType: 'Provider type',
@@ -265,7 +265,7 @@ export const en: TranslationDictionary = {
       address: 'District, Sector, Street address in Rwanda',
       description: 'Briefly describe your mental-health support services and languages offered',
     },
-    submitDisabledLabel: 'Applications Currently Closed',
+    submitDisabledLabel: 'Submit application',
   },
   citizenDashboard: {
     title: 'Citizen Dashboard',

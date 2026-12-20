@@ -713,6 +713,46 @@ export function CitizenDashboardPage() {
                               <StatusText label={req.status} tone="neutral" />
                             </div>
                             <p className="text-sm leading-relaxed text-ink-muted">{req.description}</p>
+                            {(req.preferred_appointment_date || req.preferred_appointment_time || req.preferred_consultation_mode || req.preferred_location || req.affordability_note) && (
+                              <dl className="grid gap-2 border-t border-border pt-3 text-xs sm:grid-cols-2">
+                                {req.preferred_appointment_date && (
+                                  <div>
+                                    <dt className="font-medium text-ink-muted">{t.citizenDashboard.requests.preferredDateLabel}</dt>
+                                    <dd className="mt-0.5 text-ink">{req.preferred_appointment_date}</dd>
+                                  </div>
+                                )}
+                                {req.preferred_appointment_time && (
+                                  <div>
+                                    <dt className="font-medium text-ink-muted">{t.citizenDashboard.requests.preferredTimeLabel}</dt>
+                                    <dd className="mt-0.5 text-ink">{req.preferred_appointment_time}</dd>
+                                  </div>
+                                )}
+                                {req.preferred_consultation_mode && (
+                                  <div>
+                                    <dt className="font-medium text-ink-muted">{t.citizenDashboard.requests.consultationModeLabel}</dt>
+                                    <dd className="mt-0.5 text-ink">
+                                      {req.preferred_consultation_mode === 'in_person'
+                                        ? t.citizenDashboard.requests.consultationModeOptions.inPerson
+                                        : req.preferred_consultation_mode === 'online'
+                                          ? t.citizenDashboard.requests.consultationModeOptions.online
+                                          : t.citizenDashboard.requests.consultationModeOptions.either}
+                                    </dd>
+                                  </div>
+                                )}
+                                {req.preferred_location && (
+                                  <div>
+                                    <dt className="font-medium text-ink-muted">{t.citizenDashboard.requests.preferredLocationLabel}</dt>
+                                    <dd className="mt-0.5 text-ink">{req.preferred_location}</dd>
+                                  </div>
+                                )}
+                                {req.affordability_note && (
+                                  <div className="sm:col-span-2">
+                                    <dt className="font-medium text-ink-muted">{t.citizenDashboard.requests.affordabilityLabel}</dt>
+                                    <dd className="mt-0.5 text-ink">{req.affordability_note}</dd>
+                                  </div>
+                                )}
+                              </dl>
+                            )}
                             <p className="text-xs text-ink-muted tabular-nums">
                               {t.citizenDashboard.requests.createdLabel}:{' '}
                               {new Date(req.created_at).toLocaleString()}

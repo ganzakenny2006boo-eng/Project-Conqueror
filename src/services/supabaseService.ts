@@ -223,15 +223,22 @@ export async function withdrawCitizenConsent(
   const client = getSupabaseClient();
   if (!client) return disabledResult();
 
+  // Use the transactional SECURITY DEFINER RPC so withdrawal also cancels
+  // active referrals, blocks provider access, notifies relevant parties,
+  // and writes the audit/history records atomically.
+  const { error: withdrawalError } = await client.rpc('withdraw_referral_consent', {
+    p_consent_id: consentId,
+  });
+
+  if (withdrawalError) {
+    return { data: null, error: classifySupabaseError(withdrawalError) };
+  }
+
   const { data, error } = await client
     .from('consent_records')
-    .update({
-      consent_given: false,
-      withdrawn_at: new Date().toISOString(),
-    })
+    .select('id, citizen_id, request_id, organization_id, consent_given, consent_text, consented_at, withdrawn_at, created_at')
     .eq('id', consentId)
     .eq('citizen_id', citizenId)
-    .select('id, citizen_id, request_id, organization_id, consent_given, consent_text, consented_at, withdrawn_at, created_at')
     .single();
 
   if (error) return { data: null, error: classifySupabaseError(error) };

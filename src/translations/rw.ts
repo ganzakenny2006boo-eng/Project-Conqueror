@@ -305,6 +305,7 @@ export const rw: TranslationDictionary = {
       descriptionPlaceholder: 'Sobanura muri make ubufasha ukeneye. Irinde gutanga amakuru y’ibanga atari ngombwa.',
       preferredDateLabel: 'Itariki wifuza guhererwaho ubufasha (si itegeko)',
       preferredTimeLabel: 'Isaha cyangwa igihe wifuza (si itegeko)',
+      preferredTimePlaceholder: 'Urugero: mu gitondo cyangwa hagati ya saa 14:00 na 16:00',
       consultationModeLabel: 'Uburyo wifuza guhabwamo ubufasha',
       consultationModeOptions: { inPerson: 'Guhurira imbonankubone', online: 'Kuri interineti', either: 'Uburyo bwombi burashoboka' },
       preferredLocationLabel: 'Akarere cyangwa ahantu wifuza (si itegeko)',

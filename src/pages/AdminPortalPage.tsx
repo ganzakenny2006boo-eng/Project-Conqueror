@@ -62,9 +62,7 @@ export function AdminPortalPage() {
 
     const canReadOversightData = isSuperAdmin || isAuditor;
     const [orgRes, srvRes, reqRes, appRes] = await Promise.all([
-      canReadOversightData
-        ? fetchAdminOrganizations()
-        : Promise.resolve({ data: [], error: null }),
+      fetchAdminOrganizations(),
       canReadOversightData
         ? fetchAdminServices()
         : Promise.resolve({ data: [], error: null }),

@@ -302,6 +302,10 @@ export const fr: TranslationDictionary = {
       title: 'Mes orientations et consentements',
       subtitle: 'Les enregistrements de consentement déterminent l’autorisation de partage avec un Prestataire de soutien.',
       providerLabel: 'Prestataire de soutien',
+      consentPrompt: 'Un Prestataire de soutien a été proposé pour votre demande. Décidez si vous souhaitez partager les informations de votre demande.',
+      consentDetails: 'Si vous acceptez, les informations de votre demande seront partagées avec ce prestataire vérifié afin qu’il puisse les examiner et répondre. Vous pourrez retirer votre consentement ultérieurement.',
+      grantConsentButton: 'Partager la demande et consentir',
+      declineConsentButton: 'Ne pas partager',
       consentGivenLabel: 'Consentement accordé',
       consentWithdrawnLabel: 'Consentement retiré',
       consentedAtLabel: 'Accordé le',
@@ -406,6 +410,12 @@ export const fr: TranslationDictionary = {
       notesLabel: 'Notes de réponse',
       submitResponse: 'Envoyer la réponse',
     },
+    scheduleForm: {
+      notice: 'Le citoyen a accepté le tarif proposé. Soumettez une date, une heure et un lieu proposés pour confirmation par la plateforme.',
+      dateLabel: 'Date et heure proposées',
+      locationLabel: 'Lieu proposé',
+      submitButton: 'Soumettre le rendez-vous proposé',
+    },
     emptyReferrals: 'Aucune orientation autorisée par consentement n’est assignée à votre organisation.',
     emptyNotifications: 'Aucune notification pour votre compte prestataire.',
     emptyServices: 'Aucun service enregistré pour votre organisation.',
@@ -436,6 +446,13 @@ export const fr: TranslationDictionary = {
     appointmentsBlockedNotice:
       'Les dossiers de rendez-vous sont temporairement indisponibles. Veuillez réessayer plus tard.',
     sendToOrgButton: 'Envoyer à l’organisation',
+    requestActions: {
+      providerLabel: 'Prestataire de soutien vérifié',
+      selectProviderPlaceholder: 'Sélectionner un prestataire vérifié',
+      createReferralButton: 'Créer le ticket d’orientation',
+      ticketCreated: 'Ticket créé. Le citoyen doit examiner la proposition et donner son consentement avant tout accès du prestataire.',
+      noVerifiedProvidersNotice: 'Aucun Prestataire de soutien vérifié n’est encore enregistré. Un ticket ne peut être créé qu’après vérification d’un prestataire.',
+    },
     appointmentActions: {
       proposePriceLabel: 'Tarif proposé',
       currencyLabel: 'Devise',

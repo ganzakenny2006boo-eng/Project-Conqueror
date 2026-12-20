@@ -140,7 +140,7 @@ export function ServicesPage() {
         <EmptyState
           title={t.servicesPage.emptyTitle}
           description={t.servicesPage.emptyBody}
-          primaryAction={{ label: t.servicesPage.emptyActionProviders, to: '/providers' }}
+          primaryAction={{ label: t.servicesPage.emptyActionRequest, to: '/auth/citizen' }}
         />
       ) : (
         <div className="grid gap-6 md:grid-cols-2">

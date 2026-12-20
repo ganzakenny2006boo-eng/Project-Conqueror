@@ -130,6 +130,7 @@ export const en: TranslationDictionary = {
     emptyBody:
       'This directory only displays verified Support Providers. Verified hospitals, clinics, NGOs, and specialists will appear here as soon as onboarding and verification are completed.',
     emptyActionServices: 'Browse Services Directory',
+    emptyActionRequest: 'Request support',
     emptyActionApply: 'Provider Application Info',
     contactEmail: 'Email',
     contactPhone: 'Phone',
@@ -148,6 +149,7 @@ export const en: TranslationDictionary = {
     emptyBody:
       'Active services offered by verified Support Providers will appear here automatically. Project Conqueror never displays unverified listings or unconfirmed pricing and schedules.',
     emptyActionProviders: 'View Support Providers',
+    emptyActionRequest: 'Submit a support request',
     providerLabel: 'Support Provider',
     locationLabel: 'Location',
     categoryLabel: 'Category',
@@ -290,7 +292,11 @@ export const en: TranslationDictionary = {
     requests: {
       title: 'My Support Requests',
       newRequestTitle: 'Submit a new support request',
-      serviceSelectLabel: 'Service (optional)',
+      supportCategoryLabel: 'What kind of support are you looking for?',
+      supportCategoryPlaceholder: 'Choose a support category',
+      categoryHelp: 'You can submit a request even if no provider or service is currently listed. The team will review your request and work on an appropriate referral. A provider or appointment is not guaranteed.',
+      categoryRequired: 'Please choose a support category.',
+      serviceSelectLabel: 'Specific provider service (optional)',
       serviceOptionalOption: 'General support request (no specific service selected)',
       descriptionLabel: 'Describe the support you are seeking',
       descriptionPlaceholder: 'Share relevant context safely. Avoid unnecessary third-party personal details.',
@@ -310,7 +316,7 @@ export const en: TranslationDictionary = {
       statusLabel: 'Status',
       createdLabel: 'Submitted',
       emptyTitle: 'No support requests yet',
-      emptyBody: 'Submit a request above when you are ready to connect with a verified Support Provider.',
+      emptyBody: 'You can submit a support request at any time. If no verified provider is currently available for your needs, your request can still be recorded for review and referral follow-up.',
       createdSuccess: 'Your support request has been recorded.',
     },
     referrals: {

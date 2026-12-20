@@ -130,6 +130,7 @@ export const rw: TranslationDictionary = {
     emptyBody:
       'Uru rutonde rugaragaza gusa Abatanga Ubufasha bemejwe. Kugeza ubu nta bemejwe baragaragara; ibitaro, amavuriro, imiryango n’inzobere bizajya bigaragara hano nibimara kwemezwa.',
     emptyActionServices: 'Reba Urutonde rwa Serivisi',
+    emptyActionRequest: 'Saba ubufasha',
     emptyActionApply: 'Amakuru ku Kwiyandikisha',
     contactEmail: 'Imeyili',
     contactPhone: 'Telefoni',
@@ -148,6 +149,7 @@ export const rw: TranslationDictionary = {
     emptyBody:
       'Serivisi zikora zishamikiye ku Batanga Ubufasha bemejwe zizagaragara hano. Project Conqueror ntishyiraho ibiciro cyangwa amasaha atemejwe.',
     emptyActionProviders: 'Reba Abatanga Ubufasha',
+    emptyActionRequest: 'Ohereza ubusabe bw’ubufasha',
     providerLabel: 'Umutanga Ubufasha',
     locationLabel: 'Aho iherereye',
     categoryLabel: 'Icyiciro',
@@ -290,7 +292,11 @@ export const rw: TranslationDictionary = {
     requests: {
       title: 'Ubusabe Bwanjye bw’Ubufasha',
       newRequestTitle: 'Ohereza ubusabe bushya bw’ubufasha',
-      serviceSelectLabel: 'Serivisi (si itegeko)',
+      supportCategoryLabel: 'Ni ubuhe bufasha ukeneye?',
+      supportCategoryPlaceholder: 'Hitamo icyiciro cy’ubufasha',
+      categoryHelp: 'Ushobora kohereza ubusabe n’iyo nta mutanga ubufasha cyangwa serivisi byashyizwe ku rutonde. Itsinda rizasuzuma ubusabe bwawe rishake uko ryaguhuza n’ubufasha bukwiye. Ntabwo bivuze ko uzahita ubona umutanga ubufasha cyangwa gahunda.',
+      categoryRequired: 'Hitamo icyiciro cy’ubufasha.',
+      serviceSelectLabel: 'Serivisi yihariye itangwa n’ikigo (si itegeko)',
       serviceOptionalOption: 'Ubusabe rusange (nta serivisi yihariye ihiswemo)',
       descriptionLabel: 'Sobanura ubufasha wifuza',
       descriptionPlaceholder: 'Tanga amakuru y’ingenzi mu mutekano. Irinde kwandika amakuru atari ngombwa y’abandi bantu.',
@@ -310,7 +316,7 @@ export const rw: TranslationDictionary = {
       statusLabel: 'Imiterere',
       createdLabel: 'Bwoherejwe',
       emptyTitle: 'Nta busabe buraboneka',
-      emptyBody: 'Ohereza ubusabe hejuru igihe witeguye guhuzwa n’Umutanga Ubufasha wemejwe.',
+      emptyBody: 'Ushobora kohereza ubusabe bw’ubufasha igihe icyo ari cyo cyose. N’iyo nta mutanga ubufasha wemejwe uboneka ku byo ukeneye, ubusabe bwawe buracyakirwa kugira ngo busuzumwe kandi hakurikiranwe uko wahuzwa n’ubufasha.',
       createdSuccess: 'Ubusabe bwawe bwabitswe neza.',
     },
     referrals: {

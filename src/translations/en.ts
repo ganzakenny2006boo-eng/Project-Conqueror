@@ -163,6 +163,7 @@ export const en: TranslationDictionary = {
     tabRecovery: 'Recover Password',
     emailLabel: 'Email address',
     passwordLabel: 'Password',
+    currentPasswordLabel: 'Current temporary password',
     confirmPasswordLabel: 'Confirm password',
     fullNameLabel: 'Full name',
     preferredLanguageLabel: 'Preferred language',
@@ -185,6 +186,9 @@ export const en: TranslationDictionary = {
     googleSecurityNote:
       'Google sign-in never automatically assigns Provider or Administrator roles, and will not overwrite existing profiles.',
     livePausedAuthNotice: 'Sign-in is temporarily unavailable. Please try again later.',
+    adminPasswordSetupNotice: 'This administrator account is not active yet. Enter the temporary password you used to sign in, then choose a new password of at least 12 characters. The account will activate only after the secure setup is completed.',
+    adminPasswordMin: 'Choose a new administrator password with at least 12 characters.',
+    adminPasswordSetupSuccess: 'Your administrator password was updated. Sign in again with the new password to activate your administrator session.',
     validation: {
       invalidEmail: 'Please enter a valid email address.',
       passwordMin: 'Password must be at least 8 characters.',

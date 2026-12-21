@@ -142,7 +142,90 @@ create table "public"."notifications" (
   "title" text not null,
   "message" text not null,
   "channel" text,
-  "sent_at" timestamptz
+  "sent_at" timestamptz,
+  "read_at" timestamptz,
+  "created_at" timestamptz default now() not null
+);
+
+create table "public"."organization_members" (
+  "id" uuid default gen_random_uuid() not null,
+  "organization_id" uuid not null,
+  "user_id" uuid not null,
+  "member_role" text not null,
+  "active" boolean default true not null,
+  "created_at" timestamptz default now() not null
+);
+
+create table "public"."organizations" (
+  "id" uuid default gen_random_uuid() not null,
+  "name" text not null,
+  "description" text,
+  "email" text,
+  "phone" text,
+  "website" text,
+  "address" text,
+  "verified" boolean default false not null,
+  "created_at" timestamptz default now() not null,
+  "provider_type" text
+);
+
+create table "public"."provider_applications" (
+  "id" uuid default gen_random_uuid() not null,
+  "applicant_user_id" uuid not null,
+  "organization_name" text not null,
+  "provider_type" text not null,
+  "contact_email" text not null,
+  "phone" text not null,
+  "website" text,
+  "address" text not null,
+  "description" text not null,
+  "registration_reference" text,
+  "professional_credential_reference" text,
+  "application_status" text default 'pending'::text not null,
+  "review_notes" text,
+  "reviewed_by" uuid,
+  "reviewed_at" timestamptz,
+  "organization_id" uuid,
+  "publicly_listed_at" timestamptz,
+  "created_at" timestamptz default now() not null,
+  "updated_at" timestamptz default now() not null
+);
+
+create table "public"."request_status_history" (
+  "id" uuid default gen_random_uuid() not null,
+  "request_id" uuid not null,
+  "old_status" text,
+  "new_status" text not null,
+  "changed_by" uuid,
+  "notes" text,
+  "created_at" timestamptz default now() not null
+);
+
+create table "public"."requests" (
+  "id" uuid default gen_random_uuid() not null,
+  "citizen_id" uuid not null,
+  "service_id" uuid,
+  "reference_number" text not null,
+  "description" text not null,
+  "status" text default 'Pending'::text not null,
+  "preferred_appointment_date" date,
+  "preferred_appointment_time" text,
+  "preferred_consultation_mode" text,
+  "preferred_location" text,
+  "affordability_note" text,
+  "created_at" timestamptz default now() not null,
+  "updated_at" timestamptz default now() not null
+);
+
+create table "public"."services" (
+  "id" uuid default gen_random_uuid() not null,
+  "organization_id" uuid not null,
+  "name" text not null,
+  "description" text,
+  "category" text,
+  "location" text,
+  "active" boolean default false not null,
+  "created_at" timestamptz default now() not null
 );
 
 alter table "private"."account_security" add constraint "account_security_must_change_password_not_null" NOT NULL must_change_password;
@@ -344,6 +427,180 @@ alter table "public"."audit_logs" add constraint "audit_logs_pkey" PRIMARY KEY (
 alter table "public"."citizens" add constraint "citizens_created_at_not_null" NOT NULL created_at;
 
 alter table "public"."citizens" add constraint "citizens_full_name_not_null" NOT NULL full_name;
+
+alter table "public"."citizens" add constraint "citizens_id_fkey" FOREIGN KEY (id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."citizens" add constraint "citizens_id_not_null" NOT NULL id;
+
+alter table "public"."citizens" add constraint "citizens_pkey" PRIMARY KEY (id);
+
+alter table "public"."citizens" add constraint "citizens_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'rw'::text, 'fr'::text])));
+
+alter table "public"."citizens" add constraint "citizens_preferred_language_not_null" NOT NULL preferred_language;
+
+alter table "public"."consent_records" add constraint "consent_records_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."consent_records" add constraint "consent_records_citizen_id_not_null" NOT NULL citizen_id;
+
+alter table "public"."consent_records" add constraint "consent_records_consent_given_not_null" NOT NULL consent_given;
+
+alter table "public"."consent_records" add constraint "consent_records_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."consent_records" add constraint "consent_records_id_not_null" NOT NULL id;
+
+alter table "public"."consent_records" add constraint "consent_records_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table "public"."consent_records" add constraint "consent_records_pkey" PRIMARY KEY (id);
+
+alter table "public"."consent_records" add constraint "consent_records_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE;
+
+alter table "public"."notifications" add constraint "notifications_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."notifications" add constraint "notifications_citizen_id_not_null" NOT NULL citizen_id;
+
+alter table "public"."notifications" add constraint "notifications_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."notifications" add constraint "notifications_id_not_null" NOT NULL id;
+
+alter table "public"."notifications" add constraint "notifications_message_not_null" NOT NULL message;
+
+alter table "public"."notifications" add constraint "notifications_pkey" PRIMARY KEY (id);
+
+alter table "public"."notifications" add constraint "notifications_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL;
+
+alter table "public"."notifications" add constraint "notifications_title_not_null" NOT NULL title;
+
+alter table "public"."organization_members" add constraint "organization_members_active_not_null" NOT NULL active;
+
+alter table "public"."organization_members" add constraint "organization_members_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."organization_members" add constraint "organization_members_id_not_null" NOT NULL id;
+
+alter table "public"."organization_members" add constraint "organization_members_member_role_check" CHECK ((member_role = ANY (ARRAY['organization_admin'::text, 'doctor'::text, 'staff'::text])));
+
+alter table "public"."organization_members" add constraint "organization_members_member_role_not_null" NOT NULL member_role;
+
+alter table "public"."organization_members" add constraint "organization_members_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table "public"."organization_members" add constraint "organization_members_organization_id_not_null" NOT NULL organization_id;
+
+alter table "public"."organization_members" add constraint "organization_members_organization_id_user_id_key" UNIQUE (organization_id, user_id);
+
+alter table "public"."organization_members" add constraint "organization_members_pkey" PRIMARY KEY (id);
+
+alter table "public"."organization_members" add constraint "organization_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."organization_members" add constraint "organization_members_user_id_not_null" NOT NULL user_id;
+
+alter table "public"."organizations" add constraint "organizations_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."organizations" add constraint "organizations_id_not_null" NOT NULL id;
+
+alter table "public"."organizations" add constraint "organizations_name_not_null" NOT NULL name;
+
+alter table "public"."organizations" add constraint "organizations_pkey" PRIMARY KEY (id);
+
+alter table "public"."organizations" add constraint "organizations_verified_not_null" NOT NULL verified;
+
+alter table "public"."provider_applications" add constraint "provider_applications_address_check" CHECK (((char_length(btrim(address)) >= 3) AND (char_length(btrim(address)) <= 300)));
+
+alter table "public"."provider_applications" add constraint "provider_applications_address_not_null" NOT NULL address;
+
+alter table "public"."provider_applications" add constraint "provider_applications_applicant_user_id_fkey" FOREIGN KEY (applicant_user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."provider_applications" add constraint "provider_applications_applicant_user_id_not_null" NOT NULL applicant_user_id;
+
+alter table "public"."provider_applications" add constraint "provider_applications_application_status_check" CHECK ((application_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
+
+alter table "public"."provider_applications" add constraint "provider_applications_application_status_not_null" NOT NULL application_status;
+
+alter table "public"."provider_applications" add constraint "provider_applications_check" CHECK ((((provider_type = 'institution'::text) AND (NULLIF(btrim(registration_reference), ''::text) IS NOT NULL)) OR ((provider_type = 'independent_professional'::text) AND (NULLIF(btrim(professional_credential_reference), ''::text) IS NOT NULL))));
+
+alter table "public"."provider_applications" add constraint "provider_applications_check1" CHECK ((((application_status = 'pending'::text) AND (reviewed_by IS NULL) AND (reviewed_at IS NULL) AND (organization_id IS NULL)) OR ((application_status = 'approved'::text) AND (reviewed_by IS NOT NULL) AND (reviewed_at IS NOT NULL) AND (organization_id IS NOT NULL)) OR ((application_status = 'rejected'::text) AND (reviewed_by IS NOT NULL) AND (reviewed_at IS NOT NULL) AND (organization_id IS NULL))));
+
+alter table "public"."provider_applications" add constraint "provider_applications_contact_email_check" CHECK (((char_length(btrim(contact_email)) >= 5) AND (char_length(btrim(contact_email)) <= 254)));
+
+alter table "public"."provider_applications" add constraint "provider_applications_contact_email_not_null" NOT NULL contact_email;
+
+alter table "public"."provider_applications" add constraint "provider_applications_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."provider_applications" add constraint "provider_applications_description_check" CHECK (((char_length(btrim(description)) >= 20) AND (char_length(btrim(description)) <= 3000)));
+
+alter table "public"."provider_applications" add constraint "provider_applications_description_not_null" NOT NULL description;
+
+alter table "public"."provider_applications" add constraint "provider_applications_id_not_null" NOT NULL id;
+
+alter table "public"."provider_applications" add constraint "provider_applications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id);
+
+alter table "public"."provider_applications" add constraint "provider_applications_organization_name_check" CHECK (((char_length(btrim(organization_name)) >= 2) AND (char_length(btrim(organization_name)) <= 180)));
+
+alter table "public"."provider_applications" add constraint "provider_applications_organization_name_not_null" NOT NULL organization_name;
+
+alter table "public"."provider_applications" add constraint "provider_applications_phone_check" CHECK (((char_length(btrim(phone)) >= 6) AND (char_length(btrim(phone)) <= 40)));
+
+alter table "public"."provider_applications" add constraint "provider_applications_phone_not_null" NOT NULL phone;
+
+alter table "public"."provider_applications" add constraint "provider_applications_pkey" PRIMARY KEY (id);
+
+alter table "public"."provider_applications" add constraint "provider_applications_provider_type_check" CHECK ((provider_type = ANY (ARRAY['institution'::text, 'independent_professional'::text])));
+
+alter table "public"."provider_applications" add constraint "provider_applications_provider_type_not_null" NOT NULL provider_type;
+
+alter table "public"."provider_applications" add constraint "provider_applications_reviewed_by_fkey" FOREIGN KEY (reviewed_by) REFERENCES neon_auth."user"(id);
+
+alter table "public"."provider_applications" add constraint "provider_applications_updated_at_not_null" NOT NULL updated_at;
+
+alter table "public"."request_status_history" add constraint "request_status_history_changed_by_fkey" FOREIGN KEY (changed_by) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
+
+alter table "public"."request_status_history" add constraint "request_status_history_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."request_status_history" add constraint "request_status_history_id_not_null" NOT NULL id;
+
+alter table "public"."request_status_history" add constraint "request_status_history_new_status_not_null" NOT NULL new_status;
+
+alter table "public"."request_status_history" add constraint "request_status_history_pkey" PRIMARY KEY (id);
+
+alter table "public"."request_status_history" add constraint "request_status_history_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE;
+
+alter table "public"."request_status_history" add constraint "request_status_history_request_id_not_null" NOT NULL request_id;
+
+alter table "public"."requests" add constraint "requests_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
+
+alter table "public"."requests" add constraint "requests_citizen_id_not_null" NOT NULL citizen_id;
+
+alter table "public"."requests" add constraint "requests_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."requests" add constraint "requests_description_not_null" NOT NULL description;
+
+alter table "public"."requests" add constraint "requests_id_not_null" NOT NULL id;
+
+alter table "public"."requests" add constraint "requests_pkey" PRIMARY KEY (id);
+
+alter table "public"."requests" add constraint "requests_preferred_consultation_mode_check" CHECK (((preferred_consultation_mode IS NULL) OR (preferred_consultation_mode = ANY (ARRAY['in_person'::text, 'online'::text, 'either'::text]))));
+
+alter table "public"."requests" add constraint "requests_reference_number_key" UNIQUE (reference_number);
+
+alter table "public"."requests" add constraint "requests_reference_number_not_null" NOT NULL reference_number;
+
+alter table "public"."requests" add constraint "requests_service_id_fkey" FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL;
+
+alter table "public"."requests" add constraint "requests_status_not_null" NOT NULL status;
+
+alter table "public"."requests" add constraint "requests_updated_at_not_null" NOT NULL updated_at;
+
+alter table "public"."services" add constraint "services_active_not_null" NOT NULL active;
+
+alter table "public"."services" add constraint "services_created_at_not_null" NOT NULL created_at;
+
+alter table "public"."services" add constraint "services_id_not_null" NOT NULL id;
+
+alter table "public"."services" add constraint "services_name_not_null" NOT NULL name;
+
+alter table "public"."services" add constraint "services_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
+
+alter table "public"."services" add constraint "services_organization_id_not_null" NOT NULL organization_id;
+
+alter table "public"."services" add constraint "services_pkey" PRIMARY KEY (id);
 
 CREATE INDEX idx_provider_staff_invites_email_pending ON private.organization_staff_invitations USING btree (email, status, expires_at);
 
@@ -2195,7 +2452,21 @@ grant SELECT ("channel", "citizen_id", "created_at", "id", "message", "read_at",
 
 grant SELECT ("active", "created_at", "id", "member_role", "organization_id", "user_id") on table "public"."organization_members" to "authenticated";
 
-grant SELECT ("address", "created_at", "description", "email") on table "public"."organizations" to "anonymous";
+grant SELECT ("address", "created_at", "description", "email", "id", "name", "phone", "provider_type", "verified", "website") on table "public"."organizations" to "anonymous";
+
+grant SELECT ("address", "created_at", "description", "email", "id", "name", "phone", "provider_type", "verified", "website") on table "public"."organizations" to "authenticated";
+
+grant SELECT ("address", "applicant_user_id", "application_status", "contact_email", "created_at", "description", "id", "organization_id", "organization_name", "phone", "professional_credential_reference", "provider_type", "publicly_listed_at", "registration_reference", "review_notes", "reviewed_at", "reviewed_by", "updated_at", "website") on table "public"."provider_applications" to "authenticated";
+
+grant SELECT ("changed_by", "created_at", "id", "new_status", "old_status", "request_id") on table "public"."request_status_history" to "authenticated";
+
+grant INSERT ("affordability_note", "citizen_id", "created_at", "description", "id", "preferred_appointment_date", "preferred_appointment_time", "preferred_consultation_mode", "preferred_location", "reference_number", "service_id", "status", "updated_at") on table "public"."requests" to "authenticated";
+
+grant SELECT ("affordability_note", "citizen_id", "created_at", "description", "id", "preferred_appointment_date", "preferred_appointment_time", "preferred_consultation_mode", "preferred_location", "reference_number", "service_id", "status", "updated_at") on table "public"."requests" to "authenticated";
+
+grant SELECT ("active", "category", "created_at", "description", "id", "location", "name", "organization_id") on table "public"."services" to "anonymous";
+
+grant SELECT ("active", "category", "created_at", "description", "id", "location", "name", "organization_id") on table "public"."services" to "authenticated";
 
 grant execute on function "private"."organization_can_read_withdrawal_notification"(p_ticket_id uuid) to authenticated;
 

@@ -382,7 +382,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let mounted = true;
 
-    client.auth.getSession().then(({ data, error }) => {
+    client.auth.getSession().then(({ data, error }: { data: { session: Session | null }; error: unknown }) => {
       if (!mounted) return;
       if (error) {
         setAuthError('unavailable');
@@ -394,7 +394,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       resolveUserContext(data.session?.user ?? null, isRecoverySession, isIncompleteRegistration);
     });
 
-    const { data: listener } = client.auth.onAuthStateChange((event, nextSession) => {
+    const { data: listener } = client.auth.onAuthStateChange((event: string, nextSession: Session | null) => {
       if (!mounted) return;
       const nextRecovery = event === 'PASSWORD_RECOVERY' ? true : isRecoverySession;
       if (event === 'PASSWORD_RECOVERY') {

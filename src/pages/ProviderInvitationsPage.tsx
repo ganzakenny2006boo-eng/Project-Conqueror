@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackendNotice } from '../components/BackendNotice';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useRouter } from '../routes/RouterContext';
 import { Link } from '../routes/RouterContext';
-import { getSupabaseClient } from '../lib/supabaseClient';
 import {
   acceptProviderStaffInvitation,
   declineProviderStaffInvitation,
@@ -46,9 +45,6 @@ export function ProviderInvitationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordConfirmation, setPasswordConfirmation] = useState('');
-  const [passwordBusy, setPasswordBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setRows([]); setLoading(false); return; }
@@ -61,25 +57,6 @@ export function ProviderInvitationsPage() {
   }, [user, t.failed]);
 
   useEffect(() => { void load(); }, [load]);
-
-  const setInitialProviderPassword = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(''); setMessage('');
-    if (password.length < 12) { setError(t.passwordMinimum); return; }
-    if (password !== passwordConfirmation) { setError(t.passwordMismatch); return; }
-    const client = getSupabaseClient();
-    if (!client) { setError(t.passwordFailed); return; }
-    setPasswordBusy(true);
-    const { data, error: invokeError } = await client.functions.invoke('complete-provider-staff-password-setup', {
-      body: { password },
-    });
-    setPasswordBusy(false);
-    if (invokeError || data?.success !== true) { setError(t.passwordFailed); return; }
-    setPassword(''); setPasswordConfirmation('');
-    setMessage(t.passwordDone);
-    await signOut();
-    navigate('/auth');
-  };
 
   const accept = async (id: string) => {
     setBusyId(id); setError(''); setMessage('');
@@ -138,7 +115,7 @@ export function ProviderInvitationsPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-3">
-                    <button type="button" disabled={busyId===row.id || user?.app_metadata?.must_set_provider_password === true} onClick={()=>void accept(row.id)} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{user?.app_metadata?.must_set_provider_password === true ? t.acceptAfterPassword : t.accept}</button>
+                    <button type="button" disabled={busyId===row.id} onClick={()=>void accept(row.id)} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{t.accept}</button>
                     <button type="button" disabled={busyId===row.id} onClick={()=>void decline(row.id)} className="h-10 rounded-md border border-border px-4 text-sm font-semibold text-ink disabled:opacity-50">{t.decline}</button>
                   </div>
                 </article>)}

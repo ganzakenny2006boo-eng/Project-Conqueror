@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
-import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
+import type { BackendSession as Session, BackendUser as User } from '../lib/backendClient';
+import { getBackendClient, NEON_CONFIG } from '../lib/backendClient';
 import {
   checkIsActiveAdmin,
   checkIsAllowlistedAdminIdentity,
@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { setLanguage } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState<boolean>(SUPABASE_CONFIG.isLiveEnabled);
+  const [loading, setLoading] = useState<boolean>(NEON_CONFIG.isLiveEnabled);
   const [accountKind, setAccountKind] = useState<ResolvedAccountKind>('anonymous');
   const [citizenProfile, setCitizenProfile] = useState<CitizenRow | null>(null);
   const [providerMemberships, setProviderMemberships] = useState<OrganizationMemberRow[]>([]);
@@ -373,7 +373,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, isRecoverySession, isIncompleteRegistration, resolveUserContext]);
 
   useEffect(() => {
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (!client) {
       setLoading(false);
       setAccountKind('anonymous');
@@ -467,7 +467,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id, loading, isRecoverySession, citizenProfile?.preferred_language, setLanguage]);
 
   const signOut = useCallback(async () => {
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (client) {
       await client.auth.signOut();
     }

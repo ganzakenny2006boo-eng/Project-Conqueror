@@ -34,6 +34,6 @@ Writes occur through SECURITY DEFINER functions with explicit role and ownership
 ## Validation and rollout
 
 - The migration was applied successfully to an isolated Neon validation branch.
-- The complete database sequence was exercised there: administrator sends offer → citizen accepts → administrator confirms. The request and offer both reached `Appointment confirmed` / `Confirmed`, with the provider identity and RWF price preserved. Temporary test records were cleaned up.
+- The base database sequence was exercised on the isolated branch before the final verified-provider constraint was added. The final migration was then reapplied successfully, and the provider foreign key, RLS policies, function security-definer settings and execute grants were checked. A complete authenticated end-to-end retest of the final provider-constrained revision remains outstanding.
 - GitHub Actions passed TypeScript, automated tests, production build and production-server smoke test for the feature branch.
 - The migration has **not** been applied to the primary Neon branch, and the code has **not** been deployed to the published AI Studio site. The pull request is ready for review; merge and production rollout remain separate approvals.

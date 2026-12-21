@@ -61,7 +61,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     if (requestedPortal === 'citizen' || requestedPortal === 'provider' || requestedPortal === 'admin') setPortalEntry(requestedPortal);
   }, [initialPortal]);
 
-  // Supabase validates the recovery callback. Invalid/expired callbacks return an error in the URL fragment.
+  // Neon Auth validates the recovery callback. Invalid/expired callbacks return an error in the URL fragment.
   useEffect(() => {
     const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const callbackError = callbackParams.get('error_description') || callbackParams.get('error_code');
@@ -144,7 +144,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     const { error: recoveryError } = await client.auth.resetPasswordForEmail(recEmail.trim(), { redirectTo: redirectTo.toString() });
     setBusy(false);
     if (recoveryError) { setError(mapAuthError(recoveryError, t)); return; }
-    // Supabase returns the same response for unknown addresses to prevent account enumeration.
+    // Neon Auth returns the same response for unknown addresses to prevent account enumeration.
     setResendSeconds(60);
     setNotice(t.auth.recoveryEmailSent);
   };

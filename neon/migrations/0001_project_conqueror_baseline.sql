@@ -228,127 +228,55 @@ create table "public"."services" (
   "created_at" timestamptz default now() not null
 );
 
-alter table "private"."account_security" add constraint "account_security_must_change_password_not_null" NOT NULL must_change_password;
-
-alter table "private"."account_security" add constraint "account_security_must_set_provider_password_not_null" NOT NULL must_set_provider_password;
-
 alter table "private"."account_security" add constraint "account_security_pkey" PRIMARY KEY (user_id);
-
-alter table "private"."account_security" add constraint "account_security_updated_at_not_null" NOT NULL updated_at;
 
 alter table "private"."account_security" add constraint "account_security_user_id_fkey" FOREIGN KEY (user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "private"."account_security" add constraint "account_security_user_id_not_null" NOT NULL user_id;
-
-alter table "private"."admin_email_allowlist" add constraint "admin_email_allowlist_created_at_not_null" NOT NULL created_at;
-
 alter table "private"."admin_email_allowlist" add constraint "admin_email_allowlist_email_check" CHECK ((email = lower(btrim(email))));
-
-alter table "private"."admin_email_allowlist" add constraint "admin_email_allowlist_email_not_null" NOT NULL email;
-
-alter table "private"."admin_email_allowlist" add constraint "admin_email_allowlist_enabled_not_null" NOT NULL enabled;
 
 alter table "private"."admin_email_allowlist" add constraint "admin_email_allowlist_pkey" PRIMARY KEY (email);
 
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_created_at_not_null" NOT NULL created_at;
-
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_email_check" CHECK ((email = lower(btrim(email))));
 
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_email_not_null" NOT NULL email;
-
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_expires_at_not_null" NOT NULL expires_at;
-
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_id_not_null" NOT NULL id;
-
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_invited_by_fkey" FOREIGN KEY (invited_by) REFERENCES neon_auth."user"(id);
-
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_invited_by_not_null" NOT NULL invited_by;
 
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_invited_user_id_fkey" FOREIGN KEY (invited_user_id) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
 
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_member_role_check" CHECK ((member_role = ANY (ARRAY['doctor'::text, 'staff'::text])));
 
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_member_role_not_null" NOT NULL member_role;
-
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_organization_id_not_null" NOT NULL organization_id;
 
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_pkey" PRIMARY KEY (id);
 
 alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'declined'::text, 'cancelled'::text, 'expired'::text])));
 
-alter table "private"."organization_staff_invitations" add constraint "organization_staff_invitations_status_not_null" NOT NULL status;
-
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_applicant_user_id_fkey" FOREIGN KEY (applicant_user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_applicant_user_id_not_null" NOT NULL applicant_user_id;
 
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_application_id_fkey" FOREIGN KEY (application_id) REFERENCES provider_applications(id) ON DELETE CASCADE;
 
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_application_id_not_null" NOT NULL application_id;
-
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_content_type_check" CHECK ((content_type = ANY (ARRAY['application/pdf'::text, 'image/jpeg'::text, 'image/png'::text])));
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_content_type_not_null" NOT NULL content_type;
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_created_at_not_null" NOT NULL created_at;
 
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_file_size_bytes_check" CHECK (((file_size_bytes > 0) AND (file_size_bytes <= 10485760)));
 
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_file_size_bytes_not_null" NOT NULL file_size_bytes;
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_id_not_null" NOT NULL id;
-
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_object_key_key" UNIQUE (object_key);
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_object_key_not_null" NOT NULL object_key;
-
-alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_original_filename_not_null" NOT NULL original_filename;
 
 alter table "private"."provider_application_evidence" add constraint "provider_application_evidence_pkey" PRIMARY KEY (id);
 
 alter table "public"."account_notifications" add constraint "account_notifications_appointment_ticket_id_fkey" FOREIGN KEY (appointment_ticket_id) REFERENCES appointment_tickets(id) ON DELETE SET NULL;
 
-alter table "public"."account_notifications" add constraint "account_notifications_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."account_notifications" add constraint "account_notifications_id_not_null" NOT NULL id;
-
-alter table "public"."account_notifications" add constraint "account_notifications_message_not_null" NOT NULL message;
-
 alter table "public"."account_notifications" add constraint "account_notifications_pkey" PRIMARY KEY (id);
 
 alter table "public"."account_notifications" add constraint "account_notifications_recipient_user_id_fkey" FOREIGN KEY (recipient_user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."account_notifications" add constraint "account_notifications_recipient_user_id_not_null" NOT NULL recipient_user_id;
-
 alter table "public"."account_notifications" add constraint "account_notifications_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL;
-
-alter table "public"."account_notifications" add constraint "account_notifications_title_not_null" NOT NULL title;
 
 alter table "public"."account_preferences" add constraint "account_preferences_pkey" PRIMARY KEY (user_id);
 
 alter table "public"."account_preferences" add constraint "account_preferences_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'rw'::text, 'fr'::text])));
 
-alter table "public"."account_preferences" add constraint "account_preferences_preferred_language_not_null" NOT NULL preferred_language;
-
-alter table "public"."account_preferences" add constraint "account_preferences_updated_at_not_null" NOT NULL updated_at;
-
 alter table "public"."account_preferences" add constraint "account_preferences_user_id_fkey" FOREIGN KEY (user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."account_preferences" add constraint "account_preferences_user_id_not_null" NOT NULL user_id;
-
-alter table "public"."admin_members" add constraint "admin_members_active_not_null" NOT NULL active;
-
 alter table "public"."admin_members" add constraint "admin_members_admin_role_check" CHECK ((admin_role = ANY (ARRAY['super_admin'::text, 'coordinator'::text, 'support_officer'::text, 'auditor'::text])));
-
-alter table "public"."admin_members" add constraint "admin_members_admin_role_not_null" NOT NULL admin_role;
-
-alter table "public"."admin_members" add constraint "admin_members_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."admin_members" add constraint "admin_members_id_not_null" NOT NULL id;
-
-alter table "public"."admin_members" add constraint "admin_members_must_change_password_not_null" NOT NULL must_change_password;
 
 alter table "public"."admin_members" add constraint "admin_members_pkey" PRIMARY KEY (id);
 
@@ -356,19 +284,9 @@ alter table "public"."admin_members" add constraint "admin_members_user_id_fkey"
 
 alter table "public"."admin_members" add constraint "admin_members_user_id_key" UNIQUE (user_id);
 
-alter table "public"."admin_members" add constraint "admin_members_user_id_not_null" NOT NULL user_id;
-
 alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_appointment_ticket_id_fkey" FOREIGN KEY (appointment_ticket_id) REFERENCES appointment_tickets(id) ON DELETE CASCADE;
 
-alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_appointment_ticket_id_not_null" NOT NULL appointment_ticket_id;
-
 alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_changed_by_fkey" FOREIGN KEY (changed_by) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
-
-alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_id_not_null" NOT NULL id;
-
-alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_new_status_not_null" NOT NULL new_status;
 
 alter table "public"."appointment_ticket_history" add constraint "appointment_ticket_history_pkey" PRIMARY KEY (id);
 
@@ -376,77 +294,33 @@ alter table "public"."appointment_tickets" add constraint "appointment_tickets_a
 
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_citizen_id_not_null" NOT NULL citizen_id;
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_created_at_not_null" NOT NULL created_at;
-
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_created_by_fkey" FOREIGN KEY (created_by) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_currency_not_null" NOT NULL currency;
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_id_not_null" NOT NULL id;
 
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE RESTRICT;
 
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_organization_id_not_null" NOT NULL organization_id;
-
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_organization_response_check" CHECK ((organization_response = ANY (ARRAY['Pending'::text, 'Approved'::text, 'Rejected'::text, 'Reschedule requested'::text])));
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_organization_response_not_null" NOT NULL organization_response;
 
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_pkey" PRIMARY KEY (id);
 
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_price_decision_check" CHECK ((price_decision = ANY (ARRAY['Pending'::text, 'Accepted'::text, 'Declined'::text])));
 
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_price_decision_not_null" NOT NULL price_decision;
-
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL;
 
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_status_check" CHECK ((status = ANY (ARRAY['Draft'::text, 'Sent to organization'::text, 'Received by organization'::text, 'Awaiting doctor response'::text, 'Awaiting citizen price approval'::text, 'Awaiting appointment confirmation'::text, 'Confirmed'::text, 'Declined by organization'::text, 'Declined by citizen'::text, 'Reschedule requested'::text, 'Completed'::text, 'Cancelled'::text])));
 
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_status_not_null" NOT NULL status;
-
 alter table "public"."appointment_tickets" add constraint "appointment_tickets_ticket_code_key" UNIQUE (ticket_code);
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_ticket_code_not_null" NOT NULL ticket_code;
-
-alter table "public"."appointment_tickets" add constraint "appointment_tickets_updated_at_not_null" NOT NULL updated_at;
-
-alter table "public"."audit_logs" add constraint "audit_logs_action_not_null" NOT NULL action;
 
 alter table "public"."audit_logs" add constraint "audit_logs_actor_id_fkey" FOREIGN KEY (actor_id) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
 
-alter table "public"."audit_logs" add constraint "audit_logs_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."audit_logs" add constraint "audit_logs_entity_type_not_null" NOT NULL entity_type;
-
-alter table "public"."audit_logs" add constraint "audit_logs_id_not_null" NOT NULL id;
-
 alter table "public"."audit_logs" add constraint "audit_logs_pkey" PRIMARY KEY (id);
 
-alter table "public"."citizens" add constraint "citizens_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."citizens" add constraint "citizens_full_name_not_null" NOT NULL full_name;
-
 alter table "public"."citizens" add constraint "citizens_id_fkey" FOREIGN KEY (id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
-
-alter table "public"."citizens" add constraint "citizens_id_not_null" NOT NULL id;
 
 alter table "public"."citizens" add constraint "citizens_pkey" PRIMARY KEY (id);
 
 alter table "public"."citizens" add constraint "citizens_preferred_language_check" CHECK ((preferred_language = ANY (ARRAY['en'::text, 'rw'::text, 'fr'::text])));
 
-alter table "public"."citizens" add constraint "citizens_preferred_language_not_null" NOT NULL preferred_language;
-
 alter table "public"."consent_records" add constraint "consent_records_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
-
-alter table "public"."consent_records" add constraint "consent_records_citizen_id_not_null" NOT NULL citizen_id;
-
-alter table "public"."consent_records" add constraint "consent_records_consent_given_not_null" NOT NULL consent_given;
-
-alter table "public"."consent_records" add constraint "consent_records_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."consent_records" add constraint "consent_records_id_not_null" NOT NULL id;
 
 alter table "public"."consent_records" add constraint "consent_records_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
@@ -456,33 +330,13 @@ alter table "public"."consent_records" add constraint "consent_records_request_i
 
 alter table "public"."notifications" add constraint "notifications_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."notifications" add constraint "notifications_citizen_id_not_null" NOT NULL citizen_id;
-
-alter table "public"."notifications" add constraint "notifications_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."notifications" add constraint "notifications_id_not_null" NOT NULL id;
-
-alter table "public"."notifications" add constraint "notifications_message_not_null" NOT NULL message;
-
 alter table "public"."notifications" add constraint "notifications_pkey" PRIMARY KEY (id);
 
 alter table "public"."notifications" add constraint "notifications_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL;
 
-alter table "public"."notifications" add constraint "notifications_title_not_null" NOT NULL title;
-
-alter table "public"."organization_members" add constraint "organization_members_active_not_null" NOT NULL active;
-
-alter table "public"."organization_members" add constraint "organization_members_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."organization_members" add constraint "organization_members_id_not_null" NOT NULL id;
-
 alter table "public"."organization_members" add constraint "organization_members_member_role_check" CHECK ((member_role = ANY (ARRAY['organization_admin'::text, 'doctor'::text, 'staff'::text])));
 
-alter table "public"."organization_members" add constraint "organization_members_member_role_not_null" NOT NULL member_role;
-
 alter table "public"."organization_members" add constraint "organization_members_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table "public"."organization_members" add constraint "organization_members_organization_id_not_null" NOT NULL organization_id;
 
 alter table "public"."organization_members" add constraint "organization_members_organization_id_user_id_key" UNIQUE (organization_id, user_id);
 
@@ -490,29 +344,13 @@ alter table "public"."organization_members" add constraint "organization_members
 
 alter table "public"."organization_members" add constraint "organization_members_user_id_fkey" FOREIGN KEY (user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."organization_members" add constraint "organization_members_user_id_not_null" NOT NULL user_id;
-
-alter table "public"."organizations" add constraint "organizations_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."organizations" add constraint "organizations_id_not_null" NOT NULL id;
-
-alter table "public"."organizations" add constraint "organizations_name_not_null" NOT NULL name;
-
 alter table "public"."organizations" add constraint "organizations_pkey" PRIMARY KEY (id);
-
-alter table "public"."organizations" add constraint "organizations_verified_not_null" NOT NULL verified;
 
 alter table "public"."provider_applications" add constraint "provider_applications_address_check" CHECK (((char_length(btrim(address)) >= 3) AND (char_length(btrim(address)) <= 300)));
 
-alter table "public"."provider_applications" add constraint "provider_applications_address_not_null" NOT NULL address;
-
 alter table "public"."provider_applications" add constraint "provider_applications_applicant_user_id_fkey" FOREIGN KEY (applicant_user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
-alter table "public"."provider_applications" add constraint "provider_applications_applicant_user_id_not_null" NOT NULL applicant_user_id;
-
 alter table "public"."provider_applications" add constraint "provider_applications_application_status_check" CHECK ((application_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
-
-alter table "public"."provider_applications" add constraint "provider_applications_application_status_not_null" NOT NULL application_status;
 
 alter table "public"."provider_applications" add constraint "provider_applications_check" CHECK ((((provider_type = 'institution'::text) AND (NULLIF(btrim(registration_reference), ''::text) IS NOT NULL)) OR ((provider_type = 'independent_professional'::text) AND (NULLIF(btrim(professional_credential_reference), ''::text) IS NOT NULL))));
 
@@ -520,59 +358,27 @@ alter table "public"."provider_applications" add constraint "provider_applicatio
 
 alter table "public"."provider_applications" add constraint "provider_applications_contact_email_check" CHECK (((char_length(btrim(contact_email)) >= 5) AND (char_length(btrim(contact_email)) <= 254)));
 
-alter table "public"."provider_applications" add constraint "provider_applications_contact_email_not_null" NOT NULL contact_email;
-
-alter table "public"."provider_applications" add constraint "provider_applications_created_at_not_null" NOT NULL created_at;
-
 alter table "public"."provider_applications" add constraint "provider_applications_description_check" CHECK (((char_length(btrim(description)) >= 20) AND (char_length(btrim(description)) <= 3000)));
-
-alter table "public"."provider_applications" add constraint "provider_applications_description_not_null" NOT NULL description;
-
-alter table "public"."provider_applications" add constraint "provider_applications_id_not_null" NOT NULL id;
 
 alter table "public"."provider_applications" add constraint "provider_applications_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id);
 
 alter table "public"."provider_applications" add constraint "provider_applications_organization_name_check" CHECK (((char_length(btrim(organization_name)) >= 2) AND (char_length(btrim(organization_name)) <= 180)));
 
-alter table "public"."provider_applications" add constraint "provider_applications_organization_name_not_null" NOT NULL organization_name;
-
 alter table "public"."provider_applications" add constraint "provider_applications_phone_check" CHECK (((char_length(btrim(phone)) >= 6) AND (char_length(btrim(phone)) <= 40)));
-
-alter table "public"."provider_applications" add constraint "provider_applications_phone_not_null" NOT NULL phone;
 
 alter table "public"."provider_applications" add constraint "provider_applications_pkey" PRIMARY KEY (id);
 
 alter table "public"."provider_applications" add constraint "provider_applications_provider_type_check" CHECK ((provider_type = ANY (ARRAY['institution'::text, 'independent_professional'::text])));
 
-alter table "public"."provider_applications" add constraint "provider_applications_provider_type_not_null" NOT NULL provider_type;
-
 alter table "public"."provider_applications" add constraint "provider_applications_reviewed_by_fkey" FOREIGN KEY (reviewed_by) REFERENCES neon_auth."user"(id);
 
-alter table "public"."provider_applications" add constraint "provider_applications_updated_at_not_null" NOT NULL updated_at;
-
 alter table "public"."request_status_history" add constraint "request_status_history_changed_by_fkey" FOREIGN KEY (changed_by) REFERENCES neon_auth."user"(id) ON DELETE SET NULL;
-
-alter table "public"."request_status_history" add constraint "request_status_history_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."request_status_history" add constraint "request_status_history_id_not_null" NOT NULL id;
-
-alter table "public"."request_status_history" add constraint "request_status_history_new_status_not_null" NOT NULL new_status;
 
 alter table "public"."request_status_history" add constraint "request_status_history_pkey" PRIMARY KEY (id);
 
 alter table "public"."request_status_history" add constraint "request_status_history_request_id_fkey" FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE;
 
-alter table "public"."request_status_history" add constraint "request_status_history_request_id_not_null" NOT NULL request_id;
-
 alter table "public"."requests" add constraint "requests_citizen_id_fkey" FOREIGN KEY (citizen_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
-
-alter table "public"."requests" add constraint "requests_citizen_id_not_null" NOT NULL citizen_id;
-
-alter table "public"."requests" add constraint "requests_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."requests" add constraint "requests_description_not_null" NOT NULL description;
-
-alter table "public"."requests" add constraint "requests_id_not_null" NOT NULL id;
 
 alter table "public"."requests" add constraint "requests_pkey" PRIMARY KEY (id);
 
@@ -580,25 +386,9 @@ alter table "public"."requests" add constraint "requests_preferred_consultation_
 
 alter table "public"."requests" add constraint "requests_reference_number_key" UNIQUE (reference_number);
 
-alter table "public"."requests" add constraint "requests_reference_number_not_null" NOT NULL reference_number;
-
 alter table "public"."requests" add constraint "requests_service_id_fkey" FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE SET NULL;
 
-alter table "public"."requests" add constraint "requests_status_not_null" NOT NULL status;
-
-alter table "public"."requests" add constraint "requests_updated_at_not_null" NOT NULL updated_at;
-
-alter table "public"."services" add constraint "services_active_not_null" NOT NULL active;
-
-alter table "public"."services" add constraint "services_created_at_not_null" NOT NULL created_at;
-
-alter table "public"."services" add constraint "services_id_not_null" NOT NULL id;
-
-alter table "public"."services" add constraint "services_name_not_null" NOT NULL name;
-
 alter table "public"."services" add constraint "services_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table "public"."services" add constraint "services_organization_id_not_null" NOT NULL organization_id;
 
 alter table "public"."services" add constraint "services_pkey" PRIMARY KEY (id);
 

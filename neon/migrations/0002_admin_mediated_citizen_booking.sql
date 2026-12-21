@@ -8,6 +8,7 @@ create table if not exists public.booking_offers (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.requests(id) on delete cascade,
   citizen_id uuid not null references neon_auth."user"(id) on delete cascade,
+  provider_organization_id uuid not null references public.organizations(id) on delete restrict,
   provider_name text,
   appointment_at timestamptz not null,
   appointment_location text not null,
@@ -26,6 +27,9 @@ create table if not exists public.booking_offers (
 create unique index if not exists booking_offers_one_open_per_request
   on public.booking_offers(request_id)
   where status in ('Offered','Accepted','Change requested');
+
+alter table public.booking_offers add column if not exists provider_organization_id uuid references public.organizations(id) on delete restrict;
+alter table public.booking_offers alter column provider_organization_id set not null;
 
 create index if not exists booking_offers_citizen_created
   on public.booking_offers(citizen_id, created_at desc);
@@ -70,12 +74,14 @@ revoke all on public.booking_offer_history from anonymous, public;
 grant select on public.booking_offers, public.booking_offer_history to authenticated;
 revoke insert, update, delete on public.booking_offers, public.booking_offer_history from authenticated;
 
+drop function if exists public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text);
+
 create or replace function public.admin_send_booking_offer(
   p_request_id uuid,
+  p_provider_organization_id uuid,
   p_appointment_at timestamptz,
   p_appointment_location text,
   p_proposed_price numeric,
-  p_provider_name text default null,
   p_citizen_message text default null
 ) returns uuid
 language plpgsql
@@ -88,6 +94,7 @@ declare
   v_offer_id uuid;
   v_old_status text;
   v_request_old_status text;
+  v_provider_name text;
 begin
   if v_admin is null or not public.is_active_admin() then
     raise exception 'An active administrator must be signed in.';
@@ -98,8 +105,15 @@ begin
      or p_appointment_location is null or pg_catalog.btrim(p_appointment_location) = '' then
     raise exception 'Provide a future appointment date and time, location, and a valid RWF price.';
   end if;
-  if p_provider_name is not null and pg_catalog.btrim(p_provider_name) = '' then
-    raise exception 'Provider name cannot be blank.';
+  if p_provider_organization_id is null then
+    raise exception 'Select a verified support provider.';
+  end if;
+  select o.name into v_provider_name
+  from public.organizations o
+  where o.id = p_provider_organization_id and o.verified is true
+  for share;
+  if not found then
+    raise exception 'The selected support provider is not verified or is unavailable.';
   end if;
 
   select r.citizen_id, r.status into v_citizen, v_request_old_status
@@ -123,17 +137,18 @@ begin
 
   if v_offer_id is null then
     insert into public.booking_offers (
-      request_id, citizen_id, provider_name, appointment_at,
+      request_id, citizen_id, provider_organization_id, provider_name, appointment_at,
       appointment_location, proposed_price, currency, citizen_message, status, created_by
     ) values (
-      p_request_id, v_citizen, nullif(pg_catalog.btrim(p_provider_name), ''),
+      p_request_id, v_citizen, p_provider_organization_id, v_provider_name,
       p_appointment_at, pg_catalog.btrim(p_appointment_location),
       p_proposed_price, 'RWF', nullif(pg_catalog.btrim(p_citizen_message), ''),
       'Offered', v_admin
     ) returning id into v_offer_id;
   else
     update public.booking_offers
-    set provider_name = nullif(pg_catalog.btrim(p_provider_name), ''),
+    set provider_organization_id = p_provider_organization_id,
+        provider_name = v_provider_name,
         appointment_at = p_appointment_at,
         appointment_location = pg_catalog.btrim(p_appointment_location),
         proposed_price = p_proposed_price,
@@ -327,10 +342,10 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text) from public, anonymous;
+revoke all on function public.admin_send_booking_offer(uuid,uuid,timestamptz,text,numeric,text) from public, anonymous;
 revoke all on function public.citizen_decide_booking_offer(uuid,text,text) from public, anonymous;
 revoke all on function public.admin_confirm_booking_offer(uuid) from public, anonymous;
-grant execute on function public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text) to authenticated;
+grant execute on function public.admin_send_booking_offer(uuid,uuid,timestamptz,text,numeric,text) to authenticated;
 grant execute on function public.citizen_decide_booking_offer(uuid,text,text) to authenticated;
 grant execute on function public.admin_confirm_booking_offer(uuid) to authenticated;
 

@@ -21,7 +21,6 @@ import {
   rpcConfirmAppointment,
   rpcReopenRescheduledReferral,
   rpcProposeAppointmentPrice,
-  rpcCreateAppointmentTicket,
   markOwnNotificationRead,
   type SafeServiceError,
 } from '../services/supabaseService';
@@ -57,7 +56,6 @@ export function AdminPortalPage() {
   const [verifiedProviders, setVerifiedProviders] = useState<OrganizationRow[]>([]);
   const [publicServices, setPublicServices] = useState<PublicServiceWithProvider[]>([]);
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
-  const [selectedProviderByRequest, setSelectedProviderByRequest] = useState<Record<string, string>>({});
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [bookingOffers, setBookingOffers] = useState<BookingOfferRow[]>([]);
@@ -213,29 +211,6 @@ export function AdminPortalPage() {
       return;
     }
     setActionMessage(language === 'fr' ? 'Le rendez-vous est confirmé et le citoyen a été notifié.' : language === 'rw' ? 'Gahunda yemejwe kandi umuturage yamenyeshejwe.' : 'Appointment confirmed and the citizen has been notified.');
-    await loadAdminData();
-  };
-
-  const handleCreateReferral = async (requestId: string) => {
-    if (isAuditor) return;
-    const organizationId = selectedProviderByRequest[requestId];
-    if (!organizationId) {
-      setError(t.common.requiredField);
-      return;
-    }
-    setError(null);
-    setActionMessage(null);
-    const res = await rpcCreateAppointmentTicket(requestId, organizationId);
-    if (res.error) {
-      setError(formatServiceError(res.error, t));
-      return;
-    }
-    setActionMessage(t.common.successSaved);
-    setSelectedProviderByRequest((prev) => {
-      const next = { ...prev };
-      delete next[requestId];
-      return next;
-    });
     await loadAdminData();
   };
 
@@ -486,15 +461,6 @@ export function AdminPortalPage() {
                   ) : (
                     <div className="divide-y divide-border rounded-lg border border-border bg-card">
                       {requests.map((req) => {
-                        const matchingServiceProviderIds = new Set(
-                          publicServices
-                            .filter((service) => service.id === req.service_id)
-                            .map((service) => service.organization_id)
-                        );
-                        const providerOptions = req.service_id
-                          ? verifiedProviders.filter((provider) => matchingServiceProviderIds.has(provider.id))
-                          : verifiedProviders;
-
                         return (
                           <div key={req.id} className="p-4 space-y-3 text-sm">
                             <div className="flex flex-wrap items-center justify-between gap-2">

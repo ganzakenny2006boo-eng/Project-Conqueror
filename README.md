@@ -87,8 +87,8 @@ Production builds now point to Neon through `.env.production`; local development
 - Database: `project_conqueror`
 - Branch: `main`
 - Region: Frankfurt (`aws-eu-central-1`)
-- Application schema: 15 public tables and 4 private tables, all with RLS enabled.
-- Database functions: 37 public/private workflow and access functions.
+- Application schema: 17 public tables and 4 private tables, all with RLS enabled.
+- Database functions: 40 public/private workflow and access functions, including the administrator-mediated booking RPCs.
 - Private evidence bucket: `provider-application-evidence`.
 - Evidence Function: `pcstorage`.
 
@@ -102,7 +102,7 @@ See [Neon database contract](./docs/NEON_DATABASE_CONTRACT.md) and [Neon backend
 - Neon Auth still uses the shared Neon email sender; branded email and production password-recovery links require custom SMTP.
 - Google OAuth still uses shared development credentials; production OAuth requires the application's own Google OAuth credentials.
 - Neon Auth trusted origins are configured for the published app and local development; live end-to-end tests are still required.
-- The current branch must pass the complete CI suite and live sign-in, evidence-upload and referral journey tests before production cutover.
+- The current feature branch has passed TypeScript, automated tests, production build and production-server smoke checks. Live sign-in, password recovery, evidence-upload and referral journey tests remain outstanding before production cutover.
 
 ## Commands
 

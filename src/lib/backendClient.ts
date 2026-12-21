@@ -151,11 +151,14 @@ function attachCompatibilityServices(client: any): any {
         const { data: userData, error: userError } = await client.auth.getUser();
         const email = userData?.user?.email;
         if (userError || !email) return { data: null, error: userError ?? { message: 'Administrator session not found.' } };
-        const { error: reauthError } = await client.auth.signInWithPassword({
-          email,
-          password: String(body.currentPassword ?? ''),
-        });
-        if (reauthError) return { data: null, error: reauthError };
+        const currentPassword = String(body.currentPassword ?? '');
+        if (currentPassword) {
+          const { error: reauthError } = await client.auth.signInWithPassword({
+            email,
+            password: currentPassword,
+          });
+          if (reauthError) return { data: null, error: reauthError };
+        }
         const { error: passwordError } = await client.auth.updateUser({ password: String(body.password ?? '') });
         if (passwordError) return { data: null, error: passwordError };
         const { data, error } = await client.rpc('complete_admin_password_setup');

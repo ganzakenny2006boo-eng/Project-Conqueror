@@ -33,12 +33,12 @@ Email verification on sign-up is currently disabled. Do not treat an email addre
 
 ## Trusted origins
 
-Neon Auth currently allows localhost for development, but its trusted-origins list is empty. Before enabling the published application, add:
+Neon Auth now trusts the published application and local development origins:
 
 - `http://localhost:3000`
 - `https://project-conqueror.ai.studio`
 
-The connected Neon management action available in this workspace can update the application display name but cannot change trusted origins. This setting must be completed in Neon Auth configuration.
+These domains were added to the Better Auth redirect allowlist. Localhost access remains enabled for development.
 
 ## Security boundaries
 

@@ -86,27 +86,17 @@ function attachCompatibilityServices(client: any): any {
             const applicationId = segments[1] ?? '';
             const fileToken = segments[2] ?? '';
             const kind = fileToken.split('_').slice(0, -1).join('_') || 'supporting_document';
-            const result = await evidenceRequest(client, '/storage/upload-url', {
+            const form = new FormData();
+            form.append('applicationId', applicationId);
+            form.append('filename', file.name);
+            form.append('contentType', options.contentType || file.type);
+            form.append('kind', kind);
+            form.append('file', file, file.name);
+            const result = await evidenceRequest(client, '/storage/upload', {
               method: 'POST',
-              body: JSON.stringify({
-                applicationId,
-                filename: file.name,
-                contentType: options.contentType || file.type,
-                size: file.size,
-                kind,
-              }),
+              body: form,
             });
-            const uploadResponse = await fetch(result.uploadUrl, {
-              method: 'PUT',
-              headers: { 'Content-Type': options.contentType || file.type },
-              body: file,
-            });
-            if (!uploadResponse.ok) throw new Error('The evidence file could not be uploaded.');
-            const recorded = await evidenceRequest(client, '/storage/record', {
-              method: 'POST',
-              body: JSON.stringify({ applicationId, path: result.path, filename: file.name }),
-            });
-            return { data: { path: recorded.path || result.path }, error: null };
+            return { data: { path: result.data?.path || path }, error: null };
           } catch (error) {
             return { data: null, error: { message: error instanceof Error ? error.message : 'Evidence upload failed.' } };
           }

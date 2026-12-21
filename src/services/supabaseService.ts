@@ -1,4 +1,4 @@
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { getBackendClient } from '../lib/backendClient';
 import type {
   AccountNotificationRow,
   AdminMemberRow,
@@ -39,7 +39,7 @@ function disabledResult<T>(): ServiceResult<T> {
   };
 }
 
-function classifySupabaseError(error: { code?: string; message?: string }): SafeServiceError {
+function classifyBackendError(error: { code?: string; message?: string }): SafeServiceError {
   const code = (error.code ?? '').toLowerCase();
   const msg = (error.message ?? '').toLowerCase();
   if (
@@ -69,7 +69,7 @@ export interface ProviderApplicationInput {
 }
 
 export async function fetchOwnProviderApplication(): Promise<ServiceResult<ProviderApplicationRow | null>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client
     .from('provider_applications')
@@ -77,25 +77,25 @@ export async function fetchOwnProviderApplication(): Promise<ServiceResult<Provi
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data as ProviderApplicationRow | null) ?? null, error: null };
 }
 
 export async function fetchProviderApplications(): Promise<ServiceResult<ProviderApplicationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client
     .from('provider_applications')
     .select('*')
     .order('created_at', { ascending: true });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as ProviderApplicationRow[], error: null };
 }
 
 export async function submitProviderApplication(
   input: ProviderApplicationInput
 ): Promise<ServiceResult<string>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('submit_provider_application', {
     p_organization_name: input.organizationName,
@@ -108,7 +108,7 @@ export async function submitProviderApplication(
     p_registration_reference: input.registrationReference || null,
     p_professional_credential_reference: input.professionalCredentialReference || null,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: String(data), error: null };
 }
 
@@ -117,14 +117,14 @@ export async function reviewProviderApplication(
   decision: 'approved' | 'rejected',
   reviewNotes: string
 ): Promise<ServiceResult<string | null>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('review_provider_application', {
     p_application_id: applicationId,
     p_decision: decision,
     p_review_notes: reviewNotes,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data ? String(data) : null, error: null };
 }
 
@@ -132,18 +132,18 @@ export async function publishVerifiedProviderApplication(
   applicationId: string,
   verificationNotes: string
 ): Promise<ServiceResult<string | null>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('publish_verified_provider_application', {
     p_application_id: applicationId,
     p_verification_notes: verificationNotes,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data ? String(data) : null, error: null };
 }
 
 export async function fetchVerifiedProviders(): Promise<ServiceResult<OrganizationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) {
     return { data: [], error: null, liveDisabled: true };
   }
@@ -155,13 +155,13 @@ export async function fetchVerifiedProviders(): Promise<ServiceResult<Organizati
     .order('name', { ascending: true });
 
   if (error) {
-    return { data: null, error: classifySupabaseError(error) };
+    return { data: null, error: classifyBackendError(error) };
   }
   return { data: (data ?? []) as OrganizationRow[], error: null };
 }
 
 export async function fetchActivePublicServices(): Promise<ServiceResult<PublicServiceWithProvider[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) {
     return { data: [], error: null, liveDisabled: true };
   }
@@ -176,7 +176,7 @@ export async function fetchActivePublicServices(): Promise<ServiceResult<PublicS
     .order('name', { ascending: true });
 
   if (error) {
-    return { data: null, error: classifySupabaseError(error) };
+    return { data: null, error: classifyBackendError(error) };
   }
 
   const mapped: PublicServiceWithProvider[] = (data ?? []).map((row: Record<string, unknown>) => ({
@@ -196,13 +196,13 @@ export async function fetchActivePublicServices(): Promise<ServiceResult<PublicS
 
 
 export async function fetchOwnLanguagePreference(): Promise<ServiceResult<LanguageCode>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client
     .from('account_preferences')
     .select('preferred_language')
     .maybeSingle();
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   const value = data?.preferred_language;
   if (value !== 'en' && value !== 'rw' && value !== 'fr') {
     return { data: null, error: null };
@@ -211,7 +211,7 @@ export async function fetchOwnLanguagePreference(): Promise<ServiceResult<Langua
 }
 
 export async function saveOwnLanguagePreference(language: LanguageCode): Promise<ServiceResult<LanguageCode>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data: authData, error: authError } = await client.auth.getUser();
   if (authError || !authData.user) return { data: null, error: 'permission_denied' };
@@ -220,12 +220,12 @@ export async function saveOwnLanguagePreference(language: LanguageCode): Promise
     .upsert({ user_id: authData.user.id, preferred_language: language, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
     .select('preferred_language')
     .single();
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data.preferred_language as LanguageCode, error: null };
 }
 
 export async function fetchCitizenProfile(userId: string): Promise<ServiceResult<CitizenRow>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -234,7 +234,7 @@ export async function fetchCitizenProfile(userId: string): Promise<ServiceResult
     .eq('id', userId)
     .maybeSingle();
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data as CitizenRow | null) ?? null, error: null };
 }
 
@@ -244,7 +244,7 @@ export async function createCitizenProfile(payload: {
   preferred_language: string;
   district?: string | null;
 }): Promise<ServiceResult<CitizenRow>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -258,7 +258,7 @@ export async function createCitizenProfile(payload: {
     .select('id, full_name, preferred_language, district, created_at')
     .single();
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data as CitizenRow, error: null };
 }
 
@@ -285,7 +285,7 @@ export async function updateCitizenProfile(
   userId: string,
   payload: { full_name: string; preferred_language: string; district: string | null }
 ): Promise<ServiceResult<CitizenRow>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -299,12 +299,12 @@ export async function updateCitizenProfile(
     .select('id, full_name, preferred_language, district, created_at')
     .single();
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data as CitizenRow, error: null };
 }
 
 export async function fetchCitizenRequests(citizenId: string): Promise<ServiceResult<RequestRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -313,7 +313,7 @@ export async function fetchCitizenRequests(citizenId: string): Promise<ServiceRe
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as RequestRow[], error: null };
 }
 
@@ -328,7 +328,7 @@ export async function createCitizenRequest(payload: {
   preferred_location?: string | null;
   affordability_note?: string | null;
 }): Promise<ServiceResult<RequestRow>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -348,12 +348,12 @@ export async function createCitizenRequest(payload: {
     .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .single();
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data as RequestRow, error: null };
 }
 
 export async function fetchCitizenConsentRecords(citizenId: string): Promise<ServiceResult<ConsentRecordRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -362,26 +362,26 @@ export async function fetchCitizenConsentRecords(citizenId: string): Promise<Ser
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as ConsentRecordRow[], error: null };
 }
 
 export async function withdrawCitizenConsent(
   consentId: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('withdraw_referral_consent', {
     p_consent_id: consentId,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
 export async function fetchCitizenNotifications(citizenId: string): Promise<ServiceResult<NotificationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -390,12 +390,12 @@ export async function fetchCitizenNotifications(citizenId: string): Promise<Serv
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as NotificationRow[], error: null };
 }
 
 export async function fetchAccountNotifications(userId: string): Promise<ServiceResult<AccountNotificationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -406,12 +406,12 @@ export async function fetchAccountNotifications(userId: string): Promise<Service
     .eq('recipient_user_id', userId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AccountNotificationRow[], error: null };
 }
 
 export async function fetchCitizenAppointments(citizenId: string): Promise<ServiceResult<AppointmentTicketRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -422,12 +422,12 @@ export async function fetchCitizenAppointments(citizenId: string): Promise<Servi
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AppointmentTicketRow[], error: null };
 }
 
 export async function fetchRequestHistory(requestIds: string[]): Promise<ServiceResult<RequestStatusHistoryRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   if (requestIds.length === 0) return { data: [], error: null };
 
@@ -437,7 +437,7 @@ export async function fetchRequestHistory(requestIds: string[]): Promise<Service
     .in('request_id', requestIds)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as RequestStatusHistoryRow[], error: null };
 }
 
@@ -457,19 +457,19 @@ export interface InternalAppointmentNote {
 export async function fetchAuthorizedAppointmentNotes(
   ticketId: string
 ): Promise<ServiceResult<InternalAppointmentNote[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('get_authorized_appointment_notes', {
     p_ticket_id: ticketId,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as InternalAppointmentNote[], error: null };
 }
 
 export async function fetchAppointmentHistory(
   ticketIds: string[]
 ): Promise<ServiceResult<AppointmentTicketHistoryRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   if (ticketIds.length === 0) return { data: [], error: null };
 
@@ -479,12 +479,12 @@ export async function fetchAppointmentHistory(
     .in('appointment_ticket_id', ticketIds)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AppointmentTicketHistoryRow[], error: null };
 }
 
 export async function fetchProviderMemberships(userId: string): Promise<ServiceResult<OrganizationMemberRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -492,12 +492,12 @@ export async function fetchProviderMemberships(userId: string): Promise<ServiceR
     .select('id, organization_id, user_id, member_role, active, created_at')
     .eq('user_id', userId);
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as OrganizationMemberRow[], error: null };
 }
 
 export async function fetchProviderOrganization(organizationId: string): Promise<ServiceResult<OrganizationRow>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -506,12 +506,12 @@ export async function fetchProviderOrganization(organizationId: string): Promise
     .eq('id', organizationId)
     .maybeSingle();
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data as OrganizationRow | null) ?? null, error: null };
 }
 
 export async function fetchProviderServices(organizationId: string): Promise<ServiceResult<ServiceRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -520,14 +520,14 @@ export async function fetchProviderServices(organizationId: string): Promise<Ser
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as ServiceRow[], error: null };
 }
 
 export async function fetchProviderAppointments(
   organizationId: string
 ): Promise<ServiceResult<AppointmentTicketRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -538,14 +538,14 @@ export async function fetchProviderAppointments(
     .eq('organization_id', organizationId)
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AppointmentTicketRow[], error: null };
 }
 
 export async function fetchProviderStaffMembers(
   organizationId: string
 ): Promise<ServiceResult<OrganizationMemberRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   // The database RPC verifies that the caller is an active organization_admin
@@ -554,29 +554,29 @@ export async function fetchProviderStaffMembers(
     p_organization_id: organizationId,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as OrganizationMemberRow[], error: null };
 }
 
 export async function checkIsAllowlistedAdminIdentity(): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('is_allowlisted_admin_identity');
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }
 
 export async function checkIsActiveAdmin(): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('is_active_admin');
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }
 
 export async function resolveOwnAdminRole(userId: string): Promise<ServiceResult<AdminRole | null>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -586,14 +586,14 @@ export async function resolveOwnAdminRole(userId: string): Promise<ServiceResult
     .maybeSingle();
 
   if (error) {
-    return { data: null, error: classifySupabaseError(error) };
+    return { data: null, error: classifyBackendError(error) };
   }
   const row = data as AdminMemberRow | null;
   return { data: row?.admin_role ?? null, error: null };
 }
 
 export async function fetchAdminOrganizations(): Promise<ServiceResult<OrganizationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -601,12 +601,12 @@ export async function fetchAdminOrganizations(): Promise<ServiceResult<Organizat
     .select('id, name, description, email, phone, website, address, verified, created_at, provider_type')
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as OrganizationRow[], error: null };
 }
 
 export async function fetchAdminServices(): Promise<ServiceResult<ServiceRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -614,12 +614,12 @@ export async function fetchAdminServices(): Promise<ServiceResult<ServiceRow[]>>
     .select('id, organization_id, name, description, category, location, active, created_at')
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as ServiceRow[], error: null };
 }
 
 export async function fetchAdminRequests(): Promise<ServiceResult<RequestRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -627,12 +627,12 @@ export async function fetchAdminRequests(): Promise<ServiceResult<RequestRow[]>>
     .select('id, citizen_id, service_id, reference_number, description, status, preferred_appointment_date, preferred_appointment_time, preferred_consultation_mode, preferred_location, affordability_note, created_at, updated_at')
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as RequestRow[], error: null };
 }
 
 export async function fetchAdminAppointmentTickets(): Promise<ServiceResult<AppointmentTicketRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -642,12 +642,12 @@ export async function fetchAdminAppointmentTickets(): Promise<ServiceResult<Appo
     )
     .order('created_at', { ascending: false });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AppointmentTicketRow[], error: null };
 }
 
 export async function fetchAdminAuditLogs(): Promise<ServiceResult<AuditLogRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client
@@ -656,7 +656,7 @@ export async function fetchAdminAuditLogs(): Promise<ServiceResult<AuditLogRow[]
     .order('created_at', { ascending: false })
     .limit(100);
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as AuditLogRow[], error: null };
 }
 
@@ -683,14 +683,14 @@ export async function rpcCreateAppointmentTicket(
   requestId: string,
   organizationId: string
 ): Promise<ServiceResult<CreatedReferralTicket[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('create_appointment_ticket', {
     p_request_id: requestId,
     p_organization_id: organizationId,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as CreatedReferralTicket[], error: null };
 }
 
@@ -698,40 +698,40 @@ export async function rpcGrantReferralConsent(
   ticketId: string,
   language: 'en' | 'rw' | 'fr'
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('grant_referral_consent', {
     p_ticket_id: ticketId,
     p_language: language,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
 export async function rpcDeclineReferralConsent(
   ticketId: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('decline_referral_consent', {
     p_ticket_id: ticketId,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
 export async function fetchProviderReferralDetails(
   ticketId: string
 ): Promise<ServiceResult<ProviderReferralDetails>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('get_provider_referral_details', {
     p_ticket_id: ticketId,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   const row = Array.isArray(data) ? data[0] : data;
   return { data: (row as ProviderReferralDetails | null) ?? null, error: null };
 }
@@ -740,7 +740,7 @@ export async function rpcDecideAppointmentPrice(
   ticketId: string,
   decision: Extract<PriceDecision, 'Accepted' | 'Declined'>
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('decide_appointment_price', {
@@ -748,7 +748,7 @@ export async function rpcDecideAppointmentPrice(
     p_decision: decision,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
@@ -757,7 +757,7 @@ export async function rpcRespondToAppointment(
   response: Exclude<OrganizationResponse, 'Pending'>,
   notes: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('respond_to_appointment', {
@@ -766,7 +766,7 @@ export async function rpcRespondToAppointment(
     p_notes: notes,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
@@ -775,7 +775,7 @@ export async function rpcProposeAppointmentPrice(
   price: number,
   currency = 'RWF'
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('propose_appointment_price', {
@@ -784,21 +784,21 @@ export async function rpcProposeAppointmentPrice(
     p_currency: currency,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
 export async function rpcReopenRescheduledReferral(
   ticketId: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('reopen_rescheduled_referral', {
     p_ticket_id: ticketId,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
@@ -807,7 +807,7 @@ export async function rpcScheduleAppointment(
   proposedAt: string,
   location: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('schedule_appointment', {
@@ -816,7 +816,7 @@ export async function rpcScheduleAppointment(
     p_location: location,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
@@ -825,7 +825,7 @@ export async function rpcConfirmAppointment(
   confirmedAt: string,
   location: string
 ): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('confirm_appointment', {
@@ -834,19 +834,19 @@ export async function rpcConfirmAppointment(
     p_location: location,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
 export async function rpcSendAppointmentToOrganization(ticketId: string): Promise<ServiceResult<unknown>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
 
   const { data, error } = await client.rpc('send_appointment_to_organization', {
     p_ticket_id: ticketId,
   });
 
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data, error: null };
 }
 
@@ -867,7 +867,7 @@ export async function uploadProviderApplicationEvidence(
   kind: ProviderEvidenceKind,
   file: File
 ): Promise<ServiceResult<ProviderEvidenceFile>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
   if (!allowedTypes.includes(file.type) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
@@ -880,7 +880,7 @@ export async function uploadProviderApplicationEvidence(
     cacheControl: '0',
     upsert: false,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: { name: file.name, path: data.path, created_at: new Date().toISOString(), size: file.size }, error: null };
 }
 
@@ -888,14 +888,14 @@ export async function listProviderApplicationEvidence(
   userId: string,
   applicationId: string
 ): Promise<ServiceResult<ProviderEvidenceFile[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const prefix = `${userId}/${applicationId}`;
   const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).list(prefix, {
     limit: 20,
     sortBy: { column: 'created_at', order: 'asc' },
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   const files = (data ?? []).filter((item) => item.id).map((item) => ({
     name: item.name,
     path: `${prefix}/${item.name}`,
@@ -906,10 +906,10 @@ export async function listProviderApplicationEvidence(
 }
 
 export async function createProviderEvidenceSignedUrl(path: string): Promise<ServiceResult<string>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.storage.from(PROVIDER_EVIDENCE_BUCKET).createSignedUrl(path, 60, { download: true });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: data.signedUrl, error: null };
 }
 
@@ -923,7 +923,7 @@ export async function rpcSaveProviderService(payload: {
   location: string;
   active: boolean;
 }): Promise<ServiceResult<string>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('save_provider_service', {
     p_organization_id: payload.organizationId,
@@ -934,7 +934,7 @@ export async function rpcSaveProviderService(payload: {
     p_location: payload.location,
     p_active: payload.active,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: String(data), error: null };
 }
 
@@ -943,13 +943,13 @@ export async function markOwnNotificationRead(
   notificationId: string,
   kind: 'account' | 'citizen'
 ): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('mark_own_notification_read', {
     p_notification_id: notificationId,
     p_notification_kind: kind,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }
 
@@ -959,13 +959,13 @@ export async function sendProviderStaffInvitation(payload: {
   email: string;
   memberRole: 'doctor' | 'staff';
 }): Promise<ServiceResult<{ delivery: 'email' | 'in_app' }>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.functions.invoke('invite-provider-staff', {
     body: payload,
   });
   if (error || data?.success !== true) {
-    return { data: null, error: classifySupabaseError(error ?? { message: 'Invitation failed.' }) };
+    return { data: null, error: classifyBackendError(error ?? { message: 'Invitation failed.' }) };
   }
   return { data: { delivery: data.delivery === 'in_app' ? 'in_app' : 'email' }, error: null };
 }
@@ -973,57 +973,57 @@ export async function sendProviderStaffInvitation(payload: {
 export async function fetchProviderOrgStaffInvitations(
   organizationId: string
 ): Promise<ServiceResult<ProviderStaffInvitationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('get_provider_org_staff_invitations', {
     p_organization_id: organizationId,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as ProviderStaffInvitationRow[], error: null };
 }
 
 export async function cancelProviderStaffInvitation(id: string): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('cancel_provider_staff_invitation', {
     p_invitation_id: id,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }
 
 export async function fetchMyProviderStaffInvitations(): Promise<ServiceResult<MyProviderStaffInvitationRow[]>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('get_my_provider_staff_invitations');
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: (data ?? []) as MyProviderStaffInvitationRow[], error: null };
 }
 
 export async function checkHasMyProviderStaffInvitations(): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('has_my_provider_staff_invitations');
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }
 
 export async function acceptProviderStaffInvitation(id: string): Promise<ServiceResult<string>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('accept_provider_staff_invitation', {
     p_invitation_id: id,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: String(data), error: null };
 }
 
 export async function declineProviderStaffInvitation(id: string): Promise<ServiceResult<boolean>> {
-  const client = getSupabaseClient();
+  const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('decline_provider_staff_invitation', {
     p_invitation_id: id,
   });
-  if (error) return { data: null, error: classifySupabaseError(error) };
+  if (error) return { data: null, error: classifyBackendError(error) };
   return { data: Boolean(data), error: null };
 }

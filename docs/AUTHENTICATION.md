@@ -29,7 +29,7 @@ A client-side role choice does not grant a role. Provider and administrator acce
 
 The frontend uses the Neon Auth compatibility methods for password recovery and password updates. The Neon Auth project currently uses the shared Neon email sender and OTP verification mode. Branded sender identity and production-ready clickable recovery emails require custom SMTP configuration.
 
-Email verification on sign-up is currently disabled. Do not treat an email address as verified solely because a user typed it into the registration form. Provider invitation acceptance is matched against the account email, and production email verification should be enabled once the verification UX and SMTP provider are configured.
+The live Neon Auth configuration currently requires email verification on sign-up and sign-in, using OTP verification. The shared Neon email sender is configured; actual delivery and the complete verification/recovery journeys still need end-to-end testing. Do not treat an email address as verified solely because a user typed it into the registration form. Provider invitation acceptance is matched against the account email.
 
 ## Trusted origins
 

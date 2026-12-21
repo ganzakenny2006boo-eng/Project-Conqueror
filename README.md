@@ -79,7 +79,7 @@ The public frontend variables are:
 
 These are public service URLs, not database credentials. Never put a Postgres connection string, password, S3 credential or service secret in a `VITE_` variable or browser bundle.
 
-Production builds now point to Neon through `.env.production`; local development remains disabled by default in `.env.example`. Neon Auth trusts the published app origin and local development origin. The live sign-in, evidence-upload and referral journeys still require end-to-end verification before public cutover. The Neon Auth trusted-origins list is not yet configured for the published app origin.
+Production builds now point to Neon through `.env.production`; local development remains disabled by default in `.env.example`. Neon Auth trusts the published app origin and local development origin. The live sign-in, evidence-upload and referral journeys still require end-to-end verification before public cutover. The Neon Auth trusted-origins list includes the published app origin and local development origin.
 
 ### Current Neon resources
 

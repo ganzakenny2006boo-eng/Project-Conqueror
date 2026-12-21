@@ -103,7 +103,7 @@ All public functions are revoked from `PUBLIC` and anonymous access, then explic
 - Public/private schema, RLS, grants and workflow functions are created.
 - Private evidence bucket and `pcstorage` Function are deployed.
 - No user or production data has been copied from Supabase.
-- The published application origin is not yet on Neon Auth's trusted-origins list.
+- The published application and local development origins are now on Neon Auth's trusted-origins list.
 - Shared Neon email delivery is not production-branded; custom SMTP is still required for branded email and recovery links.
 - Production Google OAuth credentials are not configured.
 - The frontend integration is in progress and must pass CI plus live end-to-end tests before production cutover.

@@ -79,7 +79,7 @@ The public frontend variables are:
 
 These are public service URLs, not database credentials. Never put a Postgres connection string, password, S3 credential or service secret in a `VITE_` variable or browser bundle.
 
-The live-mode gate remains disabled in `.env.example` until the deployed frontend origin is trusted by Neon Auth and the live authentication and referral journeys have been verified. The Neon Auth trusted-origins list is not yet configured for the published app origin.
+The live-mode gate remains disabled in `.env.example` until the live authentication, evidence-upload and referral journeys have been verified. Neon Auth now trusts the published app origin and local development origin. The Neon Auth trusted-origins list is not yet configured for the published app origin.
 
 ### Current Neon resources
 
@@ -101,7 +101,7 @@ See [Neon database contract](./docs/NEON_DATABASE_CONTRACT.md) and [Neon backend
 - The existing Supabase user accounts have not been migrated.
 - Neon Auth still uses the shared Neon email sender; branded email and production password-recovery links require custom SMTP.
 - Google OAuth still uses shared development credentials; production OAuth requires the application's own Google OAuth credentials.
-- Neon Auth trusted origins for the published application still need to be added.
+- Neon Auth trusted origins are configured for the published app and local development; live end-to-end tests are still required.
 - The current branch must pass the complete CI suite and live sign-in, evidence-upload and referral journey tests before production cutover.
 
 ## Commands

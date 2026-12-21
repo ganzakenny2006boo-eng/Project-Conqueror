@@ -1,4 +1,4 @@
-name: Verify Project Conqueror
+name: Verify Project Conqueror — Neon migration
 
 on:
   push:

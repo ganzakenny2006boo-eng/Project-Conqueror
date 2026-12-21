@@ -312,7 +312,7 @@ test('Neon provider staff invitations require organisation-admin authority and e
   const appSrc = readSrc('src/App.tsx');
 
   assert.match(migration, /create or replace function public\.create_provider_staff_invitation/i);
-  assert.match(migration, /member_role\\s*=\\s*'organization_admin'/i);
+  assert.match(migration, /member_role\s*=\s*'organization_admin'/i);
   assert.match(migration, /p_member_role not in \('doctor','staff'\)/);
   assert.match(migration, /get_my_provider_staff_invitations/i);
   assert.match(migration, /accept_provider_staff_invitation/i);

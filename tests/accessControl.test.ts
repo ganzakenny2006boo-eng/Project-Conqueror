@@ -80,7 +80,8 @@ test('AdminPortalPage isolates super_admin pricing/confirm controls and keeps au
   assert.match(adminSrc, /const isAuditor = adminRole === 'auditor'/);
 
   // Mutation handlers guard by role
-  assert.match(adminSrc, /const handleCreateReferral = async \(requestId: string\) => \{\s*if \(isAuditor\) return;/);
+  assert.match(adminSrc, /const handleSendBookingOffer = async \(requestId: string\) => \{\s*if \(!canManageReferralWorkflow\) return;/);
+  assert.match(adminSrc, /const handleConfirmCitizenBooking = async \(offerId: string\) => \{\s*if \(!canManageReferralWorkflow\) return;/);
   assert.match(adminSrc, /const handleProposePrice = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
   assert.match(adminSrc, /const handleConfirmAppointment = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
 
@@ -188,20 +189,28 @@ test('Citizen referral sharing requires explicit consent and can be declined bef
   assert.match(migration, /revoke all on function public\.grant_referral_consent\(uuid, text\) from public, anon/);
 });
 
-test('Administrators can prepare referrals only for verified providers and receive workflow notifications', () => {
+test('Administrators send appointment proposals to citizens and confirm only after acceptance', () => {
   const adminSrc = readSrc('src/pages/AdminPortalPage.tsx');
+  const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
-  const migration = readSrc('supabase/migrations/20261217013231_complete_referral_workflow.sql');
+  const migration = readSrc('neon/migrations/0002_admin_mediated_citizen_booking.sql');
 
-  assert.match(adminSrc, /fetchVerifiedProviders\(\)/);
-  assert.match(adminSrc, /fetchActivePublicServices\(\)/);
-  assert.match(adminSrc, /providerOptions = req\.service_id/);
-  assert.match(adminSrc, /rpcCreateAppointmentTicket\(requestId, organizationId\)/);
-  assert.match(adminSrc, /activeTab === 'notifications'/);
-  assert.match(serviceSrc, /\.rpc\('create_appointment_ticket'/);
-  assert.match(migration, /o\.verified is true/);
-  assert.match(migration, /admin_role in \('super_admin', 'coordinator', 'support_officer'\)/);
-  assert.match(migration, /appointment_tickets.*organization_id/s);
+  assert.match(adminSrc, /fetchAdminBookingOffers\(\)/);
+  assert.match(adminSrc, /rpcAdminSendBookingOffer\(/);
+  assert.match(adminSrc, /rpcAdminConfirmBookingOffer\(offerId\)/);
+  assert.match(adminSrc, /Send proposal to citizen/);
+  assert.match(adminSrc, /offer\.status === 'Accepted'/);
+  assert.doesNotMatch(adminSrc, /providerOptions = req\.service_id/);
+  assert.match(citizenSrc, /fetchCitizenBookingOffers\(user\.id\)/);
+  assert.match(citizenSrc, /rpcCitizenDecideBookingOffer\(offerId, decision\)/);
+  assert.match(citizenSrc, /handleBookingDecision\(offer\.id, 'Accepted'\)/);
+  assert.match(serviceSrc, /\.rpc\('admin_send_booking_offer'/);
+  assert.match(serviceSrc, /\.rpc\('citizen_decide_booking_offer'/);
+  assert.match(serviceSrc, /\.rpc\('admin_confirm_booking_offer'/);
+  assert.match(migration, /if not found or v_old <> 'Accepted' then/);
+  assert.match(migration, /status = 'Confirmed'/);
+  assert.match(migration, /booking_offers_owner_or_admin_select/);
+  assert.match(migration, /booking_offer_history_owner_or_admin_select/);
 });
 
 test('Provider referral summaries are returned only through the consent- and organisation-checked RPC', () => {

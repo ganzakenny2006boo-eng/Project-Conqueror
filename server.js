@@ -10,15 +10,16 @@ const indexFile = path.join(distDir, 'index.html');
 export function buildRuntimeConfig(env = process.env) {
   const config = {};
   const publicVariables = [
-    'VITE_SUPABASE_URL',
-    'VITE_SUPABASE_ANON_KEY',
-    'VITE_SUPABASE_ENABLE_LIVE',
+    'VITE_NEON_AUTH_URL',
+    'VITE_NEON_DATA_API_URL',
+    'VITE_NEON_EVIDENCE_API_URL',
+    'VITE_NEON_ENABLE_LIVE',
   ];
 
   for (const name of publicVariables) {
     const value = env[name];
     if (typeof value === 'string' && value.trim() !== '') {
-      config[name] = name === 'VITE_SUPABASE_ENABLE_LIVE'
+      config[name] = name === 'VITE_NEON_ENABLE_LIVE'
         ? (value.trim().toLowerCase() === 'true' ? 'true' : 'false')
         : value.trim();
     }
@@ -41,8 +42,8 @@ export function createApp() {
   app.get('/runtime-config.js', (_req, res) => {
     const config = JSON.stringify(buildRuntimeConfig())
       .replace(/</g, '\\u003c')
-      .replace(/\u2028/g, '\\u2028')
-      .replace(/\u2029/g, '\\u2029');
+      .replace(/\\u2028/g, '\\u2028')
+      .replace(/\\u2029/g, '\\u2029');
 
     res
       .type('application/javascript')

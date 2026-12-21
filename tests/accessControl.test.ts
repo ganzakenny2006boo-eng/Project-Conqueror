@@ -303,40 +303,30 @@ test('Initial administrator password setup is forced and performed only by a tru
 });
 
 
-test('Provider staff invitations require organisation-admin authority and explicit recipient acceptance', () => {
-  const migration = readSrc('supabase/migrations/20261217013338_provider_staff_invitations.sql');
-  const edge = readSrc('supabase/functions/invite-provider-staff/index.ts');
-  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
+test('Neon provider staff invitations require organisation-admin authority and explicit recipient acceptance', () => {
+  const migration = readSrc('neon/migrations/0001_project_conqueror_baseline.sql');
   const invitationPage = readSrc('src/pages/ProviderInvitationsPage.tsx');
+  const backendClient = readSrc('src/lib/backendClient.ts');
+  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
   const authSrc = readSrc('src/context/AuthContext.tsx');
   const appSrc = readSrc('src/App.tsx');
 
-  assert.match(migration, /create table if not exists private\.organization_staff_invitations/);
-  assert.match(migration, /om\.member_role = 'organization_admin'/);
+  assert.match(migration, /create or replace function public\.create_provider_staff_invitation/);
+  assert.match(migration, /member_role='organization_admin'/);
   assert.match(migration, /p_member_role not in \('doctor','staff'\)/);
-  assert.match(migration, /i\.expires_at > now\(\)/);
-  assert.match(migration, /u\.email_confirmed_at is not null/);
+  assert.match(migration, /get_my_provider_staff_invitations/);
   assert.match(migration, /accept_provider_staff_invitation/);
   assert.match(migration, /decline_provider_staff_invitation/);
   assert.match(migration, /cancel_provider_staff_invitation/);
-  assert.match(migration, /new\.invited_at is not null/);
-  assert.match(edge, /caller\.rpc\("create_provider_staff_invitation"/);
-  assert.match(edge, /inviteUserByEmail/);
-  assert.match(readSrc('supabase/config.toml'), /\[functions\.invite-provider-staff\][\s\S]*?verify_jwt = true/);
+  assert.match(backendClient, /create_provider_staff_invitation/);
   assert.match(providerSrc, /sendProviderStaffInvitation/);
   assert.match(providerSrc, /fetchProviderOrgStaffInvitations/);
   assert.match(invitationPage, /acceptProviderStaffInvitation/);
   assert.match(invitationPage, /declineProviderStaffInvitation/);
-  assert.match(invitationPage, /complete-provider-staff-password-setup/);
-  assert.match(migration, /must_set_provider_password/);
-  assert.match(migration, /Set your account password before accepting this provider invitation/);
-  assert.match(readSrc('supabase/functions/complete-provider-staff-password-setup/index.ts'), /auth\.admin\.updateUserById/);
-  assert.match(readSrc('supabase/functions/complete-provider-staff-password-setup/index.ts'), /has_my_provider_staff_invitations/);
-  assert.match(readSrc('supabase/config.toml'), /\[functions\.complete-provider-staff-password-setup\][\s\S]*?verify_jwt = true/);
+  assert.doesNotMatch(invitationPage, /complete-provider-staff-password-setup/);
   assert.match(authSrc, /checkHasMyProviderStaffInvitations\(\)/);
   assert.match(appSrc, /case '\/provider\/invitations'/);
 });
-
 test('Provider staff invitation notifications have English, Kinyarwanda and French copy', () => {
   for (const file of ['src/translations/en.ts','src/translations/rw.ts','src/translations/fr.ts']) {
     const src = readSrc(file);

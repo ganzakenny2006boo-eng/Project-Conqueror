@@ -45,6 +45,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [regFullName, setRegFullName] = useState('');
   const [regLanguage, setRegLanguage] = useState<LanguageCode>(language);
   const [regDistrict, setRegDistrict] = useState('');
+  const [registrationAwaitingOtp, setRegistrationAwaitingOtp] = useState(false);
+  const [registrationOtp, setRegistrationOtp] = useState('');
 
   // Password Recovery fields
   const [recStep, setRecStep] = useState<1 | 3 | 4>(1);
@@ -232,7 +234,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   setPortalEntry(entry);
                   setError(null);
                   setNotice(null);
-                  if (entry !== 'citizen' && mode === 'register') {
+                  if (entry === 'admin' && mode === 'register') {
                     setMode('login');
                   }
                 }}
@@ -256,7 +258,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
       {/* Mode Tabs */}
       <div role="tablist" aria-label={t.auth.title} className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-card p-1">
-        {(['login', ...(portalEntry === 'citizen' ? ['register'] : []), 'recovery'] as AuthMode[]).map((tab) => (
+        {(['login', ...(['citizen', 'provider'].includes(portalEntry) ? ['register'] : []), 'recovery'] as AuthMode[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -356,9 +358,28 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       )}
 
       {/* Citizen email-and-password registration */}
-      {mode === 'register' && portalEntry === 'citizen' && (
+      {mode === 'register' && (portalEntry === 'citizen' || portalEntry === 'provider') && (
         <div className="rounded-lg border border-border bg-card p-6 space-y-4">
-          <form
+          {registrationAwaitingOtp ? (
+            <form onSubmit={async (e) => {
+              e.preventDefault(); setError(null); setNotice(null);
+              if (!/^\\d{6}$/.test(registrationOtp.trim())) { setError('Enter the 6-digit code from your email.'); return; }
+              const client = getBackendClient(); if (!client) { setError(t.auth.livePausedAuthNotice); return; }
+              setBusy(true);
+              const { error: verifyError } = await client.auth.verifyOtp({ email: regEmail.trim(), token: registrationOtp.trim(), type: 'signup' });
+              setBusy(false);
+              if (verifyError) { setError(mapAuthError(verifyError, t)); return; }
+              setRegistrationAwaitingOtp(false); setRegistrationOtp('');
+              await refreshAccountRole();
+              if (portalEntry === 'provider') navigate('/apply/provider');
+              else setNotice(t.auth.registrationCreatedNotice);
+            }} className="space-y-4">
+              <p className="text-sm text-ink-muted">Enter the 6-digit verification code sent to <strong>{regEmail}</strong>.</p>
+              <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={registrationOtp} onChange={(e) => setRegistrationOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} className="h-12 w-full rounded-md border border-border bg-surface px-3 text-center text-xl tracking-[0.35em] text-ink" />
+              <button type="submit" disabled={busy || registrationOtp.length !== 6} className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white disabled:opacity-60">{busy ? t.common.loading : 'Verify email'}</button>
+              <button type="button" disabled={busy} onClick={async () => { const client = getBackendClient(); if (!client) return; setBusy(true); const { error: resendError } = await client.auth.resend({ type: 'signup', email: regEmail.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/${portalEntry}` } }); setBusy(false); if (resendError) setError(mapAuthError(resendError, t)); else setNotice('A new verification code has been sent.'); }} className="text-xs font-semibold text-brand underline">Resend code</button>
+            </form>
+          ) : <form
             onSubmit={async (e) => {
               e.preventDefault();
               setError(null);
@@ -389,9 +410,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 email: regEmail.trim(),
                 password: regPassword,
                 options: {
-                  emailRedirectTo: `${window.location.origin}/auth/citizen`,
+                  emailRedirectTo: `${window.location.origin}/auth/${portalEntry}`,
                   data: {
-                    account_type: 'citizen',
+                    account_type: portalEntry === 'provider' ? 'provider_applicant' : 'citizen',
                     full_name: regFullName.trim(),
                     preferred_language: regLanguage,
                     district: regDistrict.trim() || null,
@@ -399,7 +420,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 },
               });
               setBusy(false);
-              if (signUpError) {
+              if (signUpError && !/session not found|session_not_found/i.test(`${signUpError.message ?? ''} ${signUpError.code ?? ''}`)) {
                 setError(mapAuthError(signUpError, t));
                 return;
               }
@@ -407,7 +428,9 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 markIncompleteRegistration(false);
                 setNotice(t.auth.registrationCreatedNotice);
               } else {
-                setNotice(t.auth.registrationEmailSent);
+                setRegistrationAwaitingOtp(true);
+                setRegistrationOtp('');
+                setNotice('We sent a one-time verification code to your email. Enter it below to activate your account.');
               }
             }}
             className="space-y-4"
@@ -508,7 +531,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
             >
               {busy ? t.common.loading : t.auth.tabRegister}
             </button>
-          </form>
+          </form>}
         </div>
       )}
 

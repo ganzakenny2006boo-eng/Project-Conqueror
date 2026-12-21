@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useRouter } from '../routes/RouterContext';
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { getBackendClient } from '../lib/backendClient';
 
 const copy = {
   en: {

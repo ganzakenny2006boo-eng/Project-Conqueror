@@ -87,6 +87,7 @@ declare
   v_citizen uuid;
   v_offer_id uuid;
   v_old_status text;
+  v_request_old_status text;
 begin
   if v_admin is null or not public.is_active_admin() then
     raise exception 'An active administrator must be signed in.';
@@ -101,7 +102,7 @@ begin
     raise exception 'Provider name cannot be blank.';
   end if;
 
-  select r.citizen_id into v_citizen
+  select r.citizen_id, r.status into v_citizen, v_request_old_status
   from public.requests r
   where r.id = p_request_id
     and r.status not in ('Closed','Cancelled','Completed','Served')
@@ -156,9 +157,8 @@ begin
   where id = p_request_id;
 
   insert into public.request_status_history(request_id, old_status, new_status, changed_by, notes)
-  select p_request_id, r.status, 'Awaiting citizen response', v_admin,
-         'Administrator sent an appointment proposal.'
-  from public.requests r where r.id = p_request_id;
+  values (p_request_id, v_request_old_status, 'Awaiting citizen response', v_admin,
+          'Administrator sent an appointment proposal.');
 
   insert into public.account_notifications (
     recipient_user_id, request_id, notification_type, title, message, channel, delivery_status
@@ -191,11 +191,12 @@ declare
   v_request uuid;
   v_old text;
   v_new text;
+  v_request_old_status text;
 begin
   if v_user is null or p_offer_id is null then
     raise exception 'Sign in and select an appointment proposal.';
   end if;
-  if p_decision not in ('Accepted','Declined','Change requested') then
+  if p_decision is null or p_decision not in ('Accepted','Declined','Change requested') then
     raise exception 'Choose accept, decline or request a change.';
   end if;
 
@@ -223,6 +224,9 @@ begin
     end
   );
 
+  select r.status into v_request_old_status
+  from public.requests r where r.id = v_request for update;
+
   update public.requests
   set status = case v_new
       when 'Accepted' then 'Awaiting administrator confirmation'
@@ -234,7 +238,7 @@ begin
 
   insert into public.request_status_history(request_id, old_status, new_status, changed_by, notes)
   values (
-    v_request, null,
+    v_request, v_request_old_status,
     case v_new
       when 'Accepted' then 'Awaiting administrator confirmation'
       when 'Declined' then 'Booking declined by citizen'

@@ -31,4 +31,4 @@ The referral RPCs enforce citizen consent, provider membership, administrator pe
 - Google OAuth still uses Neon shared development credentials. Production Google OAuth requires the application's own OAuth client credentials.
 - The shared Neon email sender remains `Neon Auth`; production-branded email and clickable recovery links require custom SMTP.
 - No citizen, provider, administrator or production records have been migrated or seeded. No provider is marked verified without evidence and approval.
-- The full CI suite and live sign-in, evidence-upload and referral journey tests must pass before production cutover.
+- Production frontend builds now use the Neon endpoints in `.env.production`. CI has passed TypeScript, automated tests, production build and server smoke checks. Live sign-in, evidence-upload and referral journey tests still need end-to-end verification before public cutover.

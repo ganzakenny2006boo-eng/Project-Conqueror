@@ -42,8 +42,8 @@ export function createApp() {
   app.get('/runtime-config.js', (_req, res) => {
     const config = JSON.stringify(buildRuntimeConfig())
       .replace(/</g, '\\u003c')
-      .replace(/\\u2028/g, '\\u2028')
-      .replace(/\\u2029/g, '\\u2029');
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
 
     res
       .type('application/javascript')

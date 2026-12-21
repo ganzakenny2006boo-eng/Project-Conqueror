@@ -26,15 +26,17 @@ test('RouteGuard enforces fail-closed role verification and blocks recovery/inco
   assert.match(guardSrc, /if\s*\(accountKind\s*!==\s*'citizen'\s*\|\|\s*!citizenProfile\)/);
 });
 
-test('AuthPage enables verified email/password citizen signup and does not use OTP signup', () => {
+test('AuthPage supports citizen and provider email registration with email OTP verification', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
   assert.match(authSrc, /client\.auth\.signUp\(/);
   assert.match(authSrc, /emailRedirectTo:/);
-  assert.match(authSrc, /account_type: 'citizen'/);
+  assert.match(authSrc, /account_type: portalEntry === 'provider' \? 'provider_applicant' : 'citizen'/);
   assert.doesNotMatch(authSrc, /signInWithOAuth|googleButton|handleGoogleLogin/);
   assert.match(authSrc, /regPassword\.length < 8/);
   assert.match(authSrc, /regPassword !== regConfirmPassword/);
-  assert.equal(authSrc.includes('client.auth.signInWithOtp'), false);
+  assert.match(authSrc, /client\.auth\.verifyOtp\(\{ email: regEmail\.trim\(\), token: registrationOtp\.trim\(\), type: 'signup' \}\)/);
+  assert.match(authSrc, /client\.auth\.resend\(\{ type: 'signup'/);
+  assert.match(authSrc, /portalEntry === 'provider'\) navigate\('\/apply\/provider'\)/);
   assert.equal(authSrc.includes('reg-email-disabled'), false);
   assert.equal(authSrc.includes('registrationBlockedTitle'), false);
   assert.match(authSrc, /const entryPointList: PortalEntryPoint\[\] = \['citizen', 'provider', 'admin'\]/);
@@ -120,7 +122,7 @@ test('Password recovery uses secure email links and a Supabase recovery session,
   assert.match(authSrc, /client\.auth\.updateUser\(\{ password: recPassword \}\)/);
   assert.match(authSrc, /recoverySessionData\.session/);
   assert.match(authSrc, /minimumPasswordLength/);
-  assert.equal(authSrc.includes('verifyOtp'), false);
+  assert.equal(authSrc.slice(authSrc.indexOf('/* PASSWORD RECOVERY */')).includes('verifyOtp'), false);
   assert.equal(authSrc.includes('recOtp'), false);
   assert.equal(authSrc.includes('rec-otp'), false);
   assert.equal(authSrc.includes('sendRecoveryOtpButton'), false);

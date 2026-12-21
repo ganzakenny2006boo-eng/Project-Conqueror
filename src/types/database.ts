@@ -115,6 +115,22 @@ export interface ServiceRow {
   created_at: string;
 }
 
+export interface BookingOfferRow {
+  id: string;
+  request_id: string;
+  citizen_id: string;
+  provider_name: string | null;
+  appointment_at: string;
+  appointment_location: string;
+  proposed_price: number;
+  currency: 'RWF';
+  citizen_message: string | null;
+  status: 'Offered' | 'Accepted' | 'Change requested' | 'Declined' | 'Confirmed' | 'Cancelled';
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface RequestRow {
   id: string;
   citizen_id: string;

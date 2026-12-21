@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { KNOWN_PUBLIC_RPCS } from '../src/lib/backendMap';
-import { getLiveDisabledReason, getSupabaseClient, SUPABASE_CONFIG } from '../src/lib/supabaseClient';
+import { getLiveDisabledReason, getBackendClient, NEON_CONFIG } from '../src/lib/backendClient';
 import {
   checkIsActiveAdmin,
   createCitizenRequest,
@@ -20,12 +20,12 @@ import { APPOINTMENT_STATUS_ORDER } from '../src/types/database';
 const ROOT = process.cwd();
 
 test('live mode defaults to disabled and never stores service_role credentials', () => {
-  assert.equal(SUPABASE_CONFIG.isLiveEnabled, false);
-  assert.equal(getSupabaseClient(), null);
+  assert.equal(NEON_CONFIG.isLiveEnabled, false);
+  assert.equal(getBackendClient(), null);
   assert.equal(getLiveDisabledReason(), 'This service is temporarily unavailable. Please try again later.');
 
   const envExample = fs.readFileSync(path.join(ROOT, '.env.example'), 'utf8');
-  assert.match(envExample, /VITE_SUPABASE_ENABLE_LIVE="false"/);
+  assert.match(envExample, /VITE_NEON_ENABLE_LIVE="false"/);
   assert.doesNotMatch(envExample, /service_role/i);
 
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
@@ -69,7 +69,7 @@ test('authenticated mutations/RPCs fail safely with live_disabled and never fake
   }
 });
 
-test('all 6 existing public RPC names and parameter signatures match Supabase contract', () => {
+test('public RPC names and parameter signatures match the Project Conqueror contract', () => {
   const byName = new Map(KNOWN_PUBLIC_RPCS.map((rpc) => [rpc.name, rpc.params]));
   assert.deepEqual(byName.get('send_appointment_to_organization'), ['p_ticket_id']);
   assert.deepEqual(byName.get('respond_to_appointment'), ['p_ticket_id', 'p_response', 'p_notes']);

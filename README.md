@@ -1,108 +1,121 @@
 # Project Conqueror — Frontend Application
 
-**Official Slogan:** *Connecting Every Citizen, Everywhere.*  
+**Official slogan:** *Connecting Every Citizen, Everywhere.*  
 **Country:** Rwanda  
-**Purpose:** Digital mental-health support-access and referral platform connecting citizens with verified Support Providers.
+**Purpose:** A mental-health support-access and referral platform connecting citizens with verified Support Providers.
 
-> **Important Notice:** Project Conqueror is a connection and referral platform. It is not a hospital, clinic, counselling practice, or direct medical treatment provider.
+> Project Conqueror is a connection and referral platform. It is not a hospital, clinic, counselling practice or direct medical treatment provider.
 
----
+## Core architecture
 
-## Core Architecture
+- React 19, TypeScript, Vite and Tailwind CSS v4.
+- Neon Managed Auth (Better Auth) for identity and sessions.
+- Neon Data API for application data, using the Neon SDK's Supabase-compatible client interface.
+- Neon Postgres for application records, role memberships, privacy controls and referral workflows.
+- Neon private Object Storage for provider application evidence.
+- Neon Function `pcstorage` for authorised private evidence upload and short-lived download links.
+- English, Kinyarwanda and French.
 
-- **Framework:** React 19 + TypeScript + Vite + Tailwind CSS v4
-- **Backend Client:** `@supabase/supabase-js` (public anonymous key only; never expose service-role credentials in frontend code)
-- **Live Integration Gate:** Controlled by `VITE_SUPABASE_ENABLE_LIVE`; keep it `false` until the deployed frontend credentials, redirect settings and live integration checks are confirmed.
-- **Languages:** English (`en`), Kinyarwanda (`rw`) and French (`fr`)
-- **Themes:** Light mode (default) and dark mode with high-contrast accessibility
+The application uses the existing Neon project and the `feature/testing-readiness-auth-privacy` GitHub branch. The `supabase/` directory is retained as a historical source archive only; it is not the live application backend and its migrations must not be replayed against Neon.
 
----
-
-## Project Structure
+## Project structure
 
 ```text
 /
-├── .env.example                 # Public frontend placeholders; live mode defaults to false
-├── index.html                   # Typography (Fraunces, Public Sans, IBM Plex Mono) & metadata
-├── package.json                 # Scripts: dev, build, lint, test
-├── docs/                        # Backend contract, auth, RBAC, readiness, and error strategy docs
+├── neon.ts                         # Neon infrastructure configuration
+├── neon/
+│   ├── README.md                   # Neon resource and deployment notes
+│   ├── migrations/
+│   │   └── 0001_project_conqueror_baseline.sql
+│   └── functions/pcstorage/        # Private evidence API source
 ├── src/
-│   ├── App.tsx                  # Route shell & guarded portals
-│   ├── components/              # Header, Footer, BrandMark, RouteGuard, notices and shared UI
-│   ├── context/                 # AuthContext, LanguageContext, ThemeContext
-│   ├── lib/                     # Backend contract and safely gated Supabase client
-│   ├── pages/                   # Public pages, provider application, and citizen/provider/admin portals
-│   ├── routes/                  # RouterContext (SPA history routing)
-│   ├── services/                # Typed Supabase queries and RPC wrappers
-│   ├── translations/            # English, Kinyarwanda and French dictionaries
-│   └── types/                   # Database row and RPC interfaces
-└── tests/                       # Contract, access-control, workflow and translation tests
+│   ├── context/                    # Auth, language and theme contexts
+│   ├── lib/backendClient.ts        # Neon Auth/Data API client and storage adapter
+│   ├── services/                   # Typed queries and RPC wrappers
+│   ├── pages/                      # Citizen, Support Provider and admin experiences
+│   ├── translations/               # English, Kinyarwanda and French
+│   └── types/                      # Database row and workflow interfaces
+├── docs/                           # Product, privacy, access and readiness documents
+└── tests/                          # Contract, access-control and workflow tests
 ```
-
----
 
 ## Routes
 
-### Public Routes
-- `/` — Mission, referral process, privacy and consent information
-- `/providers` — Unified Support Providers directory; only verified organisations are public
-- `/services` — Active services belonging to verified Support Providers
-- `/apply/provider` — Authenticated Support Provider application, status tracking and private evidence upload
-- `/auth` and `/auth/citizen` — Citizen sign-in, registration and password recovery
-- `/auth/provider` — Support Provider sign-in
-- `/auth/admin` — Administrator sign-in
-- `/privacy`, `/terms`, `/accessibility` — Governance and accessibility information
+### Public
+- `/` — Mission, referral process, privacy and consent information.
+- `/providers` — Verified Support Providers directory.
+- `/services` — Active services belonging to verified Support Providers.
+- `/apply/provider` — Provider application, status tracking and private evidence upload.
+- `/auth`, `/auth/citizen`, `/auth/provider`, `/auth/admin` — Account access and recovery.
+- `/privacy`, `/terms`, `/accessibility` — Governance and accessibility information.
 
-### Protected Routes
-- `/dashboard` and `/dashboard/citizen` — Citizen dashboard, protected by citizen account and profile checks
-- `/portal/provider` — Unified Support Provider portal, protected by active organisation membership
-- `/provider/invitations` — Provider staff invitation review and acceptance
-- `/admin` — Administrator dashboard, protected by active authorised administrator membership
-- `/admin/provider-applications` — Private Support Provider application review and separate verification/publication workflow
+### Protected
+- `/dashboard` and `/dashboard/citizen` — Citizen dashboard.
+- `/portal/provider` — Support Provider workspace.
+- `/provider/invitations` — Provider staff invitation review and acceptance.
+- `/admin` — Administrator workspace.
+- `/admin/provider-applications` — Private application review and separate verification/publication workflow.
 
-Database Row Level Security and server-side RPC authorisation remain mandatory; route guards are not a substitute for backend permissions.
+Route guards are not a substitute for database permissions. Neon row-level security and authorised database functions enforce access to citizen, provider and administrative records.
 
-## Referral and Appointment Safeguards
+## Referral and appointment safeguards
 
-- A referral is sent to a verified Support Provider only after the citizen gives explicit consent.
-- The administrator may propose a price, but the citizen must explicitly accept it.
-- After provider approval and citizen price acceptance, the provider's active organisation administrator proposes the future appointment date, time and location.
-- A Super Administrator can confirm only the exact schedule proposed by the provider; the administrator cannot substitute a different date or location.
-- Consent withdrawal is checked and locked during sensitive workflow actions. Appointment and request status changes are recorded in history and audit records.
-- Current general workflow notifications are in-app; external email/SMS delivery is not yet verified.
+- A referral can be sent to a verified Support Provider only after the citizen gives explicit consent.
+- Provider responses and proposed appointment details are recorded.
+- An administrator proposes the price in RWF; the citizen must accept or decline it.
+- The provider's proposed appointment date, time and location cannot be silently replaced by an administrator.
+- Consent withdrawal is checked during sensitive workflow actions.
+- Appointment/request history and audit records are retained.
+- In-app notifications are implemented; external email/SMS delivery is not yet verified.
 
----
+## Neon configuration
 
-## Supabase Configuration
+The public frontend variables are:
 
-Frontend variables:
+- `VITE_NEON_AUTH_URL`
+- `VITE_NEON_DATA_API_URL`
+- `VITE_NEON_EVIDENCE_API_URL`
+- `VITE_NEON_ENABLE_LIVE`
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_SUPABASE_ENABLE_LIVE`
+These are public service URLs, not database credentials. Never put a Postgres connection string, password, S3 credential or service secret in a `VITE_` variable or browser bundle.
 
-Keep the service-role key exclusively in trusted server-side configuration. Never put it in a `VITE_` variable, browser bundle or source commit.
+The live-mode gate remains disabled in `.env.example` until the deployed frontend origin is trusted by Neon Auth and the live authentication and referral journeys have been verified. The Neon Auth trusted-origins list is not yet configured for the published app origin.
 
-The checked-in `.env.example` intentionally contains blank Supabase credentials and sets live mode to `false`. The deployed frontend environment must be configured separately and verified before live mode is enabled.
+### Current Neon resources
 
-The existing Supabase project currently contains fourteen public application tables with RLS enabled, a private provider-evidence storage bucket and four JWT-protected Edge Functions. See [Current Backend Readiness](./docs/BACKEND_READINESS.md) for the dated live verification snapshot and outstanding configuration items.
+- Project: `Project Conqueror`
+- Database: `project_conqueror`
+- Branch: `main`
+- Region: Frankfurt (`aws-eu-central-1`)
+- Application schema: 15 public tables and 4 private tables, all with RLS enabled.
+- Database functions: 37 public/private workflow and access functions.
+- Private evidence bucket: `provider-application-evidence`.
+- Evidence Function: `pcstorage`.
 
----
+See [Neon database contract](./docs/NEON_DATABASE_CONTRACT.md) and [Neon backend notes](./neon/README.md).
 
-## Local Commands
+## Important current limitations
 
-- `npm run dev` — Start the local development server
-- `npm run lint` — TypeScript check (`tsc --noEmit`)
-- `npm run test` — Run the automated test suite
-- `npm run build` — Build the production bundle
+- No citizen, provider, administrator or production records have been migrated or seeded.
+- No provider is marked verified without evidence and approval. The citizen directory will remain empty until real provider applications are reviewed and published.
+- The existing Supabase user accounts have not been migrated.
+- Neon Auth still uses the shared Neon email sender; branded email and production password-recovery links require custom SMTP.
+- Google OAuth still uses shared development credentials; production OAuth requires the application's own Google OAuth credentials.
+- Neon Auth trusted origins for the published application still need to be added.
+- The current branch must pass the complete CI suite and live sign-in, evidence-upload and referral journey tests before production cutover.
 
----
+## Commands
+
+- `npm run dev` — Start the local development server.
+- `npm run lint` — TypeScript check.
+- `npm run test` — Automated test suite.
+- `npm run build` — Production build.
 
 ## Documentation
 
-- [Database Contract](./docs/DATABASE_CONTRACT.md)
-- [Authentication Architecture](./docs/AUTHENTICATION.md)
-- [Roles & Permissions](./docs/ROLES_AND_PERMISSIONS.md)
-- [Backend Readiness](./docs/BACKEND_READINESS.md)
-- [Readiness & Scalability Assessment](./docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md)
-- [Error-Handling Strategy](./docs/ERROR_HANDLING_STRATEGY.md)
+- [Neon database contract](./docs/NEON_DATABASE_CONTRACT.md)
+- [Authentication architecture](./docs/AUTHENTICATION.md)
+- [Roles & permissions](./docs/ROLES_AND_PERMISSIONS.md)
+- [Backend readiness](./docs/BACKEND_READINESS.md)
+- [Readiness & scalability assessment](./docs/READINESS_AND_SCALABILITY_AUDIT_2026-12-16.md)
+- [Error-handling strategy](./docs/ERROR_HANDLING_STRATEGY.md)

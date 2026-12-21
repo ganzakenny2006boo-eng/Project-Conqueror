@@ -327,9 +327,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text) from public, anon;
-revoke all on function public.citizen_decide_booking_offer(uuid,text,text) from public, anon;
-revoke all on function public.admin_confirm_booking_offer(uuid) from public, anon;
+revoke all on function public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text) from public, anonymous;
+revoke all on function public.citizen_decide_booking_offer(uuid,text,text) from public, anonymous;
+revoke all on function public.admin_confirm_booking_offer(uuid) from public, anonymous;
 grant execute on function public.admin_send_booking_offer(uuid,timestamptz,text,numeric,text,text) to authenticated;
 grant execute on function public.citizen_decide_booking_offer(uuid,text,text) to authenticated;
 grant execute on function public.admin_confirm_booking_offer(uuid) to authenticated;

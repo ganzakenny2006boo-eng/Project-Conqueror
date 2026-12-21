@@ -160,10 +160,10 @@ export function AdminPortalPage() {
   const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
 
   const updateBookingDraft = (requestId: string, field: 'appointmentAt' | 'location' | 'price' | 'provider' | 'message', value: string) => {
-    setBookingDrafts((previous) => ({
-      ...previous,
-      [requestId]: { appointmentAt: '', location: '', price: '', provider: '', message: '', ...previous[requestId], [field]: value },
-    }));
+    setBookingDrafts((previous) => {
+      const current = previous[requestId] ?? { appointmentAt: '', location: '', price: '', provider: '', message: '' };
+      return { ...previous, [requestId]: { ...current, [field]: value } };
+    });
   };
 
   const handleSendBookingOffer = async (requestId: string) => {

@@ -36,7 +36,7 @@ const copy = {
 } as const;
 
 export function ProviderInvitationsPage() {
-  const { user, refreshAccountRole, signOut } = useAuth();
+  const { user, refreshAccountRole } = useAuth();
   const { language } = useLanguage();
   const { navigate } = useRouter();
   const t = copy[language];
@@ -92,16 +92,6 @@ export function ProviderInvitationsPage() {
         {error && <p role="alert" className="border border-red-300 p-3 text-sm text-red-800">{error}</p>}
         {loading ? <p className="text-sm text-ink-muted">{t.loading}</p> : (
           <>
-            {user?.app_metadata?.must_set_provider_password === true && rows.length > 0 && (
-              <section className="space-y-4 border border-border bg-card p-6">
-                <div><h2 className="font-serif text-xl font-semibold text-ink">{t.passwordTitle}</h2><p className="mt-2 text-sm leading-6 text-ink-muted">{t.passwordIntro}</p></div>
-                <form onSubmit={setInitialProviderPassword} className="space-y-3">
-                  <label className="block space-y-1 text-sm text-ink"><span>{t.password}</span><input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3"/></label>
-                  <label className="block space-y-1 text-sm text-ink"><span>{t.confirmPassword}</span><input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={passwordConfirmation} onChange={e=>setPasswordConfirmation(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3"/></label>
-                  <button type="submit" disabled={passwordBusy} className="h-10 rounded-md bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50">{passwordBusy ? t.savingPassword : t.savePassword}</button>
-                </form>
-              </section>
-            )}
             {rows.length === 0 ? (
               <div className="border border-border bg-card p-6 text-sm text-ink-muted">{t.empty}</div>
             ) : (

@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getSupabaseClient, SUPABASE_CONFIG } from '../lib/supabaseClient';
+import { getBackendClient, NEON_CONFIG } from '../lib/backendClient';
 import { useRouter } from '../routes/RouterContext';
 import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
@@ -108,7 +108,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       return;
     }
 
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (!client) {
       setError(t.auth.livePausedAuthNotice);
       return;
@@ -136,7 +136,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setError(null);
     setNotice(null);
     if (!isValidEmail(recEmail)) { setError(t.auth.validation.invalidEmail); return; }
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (!client) { setError(t.auth.livePausedAuthNotice); return; }
     setBusy(true);
     const redirectTo = new URL('/auth/reset-password', window.location.origin);
@@ -168,7 +168,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       return;
     }
 
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (!client) {
       setError(t.auth.livePausedAuthNotice);
       return;
@@ -211,7 +211,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
         <p className="text-sm leading-relaxed text-ink-muted">{t.auth.subtitle}</p>
       </div>
 
-      {!SUPABASE_CONFIG.isLiveEnabled && (
+      {!NEON_CONFIG.isLiveEnabled && (
         <BackendNotice title={t.common.unavailableFeature} body={t.auth.livePausedAuthNotice} />
       )}
 
@@ -379,7 +379,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 setError(t.auth.validation.passwordMismatch);
                 return;
               }
-              const client = getSupabaseClient();
+              const client = getBackendClient();
               if (!client) {
                 setError(t.auth.livePausedAuthNotice);
                 return;

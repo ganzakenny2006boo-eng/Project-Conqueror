@@ -44,7 +44,7 @@ These domains were added to the Better Auth redirect allowlist. Localhost access
 
 - The public Data API exposes only the `public` schema.
 - Anonymous reads are limited to verified organisations and active services.
-- All 19 application tables have row-level security enabled.
+- All 21 application tables have row-level security enabled.
 - Private evidence metadata, administrator allowlists, account-security state and provider-staff invitations are kept in the `private` schema.
 - The `pcstorage` Neon Function validates upload/list/download requests through authenticated database functions and uses short-lived signed object URLs.
 - Internal provider notes and history notes are excluded from ordinary table-level reads.

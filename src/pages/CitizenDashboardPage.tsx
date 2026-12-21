@@ -8,6 +8,8 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   createCitizenRequest,
   fetchAccountNotifications,
+  fetchCitizenBookingOffers,
+  rpcCitizenDecideBookingOffer,
   fetchActivePublicServices,
   fetchAppointmentHistory,
   fetchCitizenAppointments,
@@ -29,6 +31,7 @@ import { getNotificationCopy, formatServiceError, normalizeLanguage } from '../t
 import { getPublicSupportContent } from '../data/publicSupportDirectory';
 import type {
   AccountNotificationRow,
+  BookingOfferRow,
   AppointmentTicketHistoryRow,
   AppointmentTicketRow,
   ConsentRecordRow,
@@ -73,6 +76,8 @@ export function CitizenDashboardPage() {
   const [requests, setRequests] = useState<RequestRow[]>([]);
   const [consents, setConsents] = useState<ConsentRecordRow[]>([]);
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
+  const [bookingOffers, setBookingOffers] = useState<BookingOfferRow[]>([]);
+  const [bookingDecisionBusy, setBookingDecisionBusy] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [accountNotifications, setAccountNotifications] = useState<AccountNotificationRow[]>([]);
   const [requestHistory, setRequestHistory] = useState<RequestStatusHistoryRow[]>([]);
@@ -118,7 +123,7 @@ export function CitizenDashboardPage() {
     setAppointmentsError(null);
     setWithdrawError(null);
 
-    const [reqRes, conRes, appRes, notifRes, accNotifRes, provRes, srvRes] = await Promise.all([
+    const [reqRes, conRes, appRes, notifRes, accNotifRes, provRes, srvRes, bookingRes] = await Promise.all([
       fetchCitizenRequests(citizenProfile.id),
       fetchCitizenConsentRecords(citizenProfile.id),
       fetchCitizenAppointments(citizenProfile.id),
@@ -126,6 +131,7 @@ export function CitizenDashboardPage() {
       fetchAccountNotifications(user.id),
       fetchVerifiedProviders(),
       fetchActivePublicServices(),
+      fetchCitizenBookingOffers(user.id),
     ]);
 
     if (appRes.error) {
@@ -138,7 +144,8 @@ export function CitizenDashboardPage() {
       notifRes.error ||
       accNotifRes.error ||
       provRes.error ||
-      srvRes.error;
+      srvRes.error ||
+      bookingRes.error;
     if (firstError) setError(formatServiceError(firstError, t));
 
     const reqRows = reqRes.data ?? [];
@@ -146,6 +153,7 @@ export function CitizenDashboardPage() {
     setRequests(reqRows);
     setConsents(conRes.data ?? []);
     setAppointments(appRows);
+    setBookingOffers(bookingRes.data ?? []);
     setNotifications(notifRes.data ?? []);
     setAccountNotifications(accNotifRes.data ?? []);
     setProviders(provRes.data ?? []);
@@ -206,6 +214,20 @@ export function CitizenDashboardPage() {
     setAffordabilityNote('');
     setSelectedServiceId('');
     setActionMessage(t.citizenDashboard.requests.createdSuccess);
+    await loadDashboardData();
+  };
+
+  const handleBookingDecision = async (offerId: string, decision: 'Accepted' | 'Declined' | 'Change requested') => {
+    setError(null);
+    setActionMessage(null);
+    setBookingDecisionBusy(offerId);
+    const result = await rpcCitizenDecideBookingOffer(offerId, decision);
+    setBookingDecisionBusy(null);
+    if (result.error) {
+      setError(formatServiceError(result.error, t));
+      return;
+    }
+    setActionMessage(language === 'fr' ? 'Votre réponse a été envoyée à Project Conqueror.' : language === 'rw' ? 'Igisubizo cyawe cyoherejwe kuri Project Conqueror.' : 'Your response has been sent to Project Conqueror.');
     await loadDashboardData();
   };
 
@@ -873,6 +895,40 @@ export function CitizenDashboardPage() {
                       ))}
                     </div>
                   </div>
+
+                  {bookingOffers.length > 0 && (
+                    <section className="space-y-4">
+                      <h2 className="font-serif text-xl font-semibold text-ink">
+                        {language === 'fr' ? 'Propositions de rendez-vous de l’administration' : language === 'rw' ? 'Ibyifuzo by’igihe cyo kubonana biturutse ku buyobozi' : 'Appointment proposals from the administrator'}
+                      </h2>
+                      {bookingOffers.map((offer) => (
+                        <article key={offer.id} className="rounded-lg border border-brand/30 bg-card p-5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-xs text-ink-muted">{requests.find((item) => item.id === offer.request_id)?.reference_number ?? offer.request_id.slice(0, 8)}</span>
+                            <StatusText label={offer.status} tone={offer.status === 'Confirmed' ? 'success' : 'neutral'} />
+                          </div>
+                          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                            <div><dt className="text-xs text-ink-muted">{language === 'fr' ? 'Prestataire' : language === 'rw' ? 'Utanga serivisi' : 'Provider'}</dt><dd className="text-ink">{offer.provider_name || (language === 'fr' ? 'Communiqué par l’administration' : language === 'rw' ? 'Azamenyeshwa n’ubuyobozi' : 'To be shared by the administrator')}</dd></div>
+                            <div><dt className="text-xs text-ink-muted">{language === 'fr' ? 'Date et heure' : language === 'rw' ? 'Itariki n’isaha' : 'Date and time'}</dt><dd className="text-ink">{new Date(offer.appointment_at).toLocaleString()}</dd></div>
+                            <div><dt className="text-xs text-ink-muted">{language === 'fr' ? 'Lieu' : language === 'rw' ? 'Aho bizabera' : 'Location'}</dt><dd className="text-ink">{offer.appointment_location}</dd></div>
+                            <div><dt className="text-xs text-ink-muted">{language === 'fr' ? 'Prix proposé' : language === 'rw' ? 'Amafaranga asabwa' : 'Proposed price'}</dt><dd className="font-mono text-ink">{Number(offer.proposed_price).toLocaleString()} {offer.currency}</dd></div>
+                          </dl>
+                          {offer.citizen_message && <p className="text-sm text-ink-muted">{offer.citizen_message}</p>}
+                          {offer.status === 'Offered' && (
+                            <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                              <button type="button" disabled={bookingDecisionBusy === offer.id} onClick={() => handleBookingDecision(offer.id, 'Accepted')} className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white disabled:opacity-50">{language === 'fr' ? 'Accepter' : language === 'rw' ? 'Emera' : 'Accept appointment'}</button>
+                              <button type="button" disabled={bookingDecisionBusy === offer.id} onClick={() => handleBookingDecision(offer.id, 'Change requested')} className="h-9 rounded-md border border-border px-4 text-xs font-semibold text-ink disabled:opacity-50">{language === 'fr' ? 'Demander un changement' : language === 'rw' ? 'Saba ko bahindura' : 'Request a change'}</button>
+                              <button type="button" disabled={bookingDecisionBusy === offer.id} onClick={() => handleBookingDecision(offer.id, 'Declined')} className="h-9 rounded-md border border-border px-4 text-xs font-semibold text-ink-muted disabled:opacity-50">{language === 'fr' ? 'Refuser' : language === 'rw' ? 'Hakana' : 'Decline'}</button>
+                            </div>
+                          )}
+                          {offer.status === 'Accepted' && <p className="text-sm text-ink-muted">{language === 'fr' ? 'Vous avez accepté. L’administration doit confirmer le rendez-vous.' : language === 'rw' ? 'Wemeye. Ubuyobozi bugomba kwemeza gahunda.' : 'You accepted. The administrator must now confirm the appointment.'}</p>}
+                          {offer.status === 'Confirmed' && <p className="text-sm font-medium text-brand">{language === 'fr' ? 'Votre rendez-vous est confirmé.' : language === 'rw' ? 'Gahunda yawe yemejwe.' : 'Your appointment is confirmed.'}</p>}
+                          {offer.status === 'Change requested' && <p className="text-sm text-ink-muted">{language === 'fr' ? 'Votre demande de changement a été envoyée.' : language === 'rw' ? 'Gusaba guhindura gahunda byoherejwe.' : 'Your change request has been sent to the administrator.'}</p>}
+                          {offer.status === 'Declined' && <p className="text-sm text-ink-muted">{language === 'fr' ? 'Vous avez refusé cette proposition.' : language === 'rw' ? 'Wanangiye iki cyifuzo.' : 'You declined this proposal.'}</p>}
+                        </article>
+                      ))}
+                    </section>
+                  )}
 
                   {appointmentsError && (
                     <BackendNotice

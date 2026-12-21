@@ -896,7 +896,7 @@ export async function listProviderApplicationEvidence(
     sortBy: { column: 'created_at', order: 'asc' },
   });
   if (error) return { data: null, error: classifyBackendError(error) };
-  const files = (data ?? []).filter((item) => item.id).map((item) => ({
+  const files = (data ?? []).filter((item: any) => item.id).map((item: any) => ({
     name: item.name,
     path: `${prefix}/${item.name}`,
     created_at: item.created_at ?? null,

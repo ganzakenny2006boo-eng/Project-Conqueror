@@ -27,7 +27,7 @@ The referral RPCs enforce citizen consent, provider membership, administrator pe
 
 - The app must use the public Neon Auth URL and Data API URL; never expose a Postgres connection string or storage credentials in Vite variables.
 - The evidence Function uses Neon-injected S3 credentials and the Data API. Its public URL is configured as `VITE_NEON_EVIDENCE_API_URL`.
-- The published app origin is not yet in Neon Auth's trusted-origins list. Add `http://localhost:3000` and `https://project-conqueror.ai.studio` before production sign-in.
+- Neon Auth trusts `http://localhost:3000` and `https://project-conqueror.ai.studio`. Localhost access remains enabled for development.
 - Google OAuth still uses Neon shared development credentials. Production Google OAuth requires the application's own OAuth client credentials.
 - The shared Neon email sender remains `Neon Auth`; production-branded email and clickable recovery links require custom SMTP.
 - No citizen, provider, administrator or production records have been migrated or seeded. No provider is marked verified without evidence and approval.

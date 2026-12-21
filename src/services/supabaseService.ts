@@ -1034,7 +1034,7 @@ export async function fetchCitizenBookingOffers(citizenId: string): Promise<Serv
   if (!client) return disabledResult();
   const { data, error } = await client
     .from('booking_offers')
-    .select('id, request_id, citizen_id, provider_name, appointment_at, appointment_location, proposed_price, currency, citizen_message, status, created_by, created_at, updated_at')
+    .select('id, request_id, citizen_id, provider_organization_id, provider_name, appointment_at, appointment_location, proposed_price, currency, citizen_message, status, created_by, created_at, updated_at')
     .eq('citizen_id', citizenId)
     .order('created_at', { ascending: false });
   if (error) return { data: null, error: classifyBackendError(error) };
@@ -1054,20 +1054,20 @@ export async function fetchAdminBookingOffers(): Promise<ServiceResult<BookingOf
 
 export async function rpcAdminSendBookingOffer(input: {
   requestId: string;
+  providerOrganizationId: string;
   appointmentAt: string;
   appointmentLocation: string;
   proposedPrice: number;
-  providerName?: string;
   citizenMessage?: string;
 }): Promise<ServiceResult<string>> {
   const client = getBackendClient();
   if (!client) return disabledResult();
   const { data, error } = await client.rpc('admin_send_booking_offer', {
     p_request_id: input.requestId,
+    p_provider_organization_id: input.providerOrganizationId,
     p_appointment_at: input.appointmentAt,
     p_appointment_location: input.appointmentLocation,
     p_proposed_price: input.proposedPrice,
-    p_provider_name: input.providerName?.trim() || null,
     p_citizen_message: input.citizenMessage?.trim() || null,
   });
   if (error) return { data: null, error: classifyBackendError(error) };

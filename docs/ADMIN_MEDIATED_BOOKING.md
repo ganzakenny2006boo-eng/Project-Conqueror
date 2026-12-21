@@ -37,4 +37,8 @@ Writes occur through SECURITY DEFINER functions with explicit role and ownership
 - The final database sequence was exercised on the isolated branch using a temporary verified-provider fixture: administrator sends offer → citizen accepts → administrator confirms. The request and offer reached `Appointment confirmed` / `Confirmed`, and the provider identity and RWF price were preserved.
 - Temporary request, offer, history, notification, audit and provider fixture rows were cleaned up. The test administrator was returned to its original inactive/password-setup-required state.
 - GitHub Actions passed TypeScript, automated tests, production build and production-server smoke test for the feature branch.
-- The migration has **not** been applied to the primary Neon branch, and the code has **not** been deployed to the published AI Studio site. The pull request is ready for review; merge and production rollout remain separate approvals.
+- The migration has been applied to the primary Neon branch `br-holy-butterfly-bgm1plp5` (`main`) in the `project_conqueror` database. The booking tables and three booking RPCs are present.
+- GitHub pull request #15 was merged into `feature/testing-readiness-auth-privacy`; merge commit `b231d09054678a9d1e8925e4c959b56c37f72709`. The `main` branch of GitHub was not changed.
+- GitHub Actions run #426 passed TypeScript, automated tests, production build and production-server smoke test.
+- The code has **not** been deployed to the published AI Studio site. Live sign-in and end-to-end citizen/provider/admin journeys remain to be tested.
+- The live database currently has no provider organisations, services, provider applications, citizen requests, booking offers or active administrators. Do not treat the booking workflow as operational for real appointments until verified providers and authorised users are onboarded.

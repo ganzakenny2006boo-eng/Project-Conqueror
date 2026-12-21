@@ -4,9 +4,7 @@ export default defineConfig({
   auth: true,
   dataApi: true,
   buckets: {
-    "provider-application-evidence": {
-      access: "private",
-    },
+    "provider-application-evidence": {},
   },
   functions: {
     pcstorage: {

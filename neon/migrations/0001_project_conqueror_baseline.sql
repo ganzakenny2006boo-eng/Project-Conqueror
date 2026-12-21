@@ -2401,3 +2401,21 @@ create policy "services_authenticated_directory_or_member" on "public"."services
 create policy "services_public_directory" on "public"."services" for SELECT to anonymous using ((active IS TRUE) AND (EXISTS ( SELECT 1
    FROM organizations o
   WHERE ((o.id = services.organization_id) AND (o.verified IS TRUE)))));
+
+
+-- Authenticated users may read workflow status and appointment details only.
+-- Sensitive internal response/history notes remain unavailable to direct table reads.
+GRANT SELECT (
+  id, ticket_code, citizen_id, request_id, organization_id, created_by,
+  proposed_appointment_at, confirmed_appointment_at, appointment_location,
+  agreed_price, currency, price_decision, doctor_response, status,
+  created_at, updated_at, organization_response
+) ON TABLE public.appointment_tickets TO authenticated;
+
+GRANT SELECT (
+  id, appointment_ticket_id, old_status, new_status, changed_by, created_at
+) ON TABLE public.appointment_ticket_history TO authenticated;
+
+GRANT SELECT (
+  id, request_id, old_status, new_status, changed_by, created_at
+) ON TABLE public.request_status_history TO authenticated;

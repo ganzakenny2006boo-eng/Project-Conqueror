@@ -70,7 +70,7 @@ export function AdminPasswordSetupPage() {
     if (password.length < 12) { setError(t.minimum); return; }
     if (currentPassword && password === currentPassword) { setError(t.different); return; }
     if (password !== confirmation) { setError(t.mismatch); return; }
-    const client = getSupabaseClient();
+    const client = getBackendClient();
     if (!client) { setError(t.failed); return; }
     setBusy(true);
     const { data, error: invokeError } = await client.functions.invoke('complete-admin-password-setup', {

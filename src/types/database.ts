@@ -119,7 +119,8 @@ export interface BookingOfferRow {
   id: string;
   request_id: string;
   citizen_id: string;
-  provider_name: string | null;
+  provider_organization_id: string;
+  provider_name: string;
   appointment_at: string;
   appointment_location: string;
   proposed_price: number;

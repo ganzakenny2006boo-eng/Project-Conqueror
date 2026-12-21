@@ -96,7 +96,7 @@ See [Neon database contract](./docs/NEON_DATABASE_CONTRACT.md) and [Neon backend
 
 ## Important current limitations
 
-- No citizen, provider, administrator or production records have been migrated or seeded.
+- No citizen profiles, provider organisations, services, requests or booking offers have been migrated or seeded. The two allowlisted administrator accounts exist but their administrator memberships remain inactive.
 - No provider is marked verified without evidence and approval. The citizen directory will remain empty until real provider applications are reviewed and published.
 - The existing Supabase user accounts have not been migrated.
 - Neon Auth still uses the shared Neon email sender; branded email and production password-recovery links require custom SMTP.

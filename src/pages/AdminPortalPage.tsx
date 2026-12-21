@@ -170,7 +170,7 @@ export function AdminPortalPage() {
     if (!canManageReferralWorkflow) return;
     const draft = bookingDrafts[requestId];
     const price = Number(draft?.price ?? '');
-    if (!draft?.appointmentAt || !draft.location?.trim() || !draft.price || !Number.isFinite(price) || price < 0) {
+    if (!draft?.provider?.trim() || !draft?.appointmentAt || !draft.location?.trim() || !draft.price || !Number.isFinite(price) || price < 0) {
       setError(language === 'fr' ? 'Saisissez la date, le lieu et un prix RWF valide.' : language === 'rw' ? 'Shyiramo itariki, aho bizabera n’amafaranga yemewe mu RWF.' : 'Enter an appointment date, location and valid RWF price.');
       return;
     }
@@ -184,10 +184,10 @@ export function AdminPortalPage() {
     setBookingBusy(requestId);
     const result = await rpcAdminSendBookingOffer({
       requestId,
+      providerOrganizationId: draft.provider.trim(),
       appointmentAt: appointmentAt.toISOString(),
       appointmentLocation: draft.location.trim(),
       proposedPrice: price,
-      providerName: draft.provider?.trim() || undefined,
       citizenMessage: draft.message?.trim() || undefined,
     });
     setBookingBusy(null);
@@ -544,8 +544,12 @@ export function AdminPortalPage() {
                                   <label className="text-xs text-ink-muted">{language === 'fr' ? 'Prix proposé (RWF)' : language === 'rw' ? 'Amafaranga asabwa (RWF)' : 'Proposed price (RWF)'}
                                     <input type="number" min="0" step="1" value={bookingDrafts[req.id]?.price ?? ''} onChange={(e) => updateBookingDraft(req.id, 'price', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
                                   </label>
-                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Prestataire (facultatif)' : language === 'rw' ? 'Utanga serivisi (si ngombwa)' : 'Provider (optional)'}
-                                    <input value={bookingDrafts[req.id]?.provider ?? ''} onChange={(e) => updateBookingDraft(req.id, 'provider', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
+                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Prestataire vérifié' : language === 'rw' ? 'Utanga serivisi wemejwe' : 'Verified support provider'}
+                                    <select required value={bookingDrafts[req.id]?.provider ?? ''} onChange={(e) => updateBookingDraft(req.id, 'provider', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink">
+                                      <option value="">{language === 'fr' ? 'Choisir un prestataire vérifié' : language === 'rw' ? 'Hitamo utanga serivisi wemejwe' : 'Select a verified provider'}</option>
+                                      {verifiedProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+                                    </select>
+                                    {verifiedProviders.length === 0 && <span className="mt-1 block text-xs text-ink-muted">{language === 'fr' ? 'Aucun prestataire vérifié disponible pour le moment.' : language === 'rw' ? 'Nta mutanga serivisi wemejwe uhari ubu.' : 'No verified providers are available yet.'}</span>}
                                   </label>
                                 </div>
                                 <label className="block text-xs text-ink-muted">{language === 'fr' ? 'Message au citoyen (facultatif)' : language === 'rw' ? 'Ubutumwa bugenewe umuturage (si ngombwa)' : 'Message to citizen (optional)'}

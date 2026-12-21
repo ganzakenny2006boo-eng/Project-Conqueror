@@ -65,8 +65,8 @@ create policy booking_offer_history_owner_or_admin_select
     )
   );
 
-revoke all on public.booking_offers from anon, public;
-revoke all on public.booking_offer_history from anon, public;
+revoke all on public.booking_offers from anonymous, public;
+revoke all on public.booking_offer_history from anonymous, public;
 grant select on public.booking_offers, public.booking_offer_history to authenticated;
 revoke insert, update, delete on public.booking_offers, public.booking_offer_history from authenticated;
 

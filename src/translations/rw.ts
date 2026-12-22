@@ -363,6 +363,7 @@ export const rw: TranslationDictionary = {
       consentDeclinedSuccess: 'Ubusabe bwawe ntibwoherejwe kuri uyu mutanga ubufasha.',
       acceptPriceButton: 'Emera Igiciro',
       declinePriceButton: 'Wange igiciro',
+      requestPriceChangeButton: 'Saba ko igiciro gihindurwa',
       emptyTitle: 'Nta gahunda zirateguwe kugeza ubu',
       emptyBody: 'Gahunda niyategurwa, uzabona hano itariki, igihe n’igiciro cyayo mu mafaranga y’u Rwanda (RWF).',
     },
@@ -538,6 +539,7 @@ export const rw: TranslationDictionary = {
       'Received by organization': 'Byakiriwe n’ikigo',
       'Awaiting doctor response': 'Hategerejwe igisubizo cy’umutanga ubufasha',
       'Awaiting citizen price approval': 'Hategerejwe ko umuturage yemera igiciro',
+      'Price change requested': 'Umuturage yasabye ko igiciro gihindurwa',
       'Awaiting appointment confirmation': 'Hategerejwe ko gahunda yemezwa',
       Confirmed: 'Byemejwe',
       'Declined by organization': 'Byanzwe n’ikigo',
@@ -550,6 +552,7 @@ export const rw: TranslationDictionary = {
       Pending: 'Birategerejwe',
       Accepted: 'Byemewe',
       Declined: 'Byanzwe',
+      'Change requested': 'Hasabwe guhindura igiciro',
     },
     organizationResponse: {
       Pending: 'Birategerejwe',

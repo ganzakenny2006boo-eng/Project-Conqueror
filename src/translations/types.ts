@@ -1,4 +1,4 @@
-import type { AppointmentStatus } from '../types/database';
+import type { AppointmentStatus, PriceDecision } from '../types/database';
 
 export interface TranslationDictionary {
   meta: {
@@ -296,6 +296,7 @@ export interface TranslationDictionary {
       consentDeclinedSuccess: string;
       acceptPriceButton: string;
       declinePriceButton: string;
+      requestPriceChangeButton: string;
       emptyTitle: string;
       emptyBody: string;
     };
@@ -431,11 +432,7 @@ export interface TranslationDictionary {
   systemNotifications: Record<string, { title: string; message: string }>;
   statuses: {
     appointment: Record<AppointmentStatus, string>;
-    priceDecision: {
-      Pending: string;
-      Accepted: string;
-      Declined: string;
-    };
+    priceDecision: Record<PriceDecision, string>;
     organizationResponse: {
       Pending: string;
       Approved: string;

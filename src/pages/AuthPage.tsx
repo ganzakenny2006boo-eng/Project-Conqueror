@@ -85,14 +85,29 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     if (isRecoverySession) {
       setMode('recovery');
       setRecStep(3);
-    } else if (user && !isRecoverySession && !isIncompleteRegistration) {
+      return;
+    }
+    if (!user || isIncompleteRegistration || accountKind === 'anonymous' || accountKind === 'unassigned') return;
+
+    // The selected card determines the intended portal. Backend-resolved roles
+    // still decide whether access is allowed; a portal choice never grants a role.
+    if (portalEntry === 'admin') {
       if (accountKind === 'admin') navigate('/admin');
+      else setError(t.adminPortal.failClosedBody);
+      return;
+    }
+
+    if (portalEntry === 'provider') {
+      if (accountKind === 'provider') navigate('/portal/provider');
       else if (accountKind === 'provider_invitation_pending') navigate('/provider/invitations');
       else if (['provider_applicant', 'provider_application_rejected', 'provider_application_approved', 'provider_suspended'].includes(accountKind)) navigate('/apply/provider');
-      else if (accountKind === 'provider') navigate('/portal/provider');
-      else if (accountKind === 'citizen') navigate('/dashboard/citizen');
+      else setError(t.providerPortal.accessDeniedBody);
+      return;
     }
-  }, [accountKind, isIncompleteRegistration, isRecoverySession, navigate, user]);
+
+    if (accountKind === 'citizen') navigate('/dashboard/citizen');
+    else setError(t.auth.roleConflictCitizenGuard);
+  }, [accountKind, isIncompleteRegistration, isRecoverySession, navigate, portalEntry, t, user]);
 
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -237,6 +252,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                   if (entry === 'admin' && mode === 'register') {
                     setMode('login');
                   }
+                  navigate(`/auth/${entry}`);
                 }}
                 className={`rounded-lg border p-3.5 text-left transition-colors ${
                   active

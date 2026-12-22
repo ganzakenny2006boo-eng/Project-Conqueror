@@ -284,6 +284,25 @@ test('provider proposes the appointment before the administrator proposes a pric
 });
 
 
+test('citizens can request a price change and administrators can submit a revised price', () => {
+  const migration = read('neon/migrations/20261222030000_citizen_price_change_request.sql').toLowerCase();
+  const citizen = read('src/pages/CitizenDashboardPage.tsx');
+  const admin = read('src/pages/AdminPortalPage.tsx');
+  const types = read('src/types/database.ts');
+
+  assert.match(migration, /price_decision_check[\s\S]*'change requested'/);
+  assert.match(migration, /status_check[\s\S]*'price change requested'/);
+  assert.match(migration, /p_decision not in \('accepted', 'declined', 'change requested'\)/);
+  assert.match(migration, /v_new_status := 'price change requested'/);
+  assert.match(migration, /t\.price_decision in \('pending', 'change requested'\)/);
+  assert.match(migration, /v_old_status not in \('received by organization', 'price change requested'\)/);
+  assert.match(citizen, /handlePriceDecision\(ticket\.id, 'Change requested'\)/);
+  assert.match(admin, /ticket\.status === 'Price change requested'/);
+  assert.match(types, /'Change requested'/);
+  assert.match(types, /'Price change requested'/);
+});
+
+
 test('backend readiness map lists the provider scheduling RPC and only unresolved product gaps', () => {
   const backendMap = read('src/lib/backendMap.ts');
   assert.match(backendMap, /name: 'schedule_appointment'/);

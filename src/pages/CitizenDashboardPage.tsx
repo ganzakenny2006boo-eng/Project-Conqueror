@@ -28,7 +28,7 @@ import {
   markOwnNotificationRead,
 } from '../services/supabaseService';
 import { getNotificationCopy, formatServiceError, normalizeLanguage } from '../translations';
-import { getPublicSupportContent } from '../data/publicSupportDirectory';
+import { getSupportCategories } from '../data/publicSupportDirectory';
 import type {
   AccountNotificationRow,
   BookingOfferRow,
@@ -62,10 +62,10 @@ function generateReferenceNumber(): string {
 export function CitizenDashboardPage() {
   const { t, setLanguage, language } = useLanguage();
   const { user, citizenProfile, refreshAccountRole } = useAuth();
-  const publicContent = getPublicSupportContent(language);
+  const supportCategories = getSupportCategories(language);
 
   const [activeTab, setActiveTab] = useState<CitizenTab>('overview');
-  const [concernSearch, setConcernSearch] = useState('');
+  const [selectedSupportCategory, setSelectedSupportCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appointmentsError, setAppointmentsError] = useState<SafeServiceError | null>(null);
@@ -182,17 +182,18 @@ export function CitizenDashboardPage() {
     setError(null);
     setActionMessage(null);
 
-    if (!requestDescription.trim()) {
-      setError(t.common.requiredField);
+    if (!selectedServiceId) {
+      setError(language === 'rw' ? 'Banza uhitemo serivisi.' : language === 'fr' ? 'Veuillez d’abord choisir un service.' : 'Please select a service first.');
       return;
     }
 
+    const selectedService = services.find((service) => service.id === selectedServiceId);
     setSubmittingRequest(true);
     const res = await createCitizenRequest({
       citizen_id: citizenProfile.id,
-      service_id: selectedServiceId || null,
+      service_id: selectedServiceId,
       reference_number: generateReferenceNumber(),
-      description: requestDescription.trim(),
+      description: requestDescription.trim() || `Appointment request for ${selectedService?.name ?? 'support service'}`,
       preferred_appointment_date: preferredAppointmentDate || null,
       preferred_appointment_time: preferredAppointmentTime || null,
       preferred_consultation_mode: preferredConsultationMode,
@@ -509,27 +510,81 @@ export function CitizenDashboardPage() {
               {/* FIND SUPPORT */}
               {activeTab === 'find_support' && (
                 <div className="space-y-8">
-                  <section className="space-y-3">
-                    <div className="space-y-1">
-                      <h2 className="font-serif text-xl font-semibold text-ink">{publicContent.proposedProvidersTitle}</h2>
-                      <p className="text-sm leading-relaxed text-ink-muted">{publicContent.proposedProvidersIntro}</p>
-                    </div>
-                    <div className="rounded-md border border-border bg-surface px-4 py-3 text-xs leading-5 text-ink-muted">
-                      {publicContent.providerNotice}
+                  <section className="space-y-4">
+                    <div className="space-y-2">
+                      <h2 className="font-serif text-xl font-semibold text-ink">
+                        {language === 'rw' ? 'Ni iyihe serivisi y’ubufasha ushaka?' : language === 'fr' ? 'Quel type de soutien recherchez-vous ?' : 'What kind of support are you looking for?'}
+                      </h2>
+                      <p className="max-w-3xl text-sm leading-relaxed text-ink-muted">
+                        {language === 'rw'
+                          ? 'Hitamo serivisi ushaka kubona. Ntusabwa gusobanura ikibazo cyawe cyangwa gutanga amakuru y’ubuvuzi.'
+                          : language === 'fr'
+                            ? 'Choisissez le service auquel vous souhaitez accéder. Vous n’avez pas à décrire un problème personnel ni à fournir des informations médicales.'
+                            : 'Choose the service you want to access. You do not need to describe a personal problem or provide medical information.'}
+                      </p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {publicContent.providers.map((provider) => (
-                        <article key={provider.name} className="min-w-0 border border-border bg-card p-4">
-                          <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{provider.kind}</p>
-                          <h3 className="mt-2 font-serif text-lg font-semibold text-ink">{provider.name}</h3>
-                        </article>
+                      {supportCategories.map((category) => (
+                        <button
+                          key={category.value}
+                          type="button"
+                          aria-pressed={selectedSupportCategory === category.value}
+                          onClick={() => setSelectedSupportCategory(selectedSupportCategory === category.value ? 'all' : category.value)}
+                          className={`rounded-lg border p-4 text-left transition-colors ${selectedSupportCategory === category.value ? 'border-brand bg-brand/5 ring-1 ring-brand' : 'border-border bg-card hover:border-brand'}`}
+                        >
+                          <span className="block text-sm font-semibold text-ink">{category.title}</span>
+                          <span className="mt-2 block text-xs leading-relaxed text-ink-muted">{category.description}</span>
+                        </button>
                       ))}
-                      <article className="min-w-0 border border-dashed border-border bg-surface p-4">
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{publicContent.additionalClinics}</p>
-                        <h3 className="mt-2 font-serif text-lg font-semibold text-ink">{publicContent.additionalClinics}</h3>
-                        <p className="mt-1 text-xs leading-5 text-ink-muted">{publicContent.additionalClinicsDescription}</p>
-                      </article>
                     </div>
+                    {selectedSupportCategory !== 'all' && (
+                      <button type="button" onClick={() => setSelectedSupportCategory('all')} className="text-xs font-semibold text-brand underline">
+                        {language === 'rw' ? 'Reba serivisi zose' : language === 'fr' ? 'Voir tous les services' : 'Show all services'}
+                      </button>
+                    )}
+                  </section>
+
+                  <section className="space-y-4 border-t border-border pt-6">
+                    <div className="space-y-1">
+                      <h2 className="font-serif text-xl font-semibold text-ink">{t.servicesPage.title}</h2>
+                      <p className="text-sm text-ink-muted">
+                        {language === 'rw' ? 'Abatanga serivisi zijyanye n’icyo wahisemo.' : language === 'fr' ? 'Prestataires proposant les services sélectionnés.' : 'Providers listed for the service category you selected.'}
+                      </p>
+                    </div>
+                    {services.filter((service) => selectedSupportCategory === 'all' || service.category === selectedSupportCategory).length === 0 ? (
+                      <p className="border-l-2 border-border py-2 pl-3 text-sm text-ink-muted">{t.servicesPage.emptyBody}</p>
+                    ) : (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {services
+                          .filter((service) => selectedSupportCategory === 'all' || service.category === selectedSupportCategory)
+                          .map((service) => (
+                            <article key={service.id} className="border border-border bg-card p-5 space-y-3">
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs text-ink-muted">{service.category}</p>
+                                  {service.organization?.is_test_fixture && <StatusText label="Test listing" tone="neutral" />}
+                                </div>
+                                <h3 className="font-serif text-base font-semibold text-ink">{service.name}</h3>
+                                {service.organization?.name && <p className="text-xs text-ink-muted">{service.organization.name}</p>}
+                              </div>
+                              {service.description && <p className="text-sm text-ink-muted">{service.description}</p>}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedServiceId(service.id);
+                                  setActiveTab('requests');
+                                  setRequestDescription('');
+                                  setActionMessage(null);
+                                  setError(null);
+                                }}
+                                className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
+                              >
+                                {t.servicesPage.requestThisService}
+                              </button>
+                            </article>
+                          ))}
+                      </div>
+                    )}
                   </section>
 
                   <section className="space-y-4 border-t border-border pt-6">
@@ -541,97 +596,19 @@ export function CitizenDashboardPage() {
                       <p className="border-l-2 border-border py-2 pl-3 text-sm text-ink-muted">{t.providersPage.emptyBody}</p>
                     ) : (
                       <div className="grid gap-4 md:grid-cols-2">
-                        {providers.map((p) => (
-                          <article key={p.id} className="border border-border bg-card p-5 space-y-2">
-                            <div className="flex items-center justify-between text-xs text-ink-muted">
-                              <span>{p.provider_type || t.providersPage.title}</span>
-                              <StatusText label={t.common.verifiedLabel} tone="success" />
+                        {providers.map((provider) => (
+                          <article key={provider.id} className="border border-border bg-card p-5 space-y-2">
+                            <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                              <span>{provider.provider_type || t.providersPage.title}</span>
+                              <StatusText label={provider.is_test_fixture ? 'Test listing' : t.common.verifiedLabel} tone={provider.is_test_fixture ? 'neutral' : 'success'} />
                             </div>
-                            <h3 className="font-serif text-lg font-semibold text-ink">{p.name}</h3>
-                            {p.description && <p className="text-sm text-ink-muted">{p.description}</p>}
-                            {p.address && <p className="text-xs text-ink-muted">{p.address}</p>}
+                            <h3 className="font-serif text-lg font-semibold text-ink">{provider.name}</h3>
+                            {provider.description && <p className="text-sm text-ink-muted">{provider.description}</p>}
+                            {provider.address && <p className="text-xs text-ink-muted">{provider.address}</p>}
                           </article>
                         ))}
                       </div>
                     )}
-                  </section>
-
-                  <section className="space-y-4 border-t border-border pt-6">
-                    <div className="space-y-1">
-                      <h2 className="font-serif text-xl font-semibold text-ink">{t.servicesPage.title}</h2>
-                      <p className="text-sm text-ink-muted">{t.servicesPage.subtitle}</p>
-                    </div>
-                    {services.length === 0 ? (
-                      <p className="border-l-2 border-border py-2 pl-3 text-sm text-ink-muted">{t.servicesPage.emptyBody}</p>
-                    ) : (
-                      <div className="grid gap-4 md:grid-cols-2">
-                        {services.map((s) => (
-                          <article key={s.id} className="border border-border bg-card p-5 space-y-3">
-                            <div className="space-y-1">
-                              <h3 className="font-serif text-base font-semibold text-ink">{s.name}</h3>
-                              {s.organization?.name && <p className="text-xs text-ink-muted">{s.organization.name}</p>}
-                            </div>
-                            {s.description && <p className="text-sm text-ink-muted">{s.description}</p>}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedServiceId(s.id);
-                                setActiveTab('requests');
-                              }}
-                              className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
-                            >
-                              {t.servicesPage.requestThisService}
-                            </button>
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-
-                  <section className="space-y-4 border-t border-border pt-6">
-                    <div className="space-y-1">
-                      <h2 className="font-serif text-xl font-semibold text-ink">{publicContent.concernsTitle}</h2>
-                      <p className="text-sm leading-relaxed text-ink-muted">{publicContent.concernsIntro}</p>
-                    </div>
-                    <label className="block max-w-xl">
-                      <span className="sr-only">{t.providersPage.searchPlaceholder}</span>
-                      <input
-                        type="search"
-                        value={concernSearch}
-                        onChange={(event) => setConcernSearch(event.target.value)}
-                        placeholder={t.providersPage.searchPlaceholder}
-                        className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
-                      />
-                    </label>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      {publicContent.concerns
-                        .filter((concern) => {
-                          const query = concernSearch.trim().toLocaleLowerCase();
-                          return !query || concern.title.toLocaleLowerCase().includes(query) || concern.description.toLocaleLowerCase().includes(query);
-                        })
-                        .map((concern) => (
-                          <article key={concern.title} className="flex flex-col justify-between gap-3 border border-border bg-card p-4">
-                            <div className="space-y-1">
-                              <h3 className="text-sm font-semibold text-ink">{concern.title}</h3>
-                              <p className="text-xs leading-5 text-ink-muted">{concern.description}</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedServiceId('');
-                                setRequestDescription(concern.title + ': ' + concern.description);
-                                setActiveTab('requests');
-                                setActionMessage(null);
-                                setError(null);
-                              }}
-                              className="self-start text-xs font-semibold text-brand underline underline-offset-4 hover:text-brand-hover"
-                            >
-                              {publicContent.requestSupport}
-                            </button>
-                          </article>
-                        ))}
-                    </div>
-                    <p className="text-xs leading-5 text-ink-muted">{publicContent.concernsDisclaimer}</p>
                   </section>
                 </div>
               )}
@@ -652,9 +629,10 @@ export function CitizenDashboardPage() {
                           id="req-service"
                           value={selectedServiceId}
                           onChange={(e) => setSelectedServiceId(e.target.value)}
+                          required
                           className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
                         >
-                          <option value="">{t.citizenDashboard.requests.serviceOptionalOption}</option>
+                          <option value="">{language === 'rw' ? 'Hitamo serivisi' : language === 'fr' ? 'Choisir un service' : 'Select a service'}</option>
                           {services.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name} {s.organization?.name ? `— ${s.organization.name}` : ''}
@@ -665,15 +643,14 @@ export function CitizenDashboardPage() {
 
                       <div>
                         <label htmlFor="req-desc" className="block text-xs font-medium text-ink mb-1.5">
-                          {t.citizenDashboard.requests.descriptionLabel}
+                          {language === 'rw' ? 'Ubutumwa bw’inyongera (si ngombwa)' : language === 'fr' ? 'Message complémentaire (facultatif)' : 'Optional message (not required)'}
                         </label>
                         <textarea
                           id="req-desc"
-                          required
-                          rows={4}
+                          rows={3}
                           value={requestDescription}
                           onChange={(e) => setRequestDescription(e.target.value)}
-                          placeholder={t.citizenDashboard.requests.descriptionPlaceholder}
+                          placeholder={language === 'rw' ? 'Ushobora kongeraho ubutumwa niba ubishaka. Ntugomba gusobanura ikibazo cyawe.' : language === 'fr' ? 'Vous pouvez ajouter un message si vous le souhaitez. Il n’est pas nécessaire de décrire votre problème.' : 'You may add a message if you wish. You do not need to describe your personal problem.'}
                           className="w-full rounded-md border border-border bg-surface p-3 text-sm text-ink"
                         />
                       </div>

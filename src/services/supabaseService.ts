@@ -170,7 +170,7 @@ export async function fetchActivePublicServices(): Promise<ServiceResult<PublicS
   const { data, error } = await client
     .from('services')
     .select(
-      'id, organization_id, name, description, category, location, active, created_at, organizations!inner(id, name, provider_type, verified, address)'
+      'id, organization_id, name, description, category, location, active, created_at, organizations!inner(id, name, provider_type, verified, address, is_test_fixture)'
     )
     .eq('active', true)
     .eq('organizations.verified', true)

@@ -456,10 +456,10 @@ export function CitizenDashboardPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('requests')}
+                      onClick={() => setActiveTab('find_support')}
                       className="h-10 rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover whitespace-nowrap shrink-0"
                     >
-                      {t.citizenDashboard.requests.newRequestTitle}
+                      {t.citizenDashboard.nav.findSupport}
                     </button>
                   </div>
 

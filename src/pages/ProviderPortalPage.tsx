@@ -525,7 +525,7 @@ export function ProviderPortalPage() {
                             </p>
                           ) : null}
 
-                          {isOrgAdmin && ticket.status === 'Awaiting appointment confirmation' && ticket.price_decision === 'Accepted' && ticket.organization_response === 'Approved' && (
+                          {isOrgAdmin && ticket.status === 'Received by organization' && ticket.price_decision === 'Pending' && ticket.organization_response === 'Approved' && (
                             <section className="space-y-3 border-t border-border pt-4" aria-label={t.providerPortal.scheduleForm.title}>
                               <div>
                                 <h3 className="text-sm font-semibold text-ink">{t.providerPortal.scheduleForm.title}</h3>

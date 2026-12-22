@@ -192,28 +192,27 @@ test('Citizen referral sharing requires explicit consent and can be declined bef
   assert.match(migration, /revoke all on function public\.grant_referral_consent\(uuid, text\) from public, anon/);
 });
 
-test('Administrators send appointment proposals to citizens and confirm only after acceptance', () => {
+test('provider proposes appointment first, then admin proposes price and confirms after citizen acceptance', () => {
   const adminSrc = readSrc('src/pages/AdminPortalPage.tsx');
   const citizenSrc = readSrc('src/pages/CitizenDashboardPage.tsx');
+  const providerSrc = readSrc('src/pages/ProviderPortalPage.tsx');
   const serviceSrc = readSrc('src/services/supabaseService.ts');
-  const migration = readSrc('neon/migrations/0002_admin_mediated_citizen_booking.sql');
+  const migration = readSrc('neon/migrations/20261222020000_provider_schedule_before_admin_price.sql').toLowerCase();
 
-  assert.match(adminSrc, /fetchAdminBookingOffers\(\)/);
-  assert.match(adminSrc, /rpcAdminSendBookingOffer\(/);
-  assert.match(adminSrc, /rpcAdminConfirmBookingOffer\(offerId\)/);
-  assert.match(adminSrc, /Send proposal to citizen/);
-  assert.match(adminSrc, /offer\.status === 'Accepted'/);
-  assert.doesNotMatch(adminSrc, /providerOptions = req\.service_id/);
-  assert.match(citizenSrc, /fetchCitizenBookingOffers\(user\.id\)/);
-  assert.match(citizenSrc, /rpcCitizenDecideBookingOffer\(offerId, decision\)/);
-  assert.match(citizenSrc, /handleBookingDecision\(offer\.id, 'Accepted'\)/);
-  assert.match(serviceSrc, /\.rpc\('admin_send_booking_offer'/);
-  assert.match(serviceSrc, /\.rpc\('citizen_decide_booking_offer'/);
-  assert.match(serviceSrc, /\.rpc\('admin_confirm_booking_offer'/);
-  assert.match(migration, /if not found or v_old <> 'Accepted' then/);
-  assert.match(migration, /status = 'Confirmed'/);
-  assert.match(migration, /booking_offers_owner_or_admin_select/);
-  assert.match(migration, /booking_offer_history_owner_or_admin_select/);
+  assert.doesNotMatch(adminSrc, /fetchAdminBookingOffers|rpcAdminSendBookingOffer|handleSendBookingOffer|Send proposal to citizen/);
+  assert.doesNotMatch(citizenSrc, /fetchCitizenBookingOffers|rpcCitizenDecideBookingOffer|bookingOffers/);
+  assert.match(providerSrc, /ticket\.status === 'Received by organization' && ticket\.price_decision === 'Pending'/);
+  assert.match(adminSrc, /ticket\.status === 'Received by organization' && ticket\.organization_response === 'Approved'/);
+  assert.match(adminSrc, /rpcProposeAppointmentPrice/);
+  assert.match(adminSrc, /rpcConfirmAppointment/);
+  assert.match(citizenSrc, /rpcDecideAppointmentPrice/);
+  assert.match(serviceSrc, /\.rpc\('schedule_appointment'/);
+  assert.match(serviceSrc, /\.rpc\('propose_appointment_price'/);
+  assert.match(serviceSrc, /\.rpc\('decide_appointment_price'/);
+  assert.match(serviceSrc, /\.rpc\('confirm_appointment'/);
+  assert.match(migration, /t\.status = 'received by organization'/);
+  assert.match(migration, /t\.proposed_appointment_at is not null/);
+  assert.match(migration, /status = 'awaiting citizen price approval'/);
 });
 
 test('Provider referral summaries are returned only through the consent- and organisation-checked RPC', () => {

@@ -15,9 +15,6 @@ import {
   fetchVerifiedProviders,
   fetchActivePublicServices,
   fetchAccountNotifications,
-  fetchAdminBookingOffers,
-  rpcAdminSendBookingOffer,
-  rpcAdminConfirmBookingOffer,
   rpcConfirmAppointment,
   rpcReopenRescheduledReferral,
   rpcProposeAppointmentPrice,
@@ -27,7 +24,6 @@ import {
 import { getNotificationCopy, formatServiceError } from '../translations';
 import type {
   AccountNotificationRow,
-  BookingOfferRow,
   AppointmentTicketRow,
   AuditLogRow,
   OrganizationRow,
@@ -58,9 +54,6 @@ export function AdminPortalPage() {
   const [notifications, setNotifications] = useState<AccountNotificationRow[]>([]);
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
-  const [bookingOffers, setBookingOffers] = useState<BookingOfferRow[]>([]);
-  const [bookingDrafts, setBookingDrafts] = useState<Record<string, { appointmentAt: string; location: string; price: string; provider: string; message: string }>>({});
-  const [bookingBusy, setBookingBusy] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentTicketRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [auditError, setAuditError] = useState<SafeServiceError | null>(null);
@@ -80,7 +73,7 @@ export function AdminPortalPage() {
     setAuditError(null);
 
     const canReadOversightData = isSuperAdmin || isAuditor;
-    const [orgRes, srvRes, reqRes, appRes, verifiedRes, publicServiceRes, notificationRes, bookingRes] = await Promise.all([
+    const [orgRes, srvRes, reqRes, appRes, verifiedRes, publicServiceRes, notificationRes] = await Promise.all([
       canReadOversightData
         ? fetchAdminOrganizations()
         : Promise.resolve({ data: [], error: null }),
@@ -92,14 +85,13 @@ export function AdminPortalPage() {
       fetchVerifiedProviders(),
       fetchActivePublicServices(),
       user ? fetchAccountNotifications(user.id) : Promise.resolve({ data: [], error: null }),
-      fetchAdminBookingOffers(),
     ]);
 
     if (appRes.error) {
       setAppointmentsError(appRes.error);
     }
 
-    const firstError = orgRes.error || srvRes.error || reqRes.error || appRes.error || verifiedRes.error || publicServiceRes.error || notificationRes.error || bookingRes.error;
+    const firstError = orgRes.error || srvRes.error || reqRes.error || appRes.error || verifiedRes.error || publicServiceRes.error || notificationRes.error;
     if (firstError) setError(formatServiceError(firstError, t));
 
     setOrganizations(orgRes.data ?? []);
@@ -108,7 +100,6 @@ export function AdminPortalPage() {
     setNotifications(notificationRes.data ?? []);
     setServices(srvRes.data ?? []);
     setRequests(reqRes.data ?? []);
-    setBookingOffers(bookingRes.data ?? []);
     setAppointments(appRes.data ?? []);
 
     if (adminRole === 'super_admin' || adminRole === 'auditor') {
@@ -158,61 +149,6 @@ export function AdminPortalPage() {
   };
 
   const markReadLabel = language === 'fr' ? 'Marquer comme lu' : language === 'rw' ? 'Shyira ko wasomye' : 'Mark as read';
-
-  const updateBookingDraft = (requestId: string, field: 'appointmentAt' | 'location' | 'price' | 'provider' | 'message', value: string) => {
-    setBookingDrafts((previous) => {
-      const current = previous[requestId] ?? { appointmentAt: '', location: '', price: '', provider: '', message: '' };
-      return { ...previous, [requestId]: { ...current, [field]: value } };
-    });
-  };
-
-  const handleSendBookingOffer = async (requestId: string) => {
-    if (!canManageReferralWorkflow) return;
-    const draft = bookingDrafts[requestId];
-    const price = Number(draft?.price ?? '');
-    if (!draft?.provider?.trim() || !draft?.appointmentAt || !draft.location?.trim() || !draft.price || !Number.isFinite(price) || price < 0) {
-      setError(language === 'fr' ? 'Saisissez la date, le lieu et un prix RWF valide.' : language === 'rw' ? 'Shyiramo itariki, aho bizabera n’amafaranga yemewe mu RWF.' : 'Enter an appointment date, location and valid RWF price.');
-      return;
-    }
-    const appointmentAt = new Date(draft.appointmentAt);
-    if (Number.isNaN(appointmentAt.getTime()) || appointmentAt.getTime() <= Date.now()) {
-      setError(language === 'fr' ? 'Choisissez une date future.' : language === 'rw' ? 'Hitamo igihe kizaza.' : 'Choose a future appointment date and time.');
-      return;
-    }
-    setError(null);
-    setActionMessage(null);
-    setBookingBusy(requestId);
-    const result = await rpcAdminSendBookingOffer({
-      requestId,
-      providerOrganizationId: draft.provider.trim(),
-      appointmentAt: appointmentAt.toISOString(),
-      appointmentLocation: draft.location.trim(),
-      proposedPrice: price,
-      citizenMessage: draft.message?.trim() || undefined,
-    });
-    setBookingBusy(null);
-    if (result.error) {
-      setError(formatServiceError(result.error, t));
-      return;
-    }
-    setActionMessage(language === 'fr' ? 'La proposition de rendez-vous a été envoyée au citoyen.' : language === 'rw' ? 'Icyifuzo cya gahunda cyoherejwe ku muturage.' : 'Appointment proposal sent to the citizen.');
-    await loadAdminData();
-  };
-
-  const handleConfirmCitizenBooking = async (offerId: string) => {
-    if (!canManageReferralWorkflow) return;
-    setError(null);
-    setActionMessage(null);
-    setBookingBusy(offerId);
-    const result = await rpcAdminConfirmBookingOffer(offerId);
-    setBookingBusy(null);
-    if (result.error) {
-      setError(formatServiceError(result.error, t));
-      return;
-    }
-    setActionMessage(language === 'fr' ? 'Le rendez-vous est confirmé et le citoyen a été notifié.' : language === 'rw' ? 'Gahunda yemejwe kandi umuturage yamenyeshejwe.' : 'Appointment confirmed and the citizen has been notified.');
-    await loadAdminData();
-  };
 
   const handleProposePrice = async (ticketId: string) => {
     if (!isSuperAdmin) return;
@@ -508,58 +444,8 @@ export function AdminPortalPage() {
                                 )}
                               </dl>
                             )}
-                            {(() => {
-                              const offer = bookingOffers.find((item) => item.request_id === req.id && ['Offered', 'Accepted', 'Change requested', 'Confirmed'].includes(item.status));
-                              if (offer) {
-                                return (
-                                  <div className="border-t border-border pt-3 space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <p className="text-xs font-semibold text-ink">{language === 'fr' ? 'Proposition de rendez-vous' : language === 'rw' ? 'Icyifuzo cya gahunda' : 'Appointment proposal'}</p>
-                                      <StatusText label={offer.status} tone={offer.status === 'Confirmed' ? 'success' : 'neutral'} />
-                                    </div>
-                                    <p className="text-xs text-ink-muted">{new Date(offer.appointment_at).toLocaleString()} · {offer.appointment_location} · {Number(offer.proposed_price).toLocaleString()} RWF {offer.provider_name ? '· ' + offer.provider_name : ''}</p>
-                                    {offer.status === 'Accepted' && (
-                                      <button type="button" disabled={bookingBusy === offer.id || !canManageReferralWorkflow} onClick={() => handleConfirmCitizenBooking(offer.id)} className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white disabled:opacity-50">
-                                        {language === 'fr' ? 'Confirmer le rendez-vous' : language === 'rw' ? 'Emeza gahunda' : 'Confirm appointment'}
-                                      </button>
-                                    )}
-                                    {offer.status === 'Change requested' && canManageReferralWorkflow && (
-                                      <p className="text-xs text-ink-muted">{language === 'fr' ? 'Le citoyen demande un changement. Modifiez la proposition ci-dessous.' : language === 'rw' ? 'Umuturage yasabye guhindura gahunda. Ohereza ikindi cyifuzo hepfo.' : 'The citizen requested a change. Send a revised proposal below.'}</p>
-                                    )}
-                                  </div>
-                                );
-                              }
-                              return null;
-                            })()}
-                            {canManageReferralWorkflow && !bookingOffers.some((item) => item.request_id === req.id && ['Offered', 'Accepted', 'Confirmed'].includes(item.status)) && (
-                              <div className="border-t border-border pt-3 space-y-3">
-                                <h3 className="text-xs font-semibold text-ink">{language === 'fr' ? 'Envoyer une proposition au citoyen' : language === 'rw' ? 'Ohereza icyifuzo cy’igihe cyo kubonana ku muturage' : 'Send an appointment proposal to the citizen'}</h3>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Date et heure' : language === 'rw' ? 'Itariki n’isaha' : 'Appointment date and time'}
-                                    <input type="datetime-local" min={new Date().toISOString().slice(0,16)} value={bookingDrafts[req.id]?.appointmentAt ?? ''} onChange={(e) => updateBookingDraft(req.id, 'appointmentAt', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
-                                  </label>
-                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Lieu / lien de consultation' : language === 'rw' ? 'Aho bizabera / umurongo wa interineti' : 'Location / online meeting details'}
-                                    <input value={bookingDrafts[req.id]?.location ?? ''} onChange={(e) => updateBookingDraft(req.id, 'location', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" placeholder="District, facility or meeting details" />
-                                  </label>
-                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Prix proposé (RWF)' : language === 'rw' ? 'Amafaranga asabwa (RWF)' : 'Proposed price (RWF)'}
-                                    <input type="number" min="0" step="1" value={bookingDrafts[req.id]?.price ?? ''} onChange={(e) => updateBookingDraft(req.id, 'price', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink" />
-                                  </label>
-                                  <label className="text-xs text-ink-muted">{language === 'fr' ? 'Prestataire vérifié' : language === 'rw' ? 'Utanga serivisi wemejwe' : 'Verified support provider'}
-                                    <select required value={bookingDrafts[req.id]?.provider ?? ''} onChange={(e) => updateBookingDraft(req.id, 'provider', e.target.value)} className="mt-1 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink">
-                                      <option value="">{language === 'fr' ? 'Choisir un prestataire vérifié' : language === 'rw' ? 'Hitamo utanga serivisi wemejwe' : 'Select a verified provider'}</option>
-                                      {verifiedProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
-                                    </select>
-                                    {verifiedProviders.length === 0 && <span className="mt-1 block text-xs text-ink-muted">{language === 'fr' ? 'Aucun prestataire vérifié disponible pour le moment.' : language === 'rw' ? 'Nta mutanga serivisi wemejwe uhari ubu.' : 'No verified providers are available yet.'}</span>}
-                                  </label>
-                                </div>
-                                <label className="block text-xs text-ink-muted">{language === 'fr' ? 'Message au citoyen (facultatif)' : language === 'rw' ? 'Ubutumwa bugenewe umuturage (si ngombwa)' : 'Message to citizen (optional)'}
-                                  <textarea rows={2} value={bookingDrafts[req.id]?.message ?? ''} onChange={(e) => updateBookingDraft(req.id, 'message', e.target.value)} className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-sm text-ink" />
-                                </label>
-                                <button type="button" disabled={bookingBusy === req.id} onClick={() => handleSendBookingOffer(req.id)} className="h-9 rounded-md bg-brand px-4 text-xs font-semibold text-white disabled:opacity-50">
-                                  {bookingBusy === req.id ? (language === 'fr' ? 'Envoi…' : language === 'rw' ? 'Birimo koherezwa…' : 'Sending…') : (language === 'fr' ? 'Envoyer la proposition' : language === 'rw' ? 'Ohereza icyifuzo' : 'Send proposal to citizen')}
-                                </button>
-                              </div>
-                            )}
+
+
                           </div>
                         );
                       })}

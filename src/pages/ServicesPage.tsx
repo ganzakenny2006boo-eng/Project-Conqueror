@@ -185,12 +185,12 @@ export function ServicesPage() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                   <span>{service.category || t.servicesPage.categoryLabel}</span>
-                  <StatusText label={t.common.activeLabel} tone="success" />
+                  <StatusText label={service.organization?.is_test_fixture ? "Test listing" : t.common.activeLabel} tone={service.organization?.is_test_fixture ? "neutral" : "success"} />
                 </div>
                 <h2 className="font-serif text-xl font-semibold text-ink">{service.name}</h2>
                 {service.organization?.name && (
                   <p className="text-xs font-medium text-ink-muted">
-                    {t.servicesPage.providerLabel}: {service.organization.name}
+                    {t.servicesPage.providerLabel}: {service.organization.name}{service.organization.is_test_fixture ? " · Test listing" : ""}
                   </p>
                 )}
               </div>

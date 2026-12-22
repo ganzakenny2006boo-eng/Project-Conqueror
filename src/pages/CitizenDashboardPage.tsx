@@ -269,7 +269,7 @@ export function CitizenDashboardPage() {
     await loadDashboardData();
   };
 
-  const handlePriceDecision = async (ticketId: string, decision: 'Accepted' | 'Declined') => {
+  const handlePriceDecision = async (ticketId: string, decision: 'Accepted' | 'Declined' | 'Change requested') => {
     setError(null);
     setActionMessage(null);
     const res = await rpcDecideAppointmentPrice(ticketId, decision);
@@ -997,6 +997,13 @@ export function CitizenDashboardPage() {
                                   className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-medium text-ink hover:border-brand"
                                 >
                                   {t.citizenDashboard.appointments.declinePriceButton}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePriceDecision(ticket.id, 'Change requested')}
+                                  className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-medium text-ink hover:border-brand"
+                                >
+                                  {t.citizenDashboard.appointments.requestPriceChangeButton}
                                 </button>
                               </div>
                             )}

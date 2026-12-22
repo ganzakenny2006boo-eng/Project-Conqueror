@@ -237,6 +237,7 @@ test('provider reschedule requests have a consent-gated administrator reopen pat
 
 test('provider proposes the appointment before the administrator proposes a price', () => {
   const migration = read('neon/migrations/20261222020000_provider_schedule_before_admin_price.sql').toLowerCase();
+  const changeMigration = read('neon/migrations/20261222030000_citizen_price_change_request.sql').toLowerCase();
   const accessMigration = read('supabase/migrations/20261217024906_provider_appointment_scheduling.sql');
   const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql').toLowerCase();
   const scheduleStart = migration.indexOf('create or replace function public.schedule_appointment');
@@ -255,9 +256,9 @@ test('provider proposes the appointment before the administrator proposes a pric
   assert.match(accessMigration, /revoke all on function public\.schedule_appointment\(uuid, timestamptz, text\) from public, anon/);
   assert.match(accessMigration, /grant execute on function public\.schedule_appointment\(uuid, timestamptz, text\) to authenticated/);
 
-  const priceStart = migration.indexOf('create or replace function public.propose_appointment_price');
-  const priceEnd = migration.indexOf('$function$;', priceStart);
-  const price = migration.slice(priceStart, priceEnd);
+  const priceStart = changeMigration.indexOf('create or replace function public.propose_appointment_price');
+  const priceEnd = changeMigration.indexOf('$function$;', priceStart);
+  const price = changeMigration.slice(priceStart, priceEnd);
   assert.ok(priceStart >= 0 && priceEnd > priceStart);
   assert.match(price, /t\.proposed_appointment_at is not null/);
   assert.match(price, /t\.appointment_location/);

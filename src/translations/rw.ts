@@ -441,7 +441,7 @@ export const rw: TranslationDictionary = {
       currentProposal: 'Gahunda ikigo cyatanze',
       submit: 'Ohereza gahunda',
       update: 'Hindura gahunda yatanzwe',
-      awaitingAdmin: 'Gahunda yatanzwe iracyategereje kwemezwa n’ubuyobozi.',
+      awaitingAdmin: 'Gahunda yatanzwe yagejejwe ku buyobozi. Ubuyobozi buzagaragaza amafaranga asabwa.',
     },
     referralDetails: {
       title: 'Amakuru y’ubusabe umuturage yemeye ko ikigo cyanyu kibona',

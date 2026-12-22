@@ -102,6 +102,7 @@ export interface OrganizationRow {
   verified: boolean;
   created_at: string;
   provider_type: string | null;
+  is_test_fixture?: boolean;
 }
 
 export interface ServiceRow {
@@ -271,7 +272,7 @@ export interface AuditLogRow {
 }
 
 export interface PublicServiceWithProvider extends ServiceRow {
-  organization?: Pick<OrganizationRow, 'id' | 'name' | 'provider_type' | 'verified' | 'address'> | null;
+  organization?: Pick<OrganizationRow, 'id' | 'name' | 'provider_type' | 'verified' | 'address' | 'is_test_fixture'> | null;
 }
 
 export type ResolvedAccountKind =

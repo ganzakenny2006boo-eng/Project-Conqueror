@@ -197,6 +197,7 @@ begin
     where am.user_id = v_user_id
       and am.admin_role = 'super_admin'
       and am.active is true
+      and am.must_change_password is false
   ) then
     raise exception 'Only an active super administrator can propose a price.';
   end if;

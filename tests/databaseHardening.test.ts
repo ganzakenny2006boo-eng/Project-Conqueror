@@ -97,7 +97,7 @@ test('appointment confirmation requires provider approval, citizen price accepta
   const body = workflow.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(body, /t\.price_decision = 'Accepted'/);
-  assert.match(body, /t\.organization_response = 'approved'/);
+  assert.match(body, /t\.organization_response = 'Approved'/);
   assert.match(body, /c\.consent_given is true/);
   assert.match(body, /status = 'Confirmed'/);
   assert.match(body, /appointment_confirmed/);
@@ -250,7 +250,7 @@ test('provider proposes the appointment before the administrator proposes a pric
   assert.match(schedule, /om\.active is true/);
   assert.match(schedule, /t\.status = 'received by organization'/);
   assert.match(schedule, /t\.price_decision = 'pending'/);
-  assert.match(schedule, /t\.organization_response = 'Approved'/);
+  assert.match(schedule, /t\.organization_response = 'approved'/);
   assert.match(schedule, /c\.consent_given is true[\s\S]*c\.withdrawn_at is null[\s\S]*for update/);
   assert.match(accessMigration, /revoke all on function public\.schedule_appointment\(uuid, timestamptz, text\) from public, anon/);
   assert.match(accessMigration, /grant execute on function public\.schedule_appointment\(uuid, timestamptz, text\) to authenticated/);

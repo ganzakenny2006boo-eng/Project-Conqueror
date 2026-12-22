@@ -29,6 +29,8 @@ CROSS JOIN (VALUES
   ('Youth and adolescent support'),
   ('Stress management'),
   ('Community and nonprofit support'),
+  ('Psychosocial support'),
+  ('Urgent support and crisis referrals'),
   ('Professional consultations'),
   ('Other support services')
 ) AS c(category)

@@ -9,7 +9,7 @@ import { formatServiceError } from '../translations';
 import type { OrganizationRow } from '../types/database';
 
 export function ProvidersPage() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [providers, setProviders] = useState<OrganizationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<SafeServiceError | null>(null);

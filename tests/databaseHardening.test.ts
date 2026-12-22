@@ -239,7 +239,6 @@ test('provider proposes the appointment before the administrator proposes a pric
   const migration = read('neon/migrations/20261222020000_provider_schedule_before_admin_price.sql').toLowerCase();
   const changeMigration = read('neon/migrations/20261222030000_citizen_price_change_request.sql').toLowerCase();
   const accessMigration = read('supabase/migrations/20261217024906_provider_appointment_scheduling.sql');
-  const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql').toLowerCase();
   const scheduleStart = migration.indexOf('create or replace function public.schedule_appointment');
   const scheduleEnd = migration.indexOf('$function$;', scheduleStart);
   const schedule = migration.slice(scheduleStart, scheduleEnd);
@@ -264,9 +263,9 @@ test('provider proposes the appointment before the administrator proposes a pric
   assert.match(price, /t\.appointment_location/);
   assert.match(price, /v_old_status not in \('received by organization', 'price change requested'\)/);
 
-  const confirmStart = workflow.indexOf('create or replace function public.confirm_appointment');
-  const confirmEnd = workflow.indexOf('$function$;', confirmStart);
-  const confirm = workflow.slice(confirmStart, confirmEnd);
+  const confirmStart = migration.indexOf('create or replace function public.confirm_appointment');
+  const confirmEnd = migration.indexOf('$function$;', confirmStart);
+  const confirm = migration.slice(confirmStart, confirmEnd);
   assert.ok(confirmStart >= 0 && confirmEnd > confirmStart);
   assert.match(confirm, /v_proposed_at is null/);
   assert.match(confirm, /p_confirmed_at is distinct from v_proposed_at/);

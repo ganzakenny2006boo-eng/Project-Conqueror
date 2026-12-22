@@ -115,19 +115,22 @@ test('internal appointment notes are available only through the role-checked RPC
   assert.equal(citizenSrc.includes('fetchAuthorizedAppointmentNotes'), false);
 });
 
-test('Password recovery uses secure email links and a Supabase recovery session, never an OTP entry screen', () => {
+test('Password recovery uses Neon Auth clickable reset links with a single-use token, never an OTP entry screen', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
+  const clientSrc = readSrc('src/lib/backendClient.ts');
   assert.match(authSrc, /client\.auth\.resetPasswordForEmail\(recEmail\.trim\(\)/);
   assert.match(authSrc, /\/auth\/reset-password/);
   assert.match(authSrc, /redirectTo\.searchParams\.set\('portal', portalEntry\)/);
-  assert.match(authSrc, /client\.auth\.updateUser\(\{ password: recPassword \}\)/);
-  assert.match(authSrc, /recoverySessionData\.session/);
+  assert.match(authSrc, /params\.get\('token'\)/);
+  assert.match(authSrc, /completePasswordReset\(resetToken, recPassword\)/);
+  assert.equal(authSrc.includes('updateUser({ password'), false);
+  assert.match(clientSrc, /resetPassword\(\{ token, newPassword \}\)/);
   assert.match(authSrc, /minimumPasswordLength/);
   assert.equal(authSrc.slice(authSrc.indexOf('/* PASSWORD RECOVERY */')).includes('verifyOtp'), false);
   assert.equal(authSrc.includes('recOtp'), false);
   assert.equal(authSrc.includes('rec-otp'), false);
   assert.equal(authSrc.includes('sendRecoveryOtpButton'), false);
-  assert.match(authSrc, /callbackParams\.get\('error_description'\)/);
+  assert.match(authSrc, /params\.get\('error'\)/);
   for (const language of ['en', 'rw', 'fr']) {
     const dictionary = readSrc(`src/translations/${language}.ts`);
     assert.match(dictionary, /sendRecoveryLinkButton/);

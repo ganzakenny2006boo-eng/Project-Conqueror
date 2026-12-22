@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createEmailRouter } from './server/email.js';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(rootDir, 'dist');
@@ -50,6 +51,9 @@ export function createApp() {
       .set('Cache-Control', 'no-store, max-age=0')
       .send(`window.__PROJECT_CONQUEROR_CONFIG__ = ${config};`);
   });
+
+  app.use('/api/email', createEmailRouter());
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
 
   app.use(express.static(distDir, { index: false, maxAge: '1 hour' }));
   app.get('*', (_req, res) => res.sendFile(indexFile));

@@ -27,7 +27,11 @@ A client-side role choice does not grant a role. Provider and administrator acce
 
 ## Password recovery and email
 
-The frontend uses the Neon Auth compatibility methods for password recovery and password updates. The Neon Auth project currently uses the shared Neon email sender and OTP verification mode. Branded sender identity and production-ready clickable recovery emails require custom SMTP configuration.
+Password recovery uses Neon Auth's clickable reset link. `resetPasswordForEmail` sends a link to `/auth/reset-password?portal=<portal>`; Neon Auth appends a single-use `token` query parameter (or `error=INVALID_TOKEN` when expired). The reset page completes the change with Better Auth `resetPassword({ token, newPassword })` and then asks the user to sign in again. Neon Auth does not support `updateUser({ password })`, so no recovery session or six-digit reset code is used. Signed-in administrators completing password setup use Better Auth `changePassword` with their current password.
+
+Account verification stays on Neon's OTP email-verification mode. A sign-in attempt for an unverified account opens the existing verification-code screen.
+
+Verification and reset emails are sent by Neon Auth. For production delivery, configure custom SMTP in the Neon Console (Auth > Email). Other transactional email (provider staff invitations, administrator invitations, appointment and referral notices) is sent by `server/email.js` through `/api/email/*` when the server-only `SMTP_*`, `EMAIL_FROM`, `APP_PUBLIC_URL`, and `ADMIN_INVITE_ALLOWED_EMAILS` variables are set. Each request must carry the caller's Neon JWT, which is verified against the Neon Auth JWKS. Authorization is checked by database RPCs that run as that caller (`is_active_admin`, `get_provider_org_staff_invitations`). Notification emails contain no private record details. The `/api/email` routes are served only by `server.js` (`npm start`), not by the Vite dev server.
 
 The live Neon Auth configuration currently requires email verification on sign-up and sign-in, using OTP verification. The shared Neon email sender is configured; actual delivery and the complete verification/recovery journeys still need end-to-end testing. Do not treat an email address as verified solely because a user typed it into the registration form. Provider invitation acceptance is matched against the account email.
 

@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getBackendClient, NEON_CONFIG } from '../lib/backendClient';
+import { completePasswordReset, getBackendClient, NEON_CONFIG } from '../lib/backendClient';
 import { useRouter } from '../routes/RouterContext';
 import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
@@ -53,6 +53,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
   const [recEmail, setRecEmail] = useState('');
   const [recPassword, setRecPassword] = useState('');
   const [recConfirmPassword, setRecConfirmPassword] = useState('');
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [showRecoveryPassword, setShowRecoveryPassword] = useState(false);
   const [showRecoveryConfirm, setShowRecoveryConfirm] = useState(false);
@@ -63,16 +64,28 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     if (requestedPortal === 'citizen' || requestedPortal === 'provider' || requestedPortal === 'admin') setPortalEntry(requestedPortal);
   }, [initialPortal]);
 
-  // Neon Auth validates the recovery callback. Invalid/expired callbacks return an error in the URL fragment.
+  // Neon Auth (Better Auth) reset links redirect here with `?token=` on
+  // success or `?error=INVALID_TOKEN` when the link is invalid or expired.
+  // The token is kept in memory only and removed from the address bar.
   useEffect(() => {
-    const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const callbackError = callbackParams.get('error_description') || callbackParams.get('error_code');
-    if (!callbackError) return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const callbackError = params.get('error');
+    if (!token && !callbackError) return;
+    params.delete('token');
+    params.delete('error');
+    const remaining = params.toString();
+    window.history.replaceState({}, document.title, `${window.location.pathname}${remaining ? `?${remaining}` : ''}`);
     markRecoverySession(false);
     setMode('recovery');
+    if (token) {
+      setResetToken(token);
+      setRecStep(3);
+      return;
+    }
+    setResetToken(null);
     setRecStep(1);
-    setError(mapAuthError({ message: callbackError, code: callbackParams.get('error_code') ?? undefined }, t));
-    window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+    setError(mapAuthError({ message: callbackError ?? 'INVALID_TOKEN', code: callbackError ?? undefined }, t));
   }, [markRecoverySession, t]);
 
   useEffect(() => {
@@ -136,12 +149,29 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       email: loginEmail.trim(),
       password: loginPassword,
     });
-    setBusy(false);
-
     if (signInErr) {
+      // Neon Auth rejects sign-in until the email is verified. For self-service
+      // portals, send a fresh code and reuse the existing verification screen.
+      if (signInErr.code === 'email_not_confirmed' && (portalEntry === 'citizen' || portalEntry === 'provider')) {
+        const { error: resendError } = await client.auth.resend({
+          type: 'signup',
+          email: loginEmail.trim(),
+          options: { emailRedirectTo: `${window.location.origin}/auth/${portalEntry}` },
+        });
+        setBusy(false);
+        setRegEmail(loginEmail.trim());
+        setRegistrationOtp('');
+        setRegistrationAwaitingOtp(true);
+        setMode('register');
+        if (resendError) setError(mapAuthError(resendError, t));
+        else setNotice(t.auth.errors.emailNotConfirmed);
+        return;
+      }
+      setBusy(false);
       setError(mapAuthError(signInErr, t));
       return;
     }
+    setBusy(false);
 
     markRecoverySession(false);
     markIncompleteRegistration(false);
@@ -170,7 +200,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     e.preventDefault();
     setError(null);
 
-    if (!isRecoverySession) {
+    if (!resetToken) {
       setError(t.auth.errors.recoveryVerificationRequired);
       setRecStep(1);
       return;
@@ -185,29 +215,27 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       return;
     }
 
-    const client = getBackendClient();
-    if (!client) {
+    if (!getBackendClient()) {
       setError(t.auth.livePausedAuthNotice);
       return;
     }
 
     setBusy(true);
-    const { data: recoverySessionData } = await client.auth.getSession();
-    if (!recoverySessionData.session || !isRecoverySession) {
+    const { error: resetErr } = await completePasswordReset(resetToken, recPassword);
+    if (resetErr) {
       setBusy(false);
-      setError(t.auth.errors.recoveryVerificationRequired);
-      setRecStep(1);
-      return;
-    }
-    const { error: updateErr } = await client.auth.updateUser({ password: recPassword });
-    if (updateErr) {
-      setBusy(false);
-      setError(mapAuthError(updateErr, t));
+      setError(mapAuthError(resetErr, t));
+      if (/token/i.test(`${resetErr.code ?? ''} ${resetErr.message}`)) {
+        setResetToken(null);
+        setRecStep(1);
+      }
       return;
     }
 
-    // Recovery sessions must terminate and return the user to normal sign-in
-    await signOut();
+    // The reset token is single-use. End any existing session so the user
+    // signs in again through the portal they intended to use.
+    setResetToken(null);
+    if (user) await signOut();
     setBusy(false);
     setRecStep(4);
     setRecPassword('');
@@ -336,7 +364,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <label htmlFor="login-password" className="text-xs font-medium text-ink">
                   {t.auth.passwordLabel}
                 </label>
-                {portalEntry !== 'admin' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -348,7 +375,6 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 >
                   {t.auth.forgotPasswordLink}
                 </button>
-                )}
               </div>
               <input
                 id="login-password"

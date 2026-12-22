@@ -69,6 +69,20 @@ async function evidenceRequest(client: any, path: string, init: RequestInit = {}
   return payload;
 }
 
+async function sendTransactionalEmail(client: any, action: string, body: Record<string, unknown>): Promise<boolean> {
+  try {
+    const token = await getAccessToken(client);
+    const response = await fetch(`/api/email/${action}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 function attachCompatibilityServices(client: any): any {
   client.storage = {
     from(bucket: string) {
@@ -130,11 +144,24 @@ function attachCompatibilityServices(client: any): any {
     invoke: async (name: string, options: { body?: Record<string, unknown> } = {}) => {
       if (name === 'invite-provider-staff') {
         const body = options.body ?? {};
-        return client.rpc('create_provider_staff_invitation', {
+        const { data, error } = await client.rpc('create_provider_staff_invitation', {
           p_organization_id: body.organizationId,
           p_email: body.email,
           p_member_role: body.memberRole,
         });
+        if (error) return { data, error };
+        const invitationId = typeof data === 'string' ? data : data?.id ?? data?.invitation_id;
+        const emailSent = invitationId
+          ? await sendTransactionalEmail(client, 'provider-staff-invitation', { organizationId: body.organizationId, invitationId })
+          : false;
+        return { data: { ...(typeof data === 'object' && data ? data : { id: data }), emailSent }, error: null };
+      }
+      if (name === 'invite-allowlisted-admin') {
+        const body = options.body ?? {};
+        const emailSent = await sendTransactionalEmail(client, 'admin-invitation', { email: body.email });
+        return emailSent
+          ? { data: { success: true, emailSent }, error: null }
+          : { data: null, error: { message: 'The administrator invitation email could not be sent. Check that SMTP email delivery is configured.' } };
       }
       if (name === 'complete-admin-password-setup') {
         const body = options.body ?? {};
@@ -142,15 +169,23 @@ function attachCompatibilityServices(client: any): any {
         const email = userData?.user?.email;
         if (userError || !email) return { data: null, error: userError ?? { message: 'Administrator session not found.' } };
         const currentPassword = String(body.currentPassword ?? '');
+        const newPassword = String(body.password ?? '');
+        // Neon Auth does not support updateUser({ password }). With a current
+        // password we use Better Auth's changePassword. Without one, the
+        // database RPC only succeeds when the credential was already changed
+        // after setup started (for example through an emailed reset link).
         if (currentPassword) {
-          const { error: reauthError } = await client.auth.signInWithPassword({
-            email,
-            password: currentPassword,
+          const betterAuth = getNeonAuthInstance(client);
+          if (!betterAuth?.changePassword) {
+            return { data: null, error: { message: 'Password change is not available.' } };
+          }
+          const { error: changeError } = await betterAuth.changePassword({
+            currentPassword,
+            newPassword,
+            revokeOtherSessions: true,
           });
-          if (reauthError) return { data: null, error: reauthError };
+          if (changeError) return { data: null, error: changeError };
         }
-        const { error: passwordError } = await client.auth.updateUser({ password: String(body.password ?? '') });
-        if (passwordError) return { data: null, error: passwordError };
         const { data, error } = await client.rpc('complete_admin_password_setup');
         return { data: { success: data === true }, error };
       }
@@ -175,6 +210,31 @@ export function getBackendClient(): any | null {
     cachedClient = attachCompatibilityServices(client);
   }
   return cachedClient;
+}
+
+export function getNeonAuthInstance(client: any): any | null {
+  try {
+    return client?.auth?.getBetterAuthInstance?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Completes a Neon Auth (Better Auth) password reset using the single-use
+ * token delivered as `?token=` on the clickable reset link.
+ */
+export async function completePasswordReset(token: string, newPassword: string): Promise<ApiResult<true>> {
+  const client = getBackendClient();
+  const betterAuth = getNeonAuthInstance(client);
+  if (!betterAuth?.resetPassword) {
+    return { data: null, error: { message: getLiveDisabledReason() } };
+  }
+  const { error } = await betterAuth.resetPassword({ token, newPassword });
+  if (error) {
+    return { data: null, error: { message: error.message ?? 'Password reset failed.', code: error.code } };
+  }
+  return { data: true, error: null };
 }
 
 export function getLiveDisabledReason(): string {

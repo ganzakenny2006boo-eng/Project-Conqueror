@@ -442,7 +442,7 @@ export const fr: TranslationDictionary = {
       currentProposal: 'Proposition actuelle du prestataire',
       submit: 'Envoyer la proposition',
       update: 'Mettre à jour la proposition',
-      awaitingAdmin: 'La proposition du prestataire attend la confirmation finale de l’administrateur.',
+      awaitingAdmin: 'La proposition de rendez-vous a été transmise à l’administrateur, qui proposera ensuite le prix.',
     },
     referralDetails: {
       title: 'Informations de l’orientation partagées avec votre organisation',

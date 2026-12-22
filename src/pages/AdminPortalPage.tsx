@@ -534,7 +534,7 @@ export function AdminPortalPage() {
                           {/* Authorised Super Administrator controls only: propose_appointment_price() & confirm_appointment() */}
                           {isSuperAdmin && (
                             <div className="space-y-4 border-t border-border pt-4">
-                              {ticket.status === 'Received by organization' && ticket.organization_response === 'Approved' && (
+                              {(ticket.status === 'Received by organization' || ticket.status === 'Price change requested') && ticket.organization_response === 'Approved' && (
                                 ticket.proposed_appointment_at && ticket.appointment_location ? (
                                   <div className="flex flex-wrap items-end gap-3">
                                     <div className="w-48">

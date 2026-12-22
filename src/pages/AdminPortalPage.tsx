@@ -534,31 +534,39 @@ export function AdminPortalPage() {
                           {/* Authorised Super Administrator controls only: propose_appointment_price() & confirm_appointment() */}
                           {isSuperAdmin && (
                             <div className="space-y-4 border-t border-border pt-4">
-                              <div className="flex flex-wrap items-end gap-3">
-                                <div className="w-48">
-                                  <label className="block text-xs font-medium text-ink mb-1">
-                                    {t.adminPortal.appointmentActions.proposePriceLabel} ({t.common.rwfDefault})
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="100"
-                                    placeholder="0"
-                                    value={priceInputs[ticket.id] ?? ''}
-                                    onChange={(e) =>
-                                      setPriceInputs((prev) => ({ ...prev, [ticket.id]: e.target.value }))
-                                    }
-                                    className="h-9 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm text-ink"
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleProposePrice(ticket.id)}
-                                  className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-semibold text-ink hover:border-brand"
-                                >
-                                  {t.adminPortal.appointmentActions.submitPrice}
-                                </button>
-                              </div>
+                              {ticket.status === 'Received by organization' && ticket.organization_response === 'Approved' && (
+                                ticket.proposed_appointment_at && ticket.appointment_location ? (
+                                  <div className="flex flex-wrap items-end gap-3">
+                                    <div className="w-48">
+                                      <label className="block text-xs font-medium text-ink mb-1">
+                                        {t.adminPortal.appointmentActions.proposePriceLabel} ({t.common.rwfDefault})
+                                      </label>
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        step="100"
+                                        placeholder="0"
+                                        value={priceInputs[ticket.id] ?? ''}
+                                        onChange={(e) =>
+                                          setPriceInputs((prev) => ({ ...prev, [ticket.id]: e.target.value }))
+                                        }
+                                        className="h-9 w-full rounded-md border border-border bg-surface px-3 font-mono text-sm text-ink"
+                                      />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleProposePrice(ticket.id)}
+                                      className="h-9 rounded-md border border-border bg-surface px-4 text-xs font-semibold text-ink hover:border-brand"
+                                    >
+                                      {t.adminPortal.appointmentActions.submitPrice}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <p className="text-xs leading-relaxed text-ink-muted">
+                                    {t.adminPortal.appointmentActions.awaitingProviderSchedule}
+                                  </p>
+                                )
+                              )}
 
                               {ticket.status === 'Awaiting appointment confirmation' && (
                                 <div className="space-y-3">

@@ -79,6 +79,13 @@ export function CitizenDashboardPage() {
   const [appointmentHistory, setAppointmentHistory] = useState<AppointmentTicketHistoryRow[]>([]);
   const [providers, setProviders] = useState<OrganizationRow[]>([]);
   const [services, setServices] = useState<PublicServiceWithProvider[]>([]);
+  const matchingProviders = useMemo(
+    () => providers.filter((provider) =>
+      selectedSupportCategory === 'all' ||
+      services.some((service) => service.organization_id === provider.id && service.category === selectedSupportCategory)
+    ),
+    [providers, services, selectedSupportCategory]
+  );
 
   // New request form
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
@@ -570,11 +577,11 @@ export function CitizenDashboardPage() {
                       <h2 className="font-serif text-xl font-semibold text-ink">{t.providersPage.title}</h2>
                       <p className="text-sm text-ink-muted">{t.providersPage.subtitle}</p>
                     </div>
-                    {providers.length === 0 ? (
-                      <p className="border-l-2 border-border py-2 pl-3 text-sm text-ink-muted">{t.providersPage.emptyBody}</p>
+                    {matchingProviders.length === 0 ? (
+                      <p className="border-l-2 border-border py-2 pl-3 text-sm text-ink-muted">{language === 'rw' ? 'Nta mutanga serivisi wagaragaje iyi serivisi mu makuru ye yemejwe.' : language === 'fr' ? 'Aucun prestataire répertorié ne propose actuellement cette catégorie de service.' : 'No listed provider currently offers this service category.'}</p>
                     ) : (
                       <div className="grid gap-4 md:grid-cols-2">
-                        {providers.map((provider) => (
+                        {matchingProviders.map((provider) => (
                           <article key={provider.id} className="border border-border bg-card p-5 space-y-2">
                             <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                               <span>{provider.provider_type || t.providersPage.title}</span>

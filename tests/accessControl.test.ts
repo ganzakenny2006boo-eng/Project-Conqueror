@@ -79,9 +79,8 @@ test('AdminPortalPage isolates super_admin pricing/confirm controls and keeps au
   assert.match(adminSrc, /const isSuperAdmin = adminRole === 'super_admin'/);
   assert.match(adminSrc, /const isAuditor = adminRole === 'auditor'/);
 
-  // Mutation handlers guard by role
-  assert.match(adminSrc, /const handleSendBookingOffer = async \(requestId: string\) => \{\s*if \(!canManageReferralWorkflow\) return;/);
-  assert.match(adminSrc, /const handleConfirmCitizenBooking = async \(offerId: string\) => \{\s*if \(!canManageReferralWorkflow\) return;/);
+  // Only the provider-first referral workflow may propose prices or confirm appointments.
+  assert.doesNotMatch(adminSrc, /handleSendBookingOffer|handleConfirmCitizenBooking|rpcAdminSendBookingOffer/);
   assert.match(adminSrc, /const handleProposePrice = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
   assert.match(adminSrc, /const handleConfirmAppointment = async \(ticketId: string\) => \{\s*if \(!isSuperAdmin\) return;/);
 

@@ -7,11 +7,9 @@ import { Link } from '../routes/RouterContext';
 import { fetchVerifiedProviders, type SafeServiceError } from '../services/supabaseService';
 import { formatServiceError } from '../translations';
 import type { OrganizationRow } from '../types/database';
-import { getPublicSupportContent } from '../data/publicSupportDirectory';
 
 export function ProvidersPage() {
   const { t, language } = useLanguage();
-  const publicContent = getPublicSupportContent(language);
   const [providers, setProviders] = useState<OrganizationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<SafeServiceError | null>(null);
@@ -43,12 +41,6 @@ export function ProvidersPage() {
     return Array.from(types).sort();
   }, [providers]);
 
-  const filteredProposedProviders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return publicContent.providers.filter((p) =>
-      !q || p.name.toLowerCase().includes(q) || p.kind.toLowerCase().includes(q)
-    );
-  }, [publicContent.providers, searchQuery]);
 
   const filteredProviders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -115,7 +107,7 @@ export function ProvidersPage() {
         <div className="rounded-lg border border-border bg-card p-8 text-sm text-ink-muted">
           {t.common.loading}
         </div>
-      ) : filteredProviders.length === 0 && filteredProposedProviders.length === 0 ? (
+      ) : filteredProviders.length === 0 ? (
         <EmptyState
           title={t.providersPage.emptyTitle}
           description={t.providersPage.emptyBody}
@@ -130,7 +122,7 @@ export function ProvidersPage() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
                   <span>{provider.provider_type || t.providersPage.title}</span>
-                  <StatusText label={t.common.verifiedLabel} tone="success" />
+                  <StatusText label={provider.is_test_fixture ? "Test listing" : t.common.verifiedLabel} tone={provider.is_test_fixture ? "neutral" : "success"} />
                 </div>
                 <h2 className="font-serif text-xl font-semibold text-ink">{provider.name}</h2>
               </div>
@@ -196,28 +188,7 @@ export function ProvidersPage() {
             </article>
           ))}
         </div>}
-        {filteredProposedProviders.length > 0 && (
-          <section className="space-y-4" aria-labelledby="proposed-support-providers">
-            <div className="border-b border-border pb-3 space-y-2">
-              <h2 id="proposed-support-providers" className="font-serif text-2xl font-semibold text-ink">{publicContent.proposedProvidersTitle}</h2>
-              <p className="max-w-3xl text-sm leading-relaxed text-ink-muted">{publicContent.proposedProvidersIntro}</p>
-              <p className="text-xs leading-relaxed text-ink-muted">{publicContent.providerNotice}</p>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {filteredProposedProviders.map((provider) => (
-                <article key={provider.name} className="border border-border bg-card p-5 space-y-2">
-                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{provider.kind}</p>
-                  <h3 className="font-serif text-xl font-semibold text-ink">{provider.name}</h3>
-                </article>
-              ))}
-              <article className="rounded-lg border border-dashed border-border bg-surface p-5 space-y-2">
-                <h3 className="font-serif text-lg font-semibold text-ink">{publicContent.additionalClinics}</h3>
-                <p className="text-sm leading-relaxed text-ink-muted">{publicContent.additionalClinicsDescription}</p>
-              </article>
-            </div>
-          </section>
-        )}
-        </>
+</>
       )}
     </div>
   );

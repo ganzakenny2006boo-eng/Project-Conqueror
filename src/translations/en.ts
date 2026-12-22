@@ -442,7 +442,7 @@ export const en: TranslationDictionary = {
       currentProposal: 'Current provider proposal',
       submit: 'Submit appointment proposal',
       update: 'Update proposed schedule',
-      awaitingAdmin: 'The provider proposal is awaiting final administrator confirmation.',
+      awaitingAdmin: 'The appointment proposal has been sent to the administrator. The administrator will propose the price next.',
     },
     referralDetails: {
       title: 'Referral information shared with your organisation',

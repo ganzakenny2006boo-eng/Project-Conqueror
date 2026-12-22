@@ -7,11 +7,11 @@ import { Link } from '../routes/RouterContext';
 import { fetchActivePublicServices, type SafeServiceError } from '../services/supabaseService';
 import { formatServiceError } from '../translations';
 import type { PublicServiceWithProvider } from '../types/database';
-import { getPublicSupportContent } from '../data/publicSupportDirectory';
+import { getSupportCategories } from '../data/publicSupportDirectory';
 
 export function ServicesPage() {
   const { t, language } = useLanguage();
-  const publicContent = getPublicSupportContent(language);
+  const supportCategories = getSupportCategories(language);
   const [services, setServices] = useState<PublicServiceWithProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<SafeServiceError | null>(null);
@@ -75,6 +75,40 @@ export function ServicesPage() {
         <p className="max-w-3xl text-base leading-relaxed text-ink-muted">{t.servicesPage.subtitle}</p>
         <p className="text-xs text-ink-muted">{t.servicesPage.noFeesNotice}</p>
       </div>
+
+      <section className="space-y-4" aria-labelledby="support-category-heading">
+        <div className="max-w-3xl space-y-2">
+          <h2 id="support-category-heading" className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
+            {language === 'rw' ? 'Ni iyihe serivisi y’ubufasha ushaka?' : language === 'fr' ? 'Quel type de soutien recherchez-vous ?' : 'What kind of support are you looking for?'}
+          </h2>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {language === 'rw'
+              ? 'Hitamo serivisi ushaka kubona. Ntusabwa gusobanura ikibazo cyawe cyangwa gutanga amakuru y’ubuvuzi.'
+              : language === 'fr'
+                ? 'Choisissez le service auquel vous souhaitez accéder. Vous n’avez pas à décrire un problème personnel ni à fournir des informations médicales.'
+                : 'Choose the service you want to access. You do not need to describe a personal problem or provide medical information.'}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {supportCategories.map((category) => (
+            <button
+              key={category.value}
+              type="button"
+              aria-pressed={categoryFilter === category.value}
+              onClick={() => setCategoryFilter(categoryFilter === category.value ? 'all' : category.value)}
+              className={`rounded-lg border p-4 text-left transition-colors ${categoryFilter === category.value ? 'border-brand bg-brand/5 ring-1 ring-brand' : 'border-border bg-card hover:border-brand'}`}
+            >
+              <span className="block font-semibold text-ink">{category.title}</span>
+              <span className="mt-2 block text-sm leading-relaxed text-ink-muted">{category.description}</span>
+            </button>
+          ))}
+        </div>
+        {categoryFilter !== 'all' && (
+          <button type="button" onClick={() => setCategoryFilter('all')} className="text-sm font-medium text-brand underline">
+            {language === 'rw' ? 'Reba serivisi zose' : language === 'fr' ? 'Voir tous les services' : 'Show all services'}
+          </button>
+        )}
+      </section>
 
       <div className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-12">
         <div className="relative md:col-span-6">
@@ -184,23 +218,6 @@ export function ServicesPage() {
           ))}
         </div>
       )}
-
-      <section className="space-y-6 border-t border-border pt-8" aria-labelledby="mental-health-concerns">
-        <div className="max-w-3xl space-y-3">
-          <h2 id="mental-health-concerns" className="font-serif text-2xl font-semibold text-ink sm:text-3xl">{publicContent.concernsTitle}</h2>
-          <p className="text-base leading-relaxed text-ink-muted">{publicContent.concernsIntro}</p>
-          <p className="text-xs leading-relaxed text-ink-muted">{publicContent.concernsDisclaimer}</p>
-          <Link to="/auth/citizen" className="inline-flex h-10 items-center rounded-md bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">{publicContent.requestSupport}</Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {publicContent.concerns.map((concern) => (
-            <article key={concern.title} className="border-t border-border bg-card px-4 py-4 space-y-2">
-              <h3 className="font-serif text-lg font-semibold text-ink">{concern.title}</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">{concern.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </div>
+</div>
   );
 }

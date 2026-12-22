@@ -201,7 +201,7 @@ test('provider proposes appointment first, then admin proposes price and confirm
   assert.doesNotMatch(adminSrc, /fetchAdminBookingOffers|rpcAdminSendBookingOffer|handleSendBookingOffer|Send proposal to citizen/);
   assert.doesNotMatch(citizenSrc, /fetchCitizenBookingOffers|rpcCitizenDecideBookingOffer|bookingOffers/);
   assert.match(providerSrc, /ticket\.status === 'Received by organization' && ticket\.price_decision === 'Pending'/);
-  assert.match(adminSrc, /ticket\.status === 'Received by organization' && ticket\.organization_response === 'Approved'/);
+  assert.match(adminSrc, /ticket\.status === 'Received by organization' \|\| ticket\.status === 'Price change requested'[\s\S]*ticket\.organization_response === 'Approved'/);
   assert.match(adminSrc, /rpcProposeAppointmentPrice/);
   assert.match(adminSrc, /rpcConfirmAppointment/);
   assert.match(citizenSrc, /rpcDecideAppointmentPrice/);

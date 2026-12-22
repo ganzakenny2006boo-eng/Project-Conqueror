@@ -260,6 +260,7 @@ test('provider proposes the appointment before the administrator proposes a pric
   const price = changeMigration.slice(priceStart, priceEnd);
   assert.ok(priceStart >= 0 && priceEnd > priceStart);
   assert.match(price, /t\.proposed_appointment_at is not null/);
+  assert.match(price, /am\.must_change_password is false/);
   assert.match(price, /t\.appointment_location/);
   assert.match(price, /v_old_status not in \('received by organization', 'price change requested'\)/);
 

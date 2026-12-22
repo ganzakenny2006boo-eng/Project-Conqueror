@@ -739,7 +739,7 @@ export async function fetchProviderReferralDetails(
 
 export async function rpcDecideAppointmentPrice(
   ticketId: string,
-  decision: Extract<PriceDecision, 'Accepted' | 'Declined'>
+  decision: Extract<PriceDecision, 'Accepted' | 'Declined' | 'Change requested'>
 ): Promise<ServiceResult<unknown>> {
   const client = getBackendClient();
   if (!client) return disabledResult();

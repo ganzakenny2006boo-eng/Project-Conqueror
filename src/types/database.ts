@@ -4,7 +4,7 @@ export type ProviderMemberRole = 'organization_admin' | 'doctor' | 'staff';
 
 export type AdminRole = 'super_admin' | 'coordinator' | 'support_officer' | 'auditor';
 
-export type PriceDecision = 'Pending' | 'Accepted' | 'Declined';
+export type PriceDecision = 'Pending' | 'Accepted' | 'Declined' | 'Change requested';
 
 export type OrganizationResponse =
   | 'Pending'
@@ -18,6 +18,7 @@ export type AppointmentStatus =
   | 'Received by organization'
   | 'Awaiting doctor response'
   | 'Awaiting citizen price approval'
+  | 'Price change requested'
   | 'Awaiting appointment confirmation'
   | 'Confirmed'
   | 'Declined by organization'
@@ -32,6 +33,7 @@ export const APPOINTMENT_STATUS_ORDER: AppointmentStatus[] = [
   'Received by organization',
   'Awaiting doctor response',
   'Awaiting citizen price approval',
+  'Price change requested',
   'Awaiting appointment confirmation',
   'Confirmed',
   'Declined by organization',

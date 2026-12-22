@@ -364,6 +364,7 @@ export const fr: TranslationDictionary = {
       consentDeclinedSuccess: 'Votre demande ne sera pas partagée avec ce Prestataire de soutien.',
       acceptPriceButton: 'Accepter le tarif',
       declinePriceButton: 'Refuser le tarif',
+      requestPriceChangeButton: 'Demander une modification',
       emptyTitle: 'Aucun ticket de rendez-vous',
       emptyBody: 'Lorsque votre orientation aboutit à un rendez-vous, vous pourrez suivre les dates et décider du tarif ici.',
     },
@@ -539,6 +540,7 @@ export const fr: TranslationDictionary = {
       'Received by organization': 'Reçu par l’organisation',
       'Awaiting doctor response': 'En attente de réponse médicale',
       'Awaiting citizen price approval': 'En attente d’approbation du tarif',
+      'Price change requested': 'Modification du tarif demandée',
       'Awaiting appointment confirmation': 'En attente de confirmation du rendez-vous',
       Confirmed: 'Confirmé',
       'Declined by organization': 'Refusé par l’organisation',
@@ -551,6 +553,7 @@ export const fr: TranslationDictionary = {
       Pending: 'En attente',
       Accepted: 'Accepté',
       Declined: 'Refusé',
+      'Change requested': 'Modification demandée',
     },
     organizationResponse: {
       Pending: 'En attente',

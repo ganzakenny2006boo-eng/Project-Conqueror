@@ -236,7 +236,7 @@ test('provider reschedule requests have a consent-gated administrator reopen pat
 
 
 test('provider proposes the appointment before the administrator proposes a price', () => {
-  const migration = read('neon/migrations/20261222020000_provider_schedule_before_admin_price.sql');
+  const migration = read('neon/migrations/20261222020000_provider_schedule_before_admin_price.sql').toLowerCase();
   const accessMigration = read('supabase/migrations/20261217024906_provider_appointment_scheduling.sql');
   const workflow = read('supabase/migrations/20261217013231_complete_referral_workflow.sql');
   const scheduleStart = migration.indexOf('create or replace function public.schedule_appointment');

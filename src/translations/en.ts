@@ -364,6 +364,7 @@ export const en: TranslationDictionary = {
       consentDeclinedSuccess: 'Your request will not be shared with this Support Provider.',
       acceptPriceButton: 'Accept Proposed Price',
       declinePriceButton: 'Decline Proposed Price',
+      requestPriceChangeButton: 'Request a Change',
       emptyTitle: 'No appointment tickets yet',
       emptyBody: 'When a referral progresses to an appointment ticket, you can track dates, review RWF pricing, and confirm your decision here.',
     },
@@ -539,6 +540,7 @@ export const en: TranslationDictionary = {
       'Received by organization': 'Received by organization',
       'Awaiting doctor response': 'Awaiting doctor response',
       'Awaiting citizen price approval': 'Awaiting citizen price approval',
+      'Price change requested': 'Price change requested',
       'Awaiting appointment confirmation': 'Awaiting appointment confirmation',
       Confirmed: 'Confirmed',
       'Declined by organization': 'Declined by organization',
@@ -551,6 +553,7 @@ export const en: TranslationDictionary = {
       Pending: 'Pending',
       Accepted: 'Accepted',
       Declined: 'Declined',
+      'Change requested': 'Change requested',
     },
     organizationResponse: {
       Pending: 'Pending',

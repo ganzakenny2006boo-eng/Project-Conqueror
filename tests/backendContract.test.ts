@@ -95,6 +95,7 @@ test('database schema usage respects exact column names and appointment status e
     'Received by organization',
     'Awaiting doctor response',
     'Awaiting citizen price approval',
+    'Price change requested',
     'Awaiting appointment confirmation',
     'Confirmed',
     'Declined by organization',

@@ -12,6 +12,8 @@ test('citizen discovery offers service categories rather than personal or sympto
     'Youth and adolescent support',
     'Stress management',
     'Community and nonprofit support',
+    'Psychosocial support',
+    'Urgent support and crisis referrals',
     'Professional consultations',
     'Other support services',
   ]);

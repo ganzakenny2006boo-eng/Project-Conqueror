@@ -97,7 +97,7 @@ test('appointment confirmation requires provider approval, citizen price accepta
   const body = workflow.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(body, /t\.price_decision = 'Accepted'/);
-  assert.match(body, /t\.organization_response = 'Approved'/);
+  assert.match(body, /t\.organization_response = 'approved'/);
   assert.match(body, /c\.consent_given is true/);
   assert.match(body, /status = 'Confirmed'/);
   assert.match(body, /appointment_confirmed/);
@@ -248,8 +248,8 @@ test('provider proposes the appointment before the administrator proposes a pric
   assert.match(schedule, /om\.user_id = v_user_id/);
   assert.match(schedule, /om\.member_role = 'organization_admin'/);
   assert.match(schedule, /om\.active is true/);
-  assert.match(schedule, /t\.status = 'Received by organization'/);
-  assert.match(schedule, /t\.price_decision = 'Pending'/);
+  assert.match(schedule, /t\.status = 'received by organization'/);
+  assert.match(schedule, /t\.price_decision = 'pending'/);
   assert.match(schedule, /t\.organization_response = 'Approved'/);
   assert.match(schedule, /c\.consent_given is true[\s\S]*c\.withdrawn_at is null[\s\S]*for update/);
   assert.match(accessMigration, /revoke all on function public\.schedule_appointment\(uuid, timestamptz, text\) from public, anon/);
@@ -261,7 +261,7 @@ test('provider proposes the appointment before the administrator proposes a pric
   assert.ok(priceStart >= 0 && priceEnd > priceStart);
   assert.match(price, /t\.proposed_appointment_at is not null/);
   assert.match(price, /t\.appointment_location/);
-  assert.match(price, /v_old_status <> 'Received by organization'/);
+  assert.match(price, /v_old_status <> 'received by organization'/);
 
   const confirmStart = workflow.indexOf('create or replace function public.confirm_appointment');
   const confirmEnd = workflow.indexOf('$function$;', confirmStart);

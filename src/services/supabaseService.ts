@@ -151,7 +151,7 @@ export async function fetchVerifiedProviders(): Promise<ServiceResult<Organizati
 
   const { data, error } = await client
     .from('organizations')
-    .select('id, name, description, email, phone, website, address, verified, created_at, provider_type')
+    .select('id, name, description, email, phone, website, address, verified, created_at, provider_type, is_test_fixture')
     .eq('verified', true)
     .order('name', { ascending: true });
 

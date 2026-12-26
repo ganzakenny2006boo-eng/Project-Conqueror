@@ -261,7 +261,8 @@ export async function requestNeonPasswordReset(email: string, redirectTo: string
     return { data: null, error: { message: getLiveDisabledReason() } };
   }
   try {
-    const response = await fetch(`${authUrl.replace(/\\/$/, '')}/request-password-reset`, {
+    const neonAuthBaseUrl = authUrl.endsWith('/') ? authUrl.slice(0, -1) : authUrl;
+    const response = await fetch(`${neonAuthBaseUrl}/request-password-reset`, {
       method: 'POST',
       credentials: 'include',
       headers: {

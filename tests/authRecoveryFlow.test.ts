@@ -5,10 +5,11 @@ import test from 'node:test';
 const authPage = readFileSync(new URL('../src/pages/AuthPage.tsx', import.meta.url), 'utf8');
 const backendClient = readFileSync(new URL('../src/lib/backendClient.ts', import.meta.url), 'utf8');
 
-test('password recovery uses the supported Neon Supabase adapter method', () => {
-  assert.match(authPage, /client\.auth\.resetPasswordForEmail\(/);
-  assert.match(authPage, /typeof client\.auth\.resetPasswordForEmail !== 'function'/);
-  assert.doesNotMatch(authPage, /client\.auth\.requestPasswordReset\(/);
+test('password recovery bypasses the unfinished adapter reset method and calls Neon Auth directly', () => {
+  assert.match(authPage, /requestNeonPasswordReset\(recEmail\.trim\(\), redirectTo\.toString\(\)\)/);
+  assert.doesNotMatch(authPage, /client\.auth\.resetPasswordForEmail\(/);
+  assert.match(backendClient, /request-password-reset/);
+  assert.match(backendClient, /credentials: 'include'/);
 });
 
 test('password recovery link returns to the app reset route with the selected portal', () => {

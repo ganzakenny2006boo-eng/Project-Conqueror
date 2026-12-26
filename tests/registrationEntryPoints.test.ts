@@ -16,6 +16,11 @@ test('direct registration links open the registration tab for citizen and provid
   assert.match(providerApplyPage, /to="\/auth\/provider\?mode=register"/);
 });
 
+test('administrator recovery can be opened directly without exposing registration', () => {
+  assert.match(authPage, /requestedMode === 'recovery'/);
+  assert.match(authPage, /requestedMode === 'register' && requestedPortal !== 'admin' && initialPortal !== 'admin'/);
+});
+
 test('administrator sign-in never exposes self-registration through a registration query', () => {
   assert.match(authPage, /requestedMode === 'register' && requestedPortal !== 'admin' && initialPortal !== 'admin'/);
   assert.match(authPage, /\['citizen', 'provider'\]\.includes\(portalEntry\)/);

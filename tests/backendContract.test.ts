@@ -88,6 +88,19 @@ test('public RPC names and parameter signatures match the Project Conqueror cont
   assert.match(serviceSrc, /\.rpc\('is_active_admin'\)/);
 });
 
+test('verified public discovery excludes internal test fixtures', () => {
+  const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/supabaseService.ts'), 'utf8');
+  assert.match(serviceSrc, /\.eq\('verified', true\)[\s\S]*?\.eq\('is_test_fixture', false\)/);
+  assert.match(serviceSrc, /\.eq\('organizations\.verified', true\)[\s\S]*?\.eq\('organizations\.is_test_fixture', false\)/);
+});
+
+test('administrator request inbox can create a consent-gated provider referral', () => {
+  const adminSrc = fs.readFileSync(path.join(ROOT, 'src/pages/AdminPortalPage.tsx'), 'utf8');
+  assert.match(adminSrc, /rpcCreateAppointmentTicket\(requestId, organizationId\)/);
+  assert.match(adminSrc, /citizen must give consent before the provider receives the request/i);
+  assert.match(adminSrc, /eligibleProviders = req\.service_id/);
+});
+
 test('database schema usage respects exact column names and appointment status enums', () => {
   assert.deepEqual(APPOINTMENT_STATUS_ORDER, [
     'Draft',

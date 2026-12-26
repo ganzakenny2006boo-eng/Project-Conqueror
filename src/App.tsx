@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { BrandEmblem } from './components/BrandMark';
+import { EmergencyHelpPage, EmergencySupportBanner } from './components/EmergencySupport';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { RouteGuard } from './components/RouteGuard';
@@ -39,6 +41,9 @@ function NotFoundView() {
 function AppShell() {
   const { pathname } = useRouter();
   const { accountKind, mustChangeAdminPassword } = useAuth();
+  const [showEmergencyBanner, setShowEmergencyBanner] = useState(true);
+  const staffArea = accountKind === 'admin' || accountKind === 'provider' || accountKind === 'provider_invitation_pending' || pathname.startsWith('/admin') || pathname.startsWith('/portal/provider') || pathname.startsWith('/provider/') || pathname === '/auth/admin';
+  const showCitizenEmergencyBanner = showEmergencyBanner && !staffArea;
 
   const renderPage = () => {
     if (accountKind === 'admin' && mustChangeAdminPassword) {
@@ -54,6 +59,8 @@ function AppShell() {
         return <ProvidersPage />;
       case '/services':
         return <ServicesPage />;
+      case '/emergency':
+        return <EmergencyHelpPage />;
       case '/auth':
       case '/auth/citizen':
         return <AuthPage initialPortal="citizen" />;
@@ -106,8 +113,9 @@ function AppShell() {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <Header />
-      <div className="flex-1">{renderPage()}</div>
+      <div className={showCitizenEmergencyBanner ? 'flex-1 pb-24' : 'flex-1'}>{renderPage()}</div>
       <Footer />
+      {showCitizenEmergencyBanner && <EmergencySupportBanner onDismiss={() => setShowEmergencyBanner(false)} />}
     </div>
   );
 }

@@ -401,6 +401,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 <button
                   type="button"
                   onClick={() => {
+                    setRecEmail(loginEmail.trim());
                     setMode('recovery');
                     setRecStep(1);
                     setError(null);

@@ -19,3 +19,7 @@ test('password recovery link returns to the app reset route with the selected po
 test('password reset completion uses the one-time Better Auth token', () => {
   assert.match(backendClient, /betterAuth\.resetPassword\(\{ token, newPassword \}\)/);
 });
+
+test('forgot-password action carries the entered login email into recovery', () => {
+  assert.match(authPage, /setRecEmail\(loginEmail\.trim\(\)\)/);
+});

@@ -204,17 +204,21 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setBusy(true);
     const redirectTo = new URL('/auth/reset-password', window.location.origin);
     redirectTo.searchParams.set('portal', portalEntry);
-    if (!client.auth.requestPasswordReset) {
+    // The app uses Neon's Supabase-compatible auth adapter. Its supported
+    // password-reset entry point is resetPasswordForEmail(email, options);
+    // requestPasswordReset belongs to the raw Better Auth client and is not
+    // exposed on this adapter.
+    if (typeof client.auth.resetPasswordForEmail !== 'function') {
       setBusy(false);
       setError('Password recovery is temporarily unavailable. Please try again later.');
       return;
     }
     let recoveryError: unknown = null;
     try {
-      const result = await client.auth.requestPasswordReset({
-        email: recEmail.trim(),
-        redirectTo: redirectTo.toString(),
-      });
+      const result = await client.auth.resetPasswordForEmail(
+        recEmail.trim(),
+        { redirectTo: redirectTo.toString() },
+      );
       recoveryError = result?.error ?? null;
     } catch (requestError) {
       recoveryError = requestError;

@@ -23,3 +23,9 @@ test('password reset completion uses the one-time Better Auth token', () => {
 test('forgot-password action carries the entered login email into recovery', () => {
   assert.match(authPage, /setRecEmail\(loginEmail\.trim\(\)\)/);
 });
+
+test('production Neon endpoints are available on static Vercel deployments without Express runtime config', () => {
+  assert.match(backendClient, /DEFAULT_NEON_AUTH_URL = 'https:\/\/ep-wild-smoke-bg4f97l5\.neonauth\.c-9\.eu-central-1\.aws\.neon\.tech\/project_conqueror\/auth'/);
+  assert.match(backendClient, /DEFAULT_NEON_DATA_API_URL = 'https:\/\/ep-wild-smoke-bg4f97l5\.apirest\.c-9\.eu-central-1\.aws\.neon\.tech\/project_conqueror\/rest\/v1'/);
+  assert.match(backendClient, /configuredLiveFlag === undefined[\s\S]*?\? true/);
+});

@@ -32,12 +32,25 @@ declare global {
 
 const buildEnv = import.meta.env ?? {};
 const runtimeEnv = typeof window !== 'undefined' ? window.__PROJECT_CONQUEROR_CONFIG__ : undefined;
-const authUrl = String(runtimeEnv?.VITE_NEON_AUTH_URL ?? buildEnv.VITE_NEON_AUTH_URL ?? '').trim();
-const dataApiUrl = String(runtimeEnv?.VITE_NEON_DATA_API_URL ?? buildEnv.VITE_NEON_DATA_API_URL ?? '').trim();
+
+// Public Neon endpoints for the existing Project Conqueror production branch.
+// These are not credentials. Keeping safe defaults here means Vercel's static
+// deployment does not depend on the Express-only /runtime-config.js route.
+// Explicit environment values still take precedence.
+const DEFAULT_NEON_AUTH_URL = 'https://ep-wild-smoke-bg4f97l5.neonauth.c-9.eu-central-1.aws.neon.tech/project_conqueror/auth';
+const DEFAULT_NEON_DATA_API_URL = 'https://ep-wild-smoke-bg4f97l5.apirest.c-9.eu-central-1.aws.neon.tech/project_conqueror/rest/v1';
+
+const authUrl = String(
+  runtimeEnv?.VITE_NEON_AUTH_URL || buildEnv.VITE_NEON_AUTH_URL || DEFAULT_NEON_AUTH_URL,
+).trim();
+const dataApiUrl = String(
+  runtimeEnv?.VITE_NEON_DATA_API_URL || buildEnv.VITE_NEON_DATA_API_URL || DEFAULT_NEON_DATA_API_URL,
+).trim();
 const evidenceApiUrl = String(runtimeEnv?.VITE_NEON_EVIDENCE_API_URL ?? buildEnv.VITE_NEON_EVIDENCE_API_URL ?? '').trim().replace(/\/$/, '');
-const enableLiveFlag = String(
-  runtimeEnv?.VITE_NEON_ENABLE_LIVE ?? buildEnv.VITE_NEON_ENABLE_LIVE ?? ''
-).trim().toLowerCase() === 'true';
+const configuredLiveFlag = runtimeEnv?.VITE_NEON_ENABLE_LIVE ?? buildEnv.VITE_NEON_ENABLE_LIVE;
+const enableLiveFlag = configuredLiveFlag === undefined || configuredLiveFlag === null || String(configuredLiveFlag).trim() === ''
+  ? true
+  : String(configuredLiveFlag).trim().toLowerCase() === 'true';
 
 export const NEON_CONFIG = {
   hasCredentials: Boolean(authUrl && dataApiUrl),

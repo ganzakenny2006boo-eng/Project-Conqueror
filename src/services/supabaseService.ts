@@ -153,6 +153,7 @@ export async function fetchVerifiedProviders(): Promise<ServiceResult<Organizati
     .from('organizations')
     .select('id, name, description, email, phone, website, address, verified, created_at, provider_type, is_test_fixture')
     .eq('verified', true)
+    .eq('is_test_fixture', false)
     .order('name', { ascending: true });
 
   if (error) {
@@ -174,6 +175,7 @@ export async function fetchActivePublicServices(): Promise<ServiceResult<PublicS
     )
     .eq('active', true)
     .eq('organizations.verified', true)
+    .eq('organizations.is_test_fixture', false)
     .order('name', { ascending: true });
 
   if (error) {

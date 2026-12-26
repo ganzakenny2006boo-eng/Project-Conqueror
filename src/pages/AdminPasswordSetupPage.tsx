@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useRouter } from '../routes/RouterContext';
@@ -6,49 +6,31 @@ import { getBackendClient } from '../lib/backendClient';
 
 const copy = {
   en: {
-    title: 'Secure your administrator account',
-    current: 'Current password (leave blank if you entered through an invitation)',
-    intro: 'Before opening the administrator workspace, replace your temporary setup password with a new private password.',
-    password: 'New password',
-    confirm: 'Confirm new password',
-    save: 'Set my password',
-    saving: 'Saving securely…',
-    mismatch: 'The passwords do not match.',
-    different: 'Choose a new password different from your current password.',
-    minimum: 'Use at least 12 characters.',
-    failed: 'Password setup could not be completed. Please try again.',
-    success: 'Your password has been updated. Sign in again with your new password.',
-    signOut: 'Sign out',
+    title: 'Finish administrator account setup',
+    intro: 'Your password must first be changed using the Forgot Password link. Once you have signed in with that new password, complete the secure activation step below.',
+    finish: 'Complete administrator setup',
+    saving: 'Checking securely…',
+    failed: 'Administrator setup could not be completed. Make sure you used the password reset link and signed in with the new password.',
+    success: 'Your administrator account is now activated. Sign in again to open the administrator workspace.',
+    signOut: 'Return to administrator sign in',
   },
   rw: {
-    title: 'Rinda konti yawe y’ubuyobozi',
-    current: 'Ijambo ry’ibanga ukoresha ubu (siga ubusa niba winjiye ukoresheje ubutumire)',
-    intro: 'Mbere yo gufungura ahakorerwa ubuyobozi, simbuza ijambo ry’ibanga ry’agateganyo irindi rishya kandi ry’ibanga.',
-    password: 'Ijambo ry’ibanga rishya',
-    confirm: 'Emeza ijambo ry’ibanga rishya',
-    save: 'Bika ijambo ry’ibanga',
-    saving: 'Birabikwa mu mutekano…',
-    mismatch: 'Amagambo y’ibanga ntahura.',
-    different: 'Hitamo ijambo ry’ibanga rishya ritandukanye n’iryo ukoresha ubu.',
-    minimum: 'Koresha inyuguti nibura 12.',
-    failed: 'Ntibyashobotse kubika ijambo ry’ibanga. Ongera ugerageze.',
-    success: 'Ijambo ry’ibanga ryarahinduwe. Ongera winjire ukoresheje irishya.',
-    signOut: 'Sohoka',
+    title: 'Soza imiterere ya konti y’ubuyobozi',
+    intro: 'Banza uhindure ijambo ry’ibanga ukoresheje ahavuga “Wibagiwe ijambo ry’ibanga?”. Numara kongera kwinjira ukoresheje irishya, urangize igikorwa cyo gufungura konti hano.',
+    finish: 'Soza gufungura konti y’ubuyobozi',
+    saving: 'Biragenzurwa mu mutekano…',
+    failed: 'Ntibyashobotse gufungura konti y’ubuyobozi. Emeza ko wakoresheje umurongo wo guhindura ijambo ry’ibanga kandi ukongera ukinjira ukoresheje irishya.',
+    success: 'Konti yawe y’ubuyobozi yafunguwe. Ongera winjire kugira ngo ufungure ahakorerwa ubuyobozi.',
+    signOut: 'Subira ku kwinjira k’ubuyobozi',
   },
   fr: {
-    title: 'Sécurisez votre compte administrateur',
-    current: 'Mot de passe actuel (laisser vide après une invitation)',
-    intro: 'Avant d’accéder à l’espace d’administration, remplacez le mot de passe temporaire par un nouveau mot de passe privé.',
-    password: 'Nouveau mot de passe',
-    confirm: 'Confirmer le nouveau mot de passe',
-    save: 'Enregistrer mon mot de passe',
-    saving: 'Enregistrement sécurisé…',
-    mismatch: 'Les mots de passe ne correspondent pas.',
-    different: 'Choisissez un mot de passe différent de votre mot de passe actuel.',
-    minimum: 'Utilisez au moins 12 caractères.',
-    failed: 'La configuration du mot de passe a échoué. Veuillez réessayer.',
-    success: 'Votre mot de passe a été modifié. Reconnectez-vous avec le nouveau mot de passe.',
-    signOut: 'Se déconnecter',
+    title: 'Terminer la configuration du compte administrateur',
+    intro: 'Commencez par modifier votre mot de passe avec le lien « Mot de passe oublié ». Après vous être reconnecté avec ce nouveau mot de passe, terminez l’activation sécurisée ci-dessous.',
+    finish: 'Terminer la configuration administrateur',
+    saving: 'Vérification sécurisée…',
+    failed: 'La configuration administrateur n’a pas pu être terminée. Utilisez le lien de réinitialisation du mot de passe, puis reconnectez-vous avec le nouveau mot de passe.',
+    success: 'Votre compte administrateur est maintenant activé. Reconnectez-vous pour ouvrir l’espace administrateur.',
+    signOut: 'Retour à la connexion administrateur',
   },
 } as const;
 
@@ -57,30 +39,23 @@ export function AdminPasswordSetupPage() {
   const { signOut } = useAuth();
   const { navigate } = useRouter();
   const t = copy[language];
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [complete, setComplete] = useState(false);
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = async () => {
     setError('');
-    if (password.length < 12) { setError(t.minimum); return; }
-    if (currentPassword && password === currentPassword) { setError(t.different); return; }
-    if (password !== confirmation) { setError(t.mismatch); return; }
     const client = getBackendClient();
     if (!client) { setError(t.failed); return; }
     setBusy(true);
+    // The password itself is changed through Neon Auth's single-use recovery
+    // link. This RPC only verifies that change and activates the existing
+    // allowlisted membership; it never receives or changes a password.
     const { data, error: invokeError } = await client.functions.invoke('complete-admin-password-setup', {
-      body: { currentPassword, password },
+      body: {},
     });
     setBusy(false);
     if (invokeError || data?.success !== true) { setError(t.failed); return; }
-    setCurrentPassword('');
-    setPassword('');
-    setConfirmation('');
     setComplete(true);
   };
 
@@ -103,22 +78,10 @@ export function AdminPasswordSetupPage() {
             <button type="button" onClick={()=>void finish()} className="h-11 rounded-md bg-brand px-5 text-sm font-semibold text-white">{t.signOut}</button>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <label className="block space-y-1 text-sm font-medium text-ink">
-              <span>{t.current}</span>
-              <input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
-            </label>
-            <label className="block space-y-1 text-sm font-medium text-ink">
-              <span>{t.password}</span>
-              <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
-            </label>
-            <label className="block space-y-1 text-sm font-medium text-ink">
-              <span>{t.confirm}</span>
-              <input type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-ink" />
-            </label>
+          <div className="space-y-4">
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-            <button type="submit" disabled={busy} className="h-11 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white disabled:opacity-50">{busy ? t.saving : t.save}</button>
-          </form>
+            <button type="button" onClick={()=>void submit()} disabled={busy} className="h-11 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white disabled:opacity-50">{busy ? t.saving : t.finish}</button>
+          </div>
         )}
       </section>
     </main>

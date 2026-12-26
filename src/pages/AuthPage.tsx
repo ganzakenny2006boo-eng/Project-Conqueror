@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { completePasswordReset, getBackendClient, NEON_CONFIG } from '../lib/backendClient';
+import { completePasswordReset, getBackendClient, requestNeonPasswordReset } from '../lib/backendClient';
 import { useRouter } from '../routes/RouterContext';
 import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
@@ -199,33 +199,15 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setError(null);
     setNotice(null);
     if (!isValidEmail(recEmail)) { setError(t.auth.validation.invalidEmail); return; }
-    const client = getBackendClient();
-    if (!client) { setError(t.auth.livePausedAuthNotice); return; }
+    if (!getBackendClient()) { setError(t.auth.livePausedAuthNotice); return; }
     setBusy(true);
     const redirectTo = new URL('/auth/reset-password', window.location.origin);
     redirectTo.searchParams.set('portal', portalEntry);
-    // The app uses Neon's Supabase-compatible auth adapter. Its supported
-    // password-reset entry point is resetPasswordForEmail(email, options);
-    // requestPasswordReset belongs to the raw Better Auth client and is not
-    // exposed on this adapter.
-    if (typeof client.auth.resetPasswordForEmail !== 'function') {
-      setBusy(false);
-      setError('Password recovery is temporarily unavailable. Please try again later.');
-      return;
-    }
-    let recoveryError: unknown = null;
-    try {
-      const result = await client.auth.resetPasswordForEmail(
-        recEmail.trim(),
-        { redirectTo: redirectTo.toString() },
-      );
-      recoveryError = result?.error ?? null;
-    } catch (requestError) {
-      recoveryError = requestError;
-    }
+    const { error: recoveryError } = await requestNeonPasswordReset(recEmail.trim(), redirectTo.toString());
     setBusy(false);
     if (recoveryError) { setError(mapAuthError(recoveryError, t)); return; }
-    // Neon Auth returns the same response for unknown addresses to prevent account enumeration.
+    // Managed Neon Auth deliberately returns the same result for unknown
+    // addresses so the page cannot be used to discover registered accounts.
     setResendSeconds(60);
     setNotice(t.auth.recoveryEmailSent);
   };

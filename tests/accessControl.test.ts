@@ -117,8 +117,7 @@ test('internal appointment notes are available only through the role-checked RPC
 test('Password recovery uses Neon Auth clickable reset links with a single-use token, never an OTP entry screen', () => {
   const authSrc = readSrc('src/pages/AuthPage.tsx');
   const clientSrc = readSrc('src/lib/backendClient.ts');
-  assert.match(authSrc, /getNeonAuthInstance\(client\)/);
-  assert.match(authSrc, /betterAuth\.requestPasswordReset\(\{\s*email: recEmail\.trim\(\),\s*redirectTo:/);
+  assert.match(authSrc, /client\.auth\.requestPasswordReset\(\{\s*email: recEmail\.trim\(\),\s*redirectTo:/);
   assert.match(authSrc, /\/auth\/reset-password/);
   assert.match(authSrc, /redirectTo\.searchParams\.set\('portal', portalEntry\)/);
   assert.match(authSrc, /params\.get\('token'\)/);

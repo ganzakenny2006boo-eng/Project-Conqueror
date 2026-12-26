@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { completePasswordReset, getBackendClient, requestNeonPasswordReset } from '../lib/backendClient';
+import { completePasswordReset, getBackendClient, NEON_CONFIG, requestNeonPasswordReset } from '../lib/backendClient';
 import { useRouter } from '../routes/RouterContext';
 import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';

@@ -5,6 +5,7 @@ import { BrandLogo } from './BrandMark';
 
 export function Footer() {
   const { language, setLanguage, t } = useLanguage();
+  const emergencyLabel = language === 'rw' ? 'Ubutabazi bwihuse' : language === 'fr' ? 'Aide d’urgence' : 'Emergency help';
 
   return (
     <footer className="border-t border-border bg-card">
@@ -36,6 +37,11 @@ export function Footer() {
               <li>
                 <Link to="/services" className="text-ink-muted hover:text-ink transition-colors">
                   {t.nav.services}
+                </Link>
+              </li>
+              <li>
+                <Link to="/emergency" className="text-ink-muted hover:text-ink transition-colors">
+                  {emergencyLabel}
                 </Link>
               </li>
               <li>

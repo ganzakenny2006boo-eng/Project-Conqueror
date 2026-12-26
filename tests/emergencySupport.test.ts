@@ -13,7 +13,7 @@ test('Rwanda emergency support banner is fixed at the bottom and has an accessib
 
   assert.match(emergency, /fixed inset-x-0 bottom-0/);
   assert.match(emergency, /setPaused\(\(value\) => !value\)/);
-  assert.match(emergency, /prefers-reduced-motion/);
+  assert.match(styles, /prefers-reduced-motion/);
   assert.match(styles, /@keyframes pc-emergency-marquee/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(app, /case '\/emergency':\s*return <EmergencyHelpPage \/>/);

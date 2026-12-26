@@ -266,7 +266,6 @@ export async function requestNeonPasswordReset(email: string, redirectTo: string
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'Origin': window.location.origin,
       },
       body: JSON.stringify({ email: email.trim(), redirectTo }),
     });

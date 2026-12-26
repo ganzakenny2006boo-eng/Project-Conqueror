@@ -478,8 +478,8 @@ export function AdminPortalPage() {
                                 !['Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed'].includes(ticket.status)
                               );
                               const eligibleProviders = req.service_id
-                                ? verifiedProviders.filter((provider) => services.some((service) =>
-                                    service.id === req.service_id && service.organization_id === provider.id && service.active
+                                ? verifiedProviders.filter((provider) => publicServices.some((service) =>
+                                    service.id === req.service_id && service.organization_id === provider.id
                                   ))
                                 : verifiedProviders;
                               if (relatedTicket) {

@@ -1,44 +1,57 @@
-# Administrator-mediated citizen booking
+# Project Conqueror booking workflow
 
-## Citizen-facing protocol
+## Canonical workflow used by the application
 
-1. A signed-in citizen submits a support request with their preferred date/time, consultation mode, location and any affordability information they choose to share.
-2. The request enters the administrator booking queue. The citizen receives a request reference and can track the request.
-3. The administrator coordinates with a verified support provider. Provider coordination notes remain internal; provider identity is shown to the citizen only as part of the actual appointment proposal.
-4. The administrator selects a verified provider and sends the citizen an appointment offer containing the provider, date/time, location or online meeting details, confirmed price in RWF, and an optional message.
-5. The citizen can accept, decline or request a change. The decision is recorded against the citizen's own request and notifies active administrators.
-6. Only after acceptance can an administrator confirm the appointment. Confirmation notifies the citizen and updates the request status.
-7. The citizen can review the offer and its status from their account.
+The canonical workflow is the consent-gated provider referral flow backed by `appointment_tickets`. The citizen's request, referral consent, provider response, provider-proposed schedule, administrator price proposal, citizen price decision and administrator confirmation all belong to this single workflow.
 
-## Implemented application workflow
+1. A signed-in citizen submits a support request and preferred appointment details.
+2. An authorised coordinator or support officer selects a verified provider that offers the requested active service and prepares a draft referral ticket.
+3. The citizen sees the proposed provider and must explicitly consent to sharing the request. Until consent is recorded, the provider cannot read the referral details or respond.
+4. Once the citizen consents, the database sends the referral to the provider and records the consent and status history.
+5. An authorised provider organisation administrator accepts, rejects or requests a change to the referral.
+6. If accepted, the provider proposes a future appointment date, time and location.
+7. A super administrator proposes the RWF price. The citizen can accept, decline or request a price change.
+8. Only after provider approval, active citizen consent and citizen price acceptance can a super administrator confirm the appointment. The database requires the confirmed date, time and location to match the provider's exact proposal.
+9. The citizen, provider and authorised administrators receive in-app notifications. The citizen can review the appointment and status history in their account.
 
-- Citizen dashboard loads only booking offers belonging to the signed-in citizen.
-- Citizens can accept, decline or request a change from the appointment area.
-- Administrator request inbox includes a proposal form and an offer status view.
-- Administrators must select from the verified provider list; the database function independently checks that the selected organisation is verified.
-- Administrators can confirm only an offer whose status is `Accepted`.
-- Offer history, request status history, in-app notifications and audit records are written by the database functions.
-- The provider assignment is an explicit foreign-key reference to the verified organisation. The citizen sees the provider name, date/time, location and RWF price in the offer.
+## Backend enforcement
 
-## Backend migration
+The primary Neon database implements this flow with the `appointment_tickets`, `consent_records`, `requests`, `appointment_ticket_history`, `request_status_history` and `account_notifications` tables.
 
-`neon/migrations/0002_admin_mediated_citizen_booking.sql` adds:
-- `booking_offers` and `booking_offer_history`, both protected by RLS.
-- `admin_send_booking_offer` for active administrators. It rejects unverified providers and invalid/past appointment proposals.
-- `citizen_decide_booking_offer` for the request owner to accept, decline or request a change.
-- `admin_confirm_booking_offer`, which refuses confirmation until the citizen has accepted.
-- In-app notifications, request-status history and audit events.
+The workflow is enforced by database functions including:
 
-Writes occur through SECURITY DEFINER functions with explicit role and ownership checks. Direct authenticated table writes are revoked. Citizens can read only their own offers; administrators can read the booking queue. Provider access to these offers is not granted by this workflow.
+- `create_appointment_ticket`: active referral coordinator, verified provider, active provider membership and matching active service checks.
+- `grant_referral_consent`: citizen ownership, draft state and consent record; sends the referral only after consent.
+- `respond_to_appointment`: active provider membership and consent checks.
+- `schedule_appointment`: only the authorised provider administrator can propose a future date/time and location.
+- `propose_appointment_price`: only an active super administrator can propose the RWF price after provider scheduling.
+- `decide_appointment_price`: only the request-owning citizen can accept, decline or request a change.
+- `confirm_appointment`: only an active super administrator can confirm, and only the exact provider proposal after citizen price acceptance and active consent.
 
-## Validation and rollout
+The relevant tables have row-level security enabled. The workflow functions are SECURITY DEFINER with a fixed `pg_catalog` search path; anonymous execution is revoked and authenticated execution is granted. The functions also perform role, ownership, provider verification and consent checks.
 
-- The migration was applied successfully to an isolated Neon validation branch.
-- The final database sequence was exercised on the isolated branch using a temporary verified-provider fixture: administrator sends offer → citizen accepts → administrator confirms. The request and offer reached `Appointment confirmed` / `Confirmed`, and the provider identity and RWF price were preserved.
-- Temporary request, offer, history, notification, audit and provider fixture rows were cleaned up. The test administrator was returned to its original inactive/password-setup-required state.
-- GitHub Actions passed TypeScript, automated tests, production build and production-server smoke test for the feature branch.
-- The migration has been applied to the primary Neon branch `br-holy-butterfly-bgm1plp5` (`main`) in the `project_conqueror` database. The booking tables and three booking RPCs are present.
-- GitHub pull request #15 was merged into `feature/testing-readiness-auth-privacy`; merge commit `b231d09054678a9d1e8925e4c959b56c37f72709`. The `main` branch of GitHub was not changed.
-- GitHub Actions run #426 passed TypeScript, automated tests, production build and production-server smoke test.
-- The code has **not** been deployed to the published AI Studio site. Live sign-in and end-to-end citizen/provider/admin journeys remain to be tested.
-- The live database currently has no provider organisations, services, provider applications, citizen requests, booking offers or active administrators. Do not treat the booking workflow as operational for real appointments until verified providers and authorised users are onboarded.
+## UI integration
+
+- The citizen portal already supports submitting requests, reviewing referral consent, responding to a proposed price and viewing appointment status.
+- The provider portal already supports referral responses and appointment schedule proposals.
+- The administrator portal supports provider review, price proposals and appointment confirmation.
+- The administrator request inbox now prepares a draft referral ticket and filters providers against the requested active public service. The citizen's consent remains the gate before provider access.
+
+## Separate booking-offer schema
+
+The `booking_offers` and `booking_offer_history` tables and their `admin_send_booking_offer`, `citizen_decide_booking_offer` and `admin_confirm_booking_offer` functions are present in migration `0002_admin_mediated_citizen_booking.sql`, but are not the UI's canonical workflow. Do not create a second live booking path or mix these records with appointment tickets. Keep them dormant until a separately reviewed migration formally consolidates or removes them.
+
+## Current live readiness
+
+Read-only checks of the primary Neon branch `br-holy-butterfly-bgm1plp5`, database `project_conqueror`, confirmed that the appointment and booking tables and workflow functions exist, all 17 public tables have RLS enabled, and the canonical workflow functions are SECURITY DEFINER with a fixed search path and no anonymous EXECUTE privilege.
+
+The live database currently contains:
+- 0 provider organisations;
+- 0 active public services;
+- 0 citizen profiles or requests;
+- 0 appointment tickets or booking offers;
+- 2 administrator memberships, both inactive and requiring password setup.
+
+The provider directory and booking process cannot be treated as operational for real clients until genuine provider applications are reviewed, providers and active services are verified, authorised provider staff are onboarded, at least one administrator account is activated through the intended secure setup flow, and the full citizen/provider/administrator journey is tested against the deployed application.
+
+No provider names, contacts, service offerings, prices, availability or partnerships may be fabricated or marked verified without evidence.

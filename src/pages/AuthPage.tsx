@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/BrandMark';
 import { ErrorBanner } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { completePasswordReset, getBackendClient, NEON_CONFIG } from '../lib/backendClient';
+import { completePasswordReset, getBackendClient, getNeonAuthInstance, NEON_CONFIG } from '../lib/backendClient';
 import { useRouter } from '../routes/RouterContext';
 import { mapAuthError } from '../translations';
 import type { LanguageCode } from '../types/database';
@@ -188,7 +188,22 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     setBusy(true);
     const redirectTo = new URL('/auth/reset-password', window.location.origin);
     redirectTo.searchParams.set('portal', portalEntry);
-    const { error: recoveryError } = await client.auth.resetPasswordForEmail(recEmail.trim(), { redirectTo: redirectTo.toString() });
+    const betterAuth = getNeonAuthInstance(client);
+    if (!betterAuth?.requestPasswordReset) {
+      setBusy(false);
+      setError('Password recovery is temporarily unavailable. Please try again later.');
+      return;
+    }
+    let recoveryError: unknown = null;
+    try {
+      const result = await betterAuth.requestPasswordReset({
+        email: recEmail.trim(),
+        redirectTo: redirectTo.toString(),
+      });
+      recoveryError = result?.error ?? null;
+    } catch (requestError) {
+      recoveryError = requestError;
+    }
     setBusy(false);
     if (recoveryError) { setError(mapAuthError(recoveryError, t)); return; }
     // Neon Auth returns the same response for unknown addresses to prevent account enumeration.

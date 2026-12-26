@@ -34,8 +34,8 @@ const buildEnv = import.meta.env ?? {};
 const runtimeEnv = typeof window !== 'undefined' ? window.__PROJECT_CONQUEROR_CONFIG__ : undefined;
 
 // Public Neon endpoints for the existing Project Conqueror production branch.
-// These are not credentials. Keeping safe defaults here means Vercel's static
-// deployment does not depend on the Express-only /runtime-config.js route.
+// These are public endpoints, not credentials. Safe defaults keep the
+// frontend connected when an optional runtime-config.js route is unavailable.
 // Explicit environment values still take precedence.
 const DEFAULT_NEON_AUTH_URL = 'https://ep-wild-smoke-bg4f97l5.neonauth.c-9.eu-central-1.aws.neon.tech/project_conqueror/auth';
 const DEFAULT_NEON_DATA_API_URL = 'https://ep-wild-smoke-bg4f97l5.apirest.c-9.eu-central-1.aws.neon.tech/project_conqueror/rest/v1';

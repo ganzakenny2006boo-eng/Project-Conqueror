@@ -50,6 +50,12 @@ export function HomePage() {
                   >
                     {t.home.secondaryCta}
                   </Link>
+                  <Link
+                    to="/auth/citizen?mode=register"
+                    className="inline-flex h-11 items-center rounded-md border border-brand/40 bg-card px-5 text-sm font-semibold text-brand hover:border-brand transition-colors whitespace-nowrap"
+                  >
+                    {t.auth.tabRegister}
+                  </Link>
                 </div>
                 <p className="border-t border-border pt-4 text-xs leading-relaxed text-ink-muted">
                   {t.home.disclaimerBanner}

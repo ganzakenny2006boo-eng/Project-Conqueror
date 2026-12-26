@@ -181,18 +181,14 @@ export function CitizenDashboardPage() {
     setError(null);
     setActionMessage(null);
 
-    if (!selectedServiceId) {
-      setError(language === 'rw' ? 'Banza uhitemo serivisi.' : language === 'fr' ? 'Veuillez d’abord choisir un service.' : 'Please select a service first.');
-      return;
-    }
-
+    // Citizens may submit a general support request even before a public service is listed.
     const selectedService = services.find((service) => service.id === selectedServiceId);
     setSubmittingRequest(true);
     const res = await createCitizenRequest({
       citizen_id: citizenProfile.id,
-      service_id: selectedServiceId,
+      service_id: selectedServiceId || null,
       reference_number: generateReferenceNumber(),
-      description: requestDescription.trim() || `Appointment request for ${selectedService?.name ?? 'support service'}`,
+      description: requestDescription.trim() || (selectedService ? `Appointment request for ${selectedService.name}` : 'General support request'),
       preferred_appointment_date: preferredAppointmentDate || null,
       preferred_appointment_time: preferredAppointmentTime || null,
       preferred_consultation_mode: preferredConsultationMode,
@@ -614,10 +610,9 @@ export function CitizenDashboardPage() {
                           id="req-service"
                           value={selectedServiceId}
                           onChange={(e) => setSelectedServiceId(e.target.value)}
-                          required
                           className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-ink"
                         >
-                          <option value="">{language === 'rw' ? 'Hitamo serivisi' : language === 'fr' ? 'Choisir un service' : 'Select a service'}</option>
+                          <option value="">{language === 'rw' ? 'Ubufasha rusange / Mfasha guhitamo' : language === 'fr' ? 'Demande générale / Aidez-moi à choisir' : 'General support request / Help me choose'}</option>
                           {services.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name} {s.organization?.name ? `— ${s.organization.name}` : ''}
@@ -626,6 +621,15 @@ export function CitizenDashboardPage() {
                         </select>
                       </div>
 
+                      {services.length === 0 && (
+                        <p className="text-xs text-ink-muted">
+                          {language === 'rw'
+                            ? 'Ushobora kohereza ubusabe rusange; ntugomba guhitamo serivisi cyangwa gusobanura ikibazo cyawe.'
+                            : language === 'fr'
+                              ? 'Vous pouvez envoyer une demande générale sans choisir de service ni décrire votre situation personnelle.'
+                              : 'You can submit a general support request without selecting a service or describing your personal situation.'}
+                        </p>
+                      )}
                       <div>
                         <label htmlFor="req-desc" className="block text-xs font-medium text-ink mb-1.5">
                           {language === 'rw' ? 'Ubutumwa bw’inyongera (si ngombwa)' : language === 'fr' ? 'Message complémentaire (facultatif)' : 'Optional message (not required)'}

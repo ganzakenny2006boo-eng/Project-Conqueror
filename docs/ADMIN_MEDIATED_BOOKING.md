@@ -41,6 +41,17 @@ The relevant tables have row-level security enabled. The workflow functions are 
 
 The `booking_offers` and `booking_offer_history` tables and their `admin_send_booking_offer`, `citizen_decide_booking_offer` and `admin_confirm_booking_offer` functions are present in migration `0002_admin_mediated_citizen_booking.sql`, but are not the UI's canonical workflow. Do not create a second live booking path or mix these records with appointment tickets. Keep them dormant until a separately reviewed migration formally consolidates or removes them.
 
+## Provider onboarding targets supplied by the project owner
+
+The requested onboarding names are:
+
+- Ndera Hospital (requested as the initial test provider)
+- Solid Minds Clinic
+- Dr Kenny
+- Dr Derrick
+
+These names are onboarding targets, not evidence of registration, partnership, verification or availability. The current primary Neon database has no organisation or provider-application rows. Do not create public verified listings, staff memberships, services, prices or appointment availability from names alone. Each provider must complete the appropriate provider application and evidence review; only verified organisations with an active authorised provider administrator and active service can receive referrals.
+
 ## Current live readiness
 
 Read-only checks of the primary Neon branch `br-holy-butterfly-bgm1plp5`, database `project_conqueror`, confirmed that the appointment and booking tables and workflow functions exist, all 17 public tables have RLS enabled, and the canonical workflow functions are SECURITY DEFINER with a fixed search path and no anonymous EXECUTE privilege.

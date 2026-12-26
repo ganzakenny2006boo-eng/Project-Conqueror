@@ -429,7 +429,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
         <div className="rounded-lg border border-border bg-card p-6 space-y-4">
           <form onSubmit={async (e) => {
             e.preventDefault(); setError(null); setNotice(null);
-            if (!/^\\d{6}$/.test(registrationOtp.trim())) { setError('Enter the 6-digit code from your email.'); return; }
+            if (!/^\d{6}$/.test(registrationOtp.trim())) { setError('Enter the 6-digit code from your email.'); return; }
             const client = getBackendClient(); if (!client) { setError(t.auth.livePausedAuthNotice); return; }
             setBusy(true);
             const { error: verifyError } = await client.auth.verifyOtp({ email: regEmail.trim(), token: registrationOtp.trim(), type: 'signup' });
@@ -439,7 +439,7 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
             setNotice('Email verified. Sign in with your new password to finish administrator setup.');
           }} className="space-y-4">
             <p className="text-sm text-ink-muted">This existing administrator account needs email verification. Enter the 6-digit code sent to <strong>{regEmail}</strong>. This does not create a new account.</p>
-            <input aria-label="Administrator email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={registrationOtp} onChange={(e) => setRegistrationOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} className="h-12 w-full rounded-md border border-border bg-surface px-3 text-center text-xl tracking-[0.35em] text-ink" />
+            <input aria-label="Administrator email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={registrationOtp} onChange={(e) => setRegistrationOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} className="h-12 w-full rounded-md border border-border bg-surface px-3 text-center text-xl tracking-[0.35em] text-ink" />
             <button type="submit" disabled={busy || registrationOtp.length !== 6} className="h-10 w-full rounded-md bg-brand px-5 text-sm font-semibold text-white disabled:opacity-60">{busy ? t.common.loading : 'Verify existing account'}</button>
             <button type="button" disabled={busy} onClick={async () => { const client = getBackendClient(); if (!client) return; setBusy(true); const { error: resendError } = await client.auth.resend({ type: 'signup', email: regEmail.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/admin` } }); setBusy(false); if (resendError) setError(mapAuthError(resendError, t)); else setNotice('A new verification code has been sent.'); }} className="text-xs font-semibold text-brand underline">Resend code</button>
           </form>

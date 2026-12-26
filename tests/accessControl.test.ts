@@ -303,15 +303,15 @@ test('Initial administrator password setup is forced and performed only by a tru
   const neonMigration = readSrc('neon/migrations/0001_project_conqueror_baseline.sql');
 
   assert.match(appSrc, /accountKind === 'admin' && mustChangeAdminPassword/);
-  assert.match(pageSrc, /functions\\.invoke\\('complete-admin-password-setup'/);
-  assert.match(authPageSrc, /minLength=\\{portalEntry === 'admin' \\? 12 : 8\\}/);
-  assert.match(authPageSrc, /completePasswordReset\\(resetToken, recPassword\\)/);
-  assert.match(backendClient, /if \\(name === 'complete-admin-password-setup'\\)/);
-  assert.match(backendClient, /client\\.rpc\\('complete_admin_password_setup'\\)/);
-  assert.match(neonMigration, /create or replace function public\\.complete_admin_password_setup/);
+  assert.match(pageSrc, /functions\.invoke\('complete-admin-password-setup'/);
+  assert.match(authPageSrc, /minLength=\{portalEntry === 'admin' \? 12 : 8\}/);
+  assert.match(authPageSrc, /completePasswordReset\(resetToken, recPassword\)/);
+  assert.match(backendClient, /if \(name === 'complete-admin-password-setup'\)/);
+  assert.match(backendClient, /client\.rpc\('complete_admin_password_setup'\)/);
+  assert.match(neonMigration, /create or replace function public\.complete_admin_password_setup/);
   assert.match(neonMigration, /password_setup_started_at/);
-  assert.doesNotMatch(backendClient, /console\\.log\\([^)]*password/i);
-  assert.doesNotMatch(neonMigration, /password\\s*[:=]\\s*['"][^'"]+['"]/i);
+  assert.doesNotMatch(backendClient, /console\.log\([^)]*password/i);
+  assert.doesNotMatch(neonMigration, /password\s*[:=]\s*['"][^'"]+['"]/i);
 });
 
 

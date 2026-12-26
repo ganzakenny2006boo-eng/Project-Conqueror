@@ -308,7 +308,7 @@ test('Initial administrator password setup is forced and performed only by a tru
   assert.match(authPageSrc, /completePasswordReset\(resetToken, recPassword\)/);
   assert.match(backendClient, /if \(name === 'complete-admin-password-setup'\)/);
   assert.match(backendClient, /client\.rpc\('complete_admin_password_setup'\)/);
-  assert.match(neonMigration, /create or replace function public\.complete_admin_password_setup/);
+  assert.match(neonMigration, /create or replace function public\.complete_admin_password_setup/i);
   assert.match(neonMigration, /password_setup_started_at/);
   assert.doesNotMatch(backendClient, /console\.log\([^)]*password/i);
   assert.doesNotMatch(neonMigration, /password\s*[:=]\s*['"][^'"]+['"]/i);

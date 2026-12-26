@@ -94,6 +94,14 @@ test('verified public discovery excludes internal test fixtures', () => {
   assert.match(serviceSrc, /\.eq\('organizations\.verified', true\)[\s\S]*?\.eq\('organizations\.is_test_fixture', false\)/);
 });
 
+test('citizens can submit a general support request when no public services are listed', () => {
+  const citizenSrc = fs.readFileSync(path.join(ROOT, 'src/pages/CitizenDashboardPage.tsx'), 'utf8');
+  assert.match(citizenSrc, /service_id: selectedServiceId \|\| null/);
+  assert.match(citizenSrc, /General support request/);
+  assert.match(citizenSrc, /services\.length === 0/);
+  assert.doesNotMatch(citizenSrc, /Please select a service first/);
+});
+
 test('administrator request inbox can create a consent-gated provider referral', () => {
   const adminSrc = fs.readFileSync(path.join(ROOT, 'src/pages/AdminPortalPage.tsx'), 'utf8');
   assert.match(adminSrc, /rpcCreateAppointmentTicket\(requestId, organizationId\)/);

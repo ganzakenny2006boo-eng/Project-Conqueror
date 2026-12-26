@@ -250,6 +250,42 @@ export async function completePasswordReset(token: string, newPassword: string):
   return { data: true, error: null };
 }
 
+/**
+ * Requests a clickable password-reset email directly from Managed Neon Auth.
+ * The current Supabase-compatible adapter's resetPasswordForEmail method is
+ * marked TODO upstream and does not reliably send reset emails. Use the
+ * documented Better Auth HTTP endpoint instead.
+ */
+export async function requestNeonPasswordReset(email: string, redirectTo: string): Promise<ApiResult<true>> {
+  if (!NEON_CONFIG.isLiveEnabled) {
+    return { data: null, error: { message: getLiveDisabledReason() } };
+  }
+  try {
+    const response = await fetch(`${authUrl.replace(/\\/$/, '')}/request-password-reset`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'Origin': window.location.origin,
+      },
+      body: JSON.stringify({ email: email.trim(), redirectTo }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return {
+        data: null,
+        error: { message: payload?.message || payload?.error || 'The password-reset email could not be requested.', code: payload?.code },
+      };
+    }
+    return { data: true, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: { message: error instanceof Error ? error.message : 'The password-reset service could not be reached.' },
+    };
+  }
+}
+
 export function getLiveDisabledReason(): string {
   return 'This service is temporarily unavailable. Please try again later.';
 }

@@ -16,6 +16,7 @@ import {
   fetchActivePublicServices,
   fetchAccountNotifications,
   rpcConfirmAppointment,
+  rpcCreateAppointmentTicket,
   rpcReopenRescheduledReferral,
   rpcProposeAppointmentPrice,
   markOwnNotificationRead,
@@ -60,6 +61,8 @@ export function AdminPortalPage() {
 
   // Super Admin appointment controls state
   const [priceInputs, setPriceInputs] = useState<Record<string, string>>({});
+  const [requestProviderSelections, setRequestProviderSelections] = useState<Record<string, string>>({});
+  const [creatingReferralFor, setCreatingReferralFor] = useState<string | null>(null);
 
   const isSuperAdmin = adminRole === 'super_admin';
   const canManageReferralWorkflow = adminRole === 'super_admin' || adminRole === 'coordinator' || adminRole === 'support_officer';
@@ -196,6 +199,30 @@ export function AdminPortalPage() {
       return;
     }
     setActionMessage(t.common.successSaved);
+    await loadAdminData();
+  };
+
+  const handleCreateReferral = async (requestId: string) => {
+    if (!canManageReferralWorkflow || creatingReferralFor) return;
+    const organizationId = requestProviderSelections[requestId];
+    if (!organizationId) {
+      setError(language === 'rw' ? 'Banza uhitemo ikigo cyemewe.' : language === 'fr' ? 'Veuillez d’abord choisir un prestataire vérifié.' : 'Please select a verified Support Provider first.');
+      return;
+    }
+    setError(null);
+    setActionMessage(null);
+    setCreatingReferralFor(requestId);
+    const result = await rpcCreateAppointmentTicket(requestId, organizationId);
+    setCreatingReferralFor(null);
+    if (result.error || !result.data?.[0]?.ticket_id) {
+      setError(result.error ? formatServiceError(result.error, t) : t.common.errorPrefix);
+      return;
+    }
+    setActionMessage(language === 'rw'
+      ? 'Ubusabe bwoherejwe gutegurwa. Umuturage agomba kubanza gutanga uburenganzira mbere y’uko ikigo kibubona.'
+      : language === 'fr'
+        ? 'La demande de référence est préparée. Le citoyen doit donner son consentement avant que le prestataire ne reçoive la demande.'
+        : 'Referral prepared. The citizen must give consent before the provider receives the request.');
     await loadAdminData();
   };
 
@@ -445,6 +472,59 @@ export function AdminPortalPage() {
                               </dl>
                             )}
 
+                            {(() => {
+                              const relatedTicket = appointments.find((ticket) =>
+                                ticket.request_id === req.id &&
+                                !['Declined by organization', 'Declined by citizen', 'Cancelled', 'Completed'].includes(ticket.status)
+                              );
+                              const eligibleProviders = req.service_id
+                                ? verifiedProviders.filter((provider) => services.some((service) =>
+                                    service.id === req.service_id && service.organization_id === provider.id && service.active
+                                  ))
+                                : verifiedProviders;
+                              if (relatedTicket) {
+                                return (
+                                  <div className="border-t border-border pt-3 text-xs text-ink-muted">
+                                    <span className="font-semibold text-ink">Referral {relatedTicket.ticket_code}</span>
+                                    {' · '}{relatedTicket.status}
+                                    {relatedTicket.status === 'Draft' ? ' · Awaiting citizen consent' : ''}
+                                  </div>
+                                );
+                              }
+                              if (!canManageReferralWorkflow) return null;
+                              return (
+                                <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                  <label className="sr-only" htmlFor={`request-provider-${req.id}`}>Verified Support Provider</label>
+                                  <select
+                                    id={`request-provider-${req.id}`}
+                                    value={requestProviderSelections[req.id] ?? ''}
+                                    onChange={(event) => setRequestProviderSelections((current) => ({ ...current, [req.id]: event.target.value }))}
+                                    disabled={eligibleProviders.length === 0 || creatingReferralFor === req.id}
+                                    className="h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink"
+                                  >
+                                    <option value="">{eligibleProviders.length ? 'Select verified Support Provider' : 'No eligible verified provider is available'}</option>
+                                    {eligibleProviders.map((provider) => (
+                                      <option key={provider.id} value={provider.id}>{provider.name}</option>
+                                    ))}
+                                  </select>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleCreateReferral(req.id)}
+                                    disabled={!eligibleProviders.length || creatingReferralFor === req.id}
+                                    className="h-10 rounded-md bg-brand px-4 text-xs font-semibold text-white disabled:opacity-50"
+                                  >
+                                    {creatingReferralFor === req.id ? 'Preparing…' : 'Prepare referral'}
+                                  </button>
+                                  <p className="text-xs text-ink-muted sm:col-span-2">
+                                    {language === 'rw'
+                                      ? 'Umuturage azabanza kwemeza ko amakuru ye asangizwa iki kigo. Nta makuru azoherezwa mbere y’uburenganzira bwe.'
+                                      : language === 'fr'
+                                        ? 'Le citoyen devra autoriser le partage de ses informations avant l’envoi au prestataire.'
+                                        : 'The citizen must consent before any request details are shared with the provider.'}
+                                  </p>
+                                </div>
+                              );
+                            })()}
 
                           </div>
                         );

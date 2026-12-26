@@ -61,8 +61,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
 
   useEffect(() => {
     setPortalEntry(initialPortal);
-    const requestedPortal = new URLSearchParams(window.location.search).get('portal');
+    const params = new URLSearchParams(window.location.search);
+    const requestedPortal = params.get('portal');
     if (requestedPortal === 'citizen' || requestedPortal === 'provider' || requestedPortal === 'admin') setPortalEntry(requestedPortal);
+    const requestedMode = params.get('mode');
+    if (requestedMode === 'register' && requestedPortal !== 'admin' && initialPortal !== 'admin') setMode('register');
+    else if (requestedPortal === 'admin' || initialPortal === 'admin') setMode('login');
   }, [initialPortal]);
 
   // Neon Auth (Better Auth) reset links redirect here with `?token=` on

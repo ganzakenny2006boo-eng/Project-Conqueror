@@ -65,7 +65,8 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     const requestedPortal = params.get('portal');
     if (requestedPortal === 'citizen' || requestedPortal === 'provider' || requestedPortal === 'admin') setPortalEntry(requestedPortal);
     const requestedMode = params.get('mode');
-    if (requestedMode === 'register' && requestedPortal !== 'admin' && initialPortal !== 'admin') setMode('register');
+    if (requestedMode === 'recovery') setMode('recovery');
+    else if (requestedMode === 'register' && requestedPortal !== 'admin' && initialPortal !== 'admin') setMode('register');
     else if (requestedPortal === 'admin' || initialPortal === 'admin') setMode('login');
   }, [initialPortal]);
 

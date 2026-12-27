@@ -1,7 +1,13 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 
 const BUCKET = 'provider-application-evidence';
-const ALLOWED_ORIGINS = new Set(['http://localhost:3000', 'https://project-conqueror.ai.studio']);
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:3000',
+  'https://project-conqueror.ai.studio',
+  'https://projectconqueror.vercel.app',
+  'https://ais-dev-4a25j3wymheiaq3oxbpgxx-94842126383.europe-west3.run.app',
+  'https://ais-pre-4a25j3wymheiaq3oxbpgxx-94842126383.europe-west3.run.app',
+]);
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 function sha256(value) { return createHash('sha256').update(value).digest('hex'); }

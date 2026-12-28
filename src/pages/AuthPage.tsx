@@ -106,7 +106,15 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
       setRecStep(3);
       return;
     }
-    if (!user || isIncompleteRegistration || accountKind === 'anonymous' || accountKind === 'unassigned') return;
+    if (!user || isIncompleteRegistration || accountKind === 'anonymous') return;
+    if (accountKind === 'unassigned') {
+      // A newly registered provider applicant has no application row yet.
+      // Send them to the application form rather than leaving them on sign-in.
+      if (portalEntry === 'provider' && String(user.user_metadata?.account_type ?? '') === 'provider_applicant') {
+        navigate('/apply/provider');
+      }
+      return;
+    }
 
     // The selected card determines the intended portal. Backend-resolved roles
     // still decide whether access is allowed; a portal choice never grants a role.
@@ -151,47 +159,47 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
     }
 
     setBusy(true);
-    const { error: signInErr } = await client.auth.signInWithPassword({
-      email: loginEmail.trim(),
-      password: loginPassword,
-    });
-    if (signInErr) {
-      // Neon Auth rejects sign-in until the email is verified. For self-service
-      // portals, send a fresh code and reuse the existing verification screen.
-      if (signInErr.code === 'email_not_confirmed') {
-        const { error: resendError } = await client.auth.resend({
-          type: 'signup',
-          email: loginEmail.trim(),
-          options: { emailRedirectTo: `${window.location.origin}/auth/${portalEntry}` },
-        });
-        setBusy(false);
-        setRegEmail(loginEmail.trim());
-        setRegistrationOtp('');
-        if (portalEntry === 'admin') {
-          // Existing allowlisted administrators never register. They only verify
-          // ownership of their existing email before normal sign-in can continue.
-          setAdminAwaitingOtp(true);
-          setMode('login');
-        } else if (portalEntry === 'citizen' || portalEntry === 'provider') {
-          setRegistrationAwaitingOtp(true);
-          setMode('register');
-        } else {
-          setError(mapAuthError(signInErr, t));
+    try {
+      const { error: signInErr } = await client.auth.signInWithPassword({
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      if (signInErr) {
+        if (signInErr.code === 'email_not_confirmed') {
+          const { error: resendError } = await client.auth.resend({
+            type: 'signup',
+            email: loginEmail.trim(),
+            options: { emailRedirectTo: `${window.location.origin}/auth/${portalEntry}` },
+          });
+          setRegEmail(loginEmail.trim());
+          setRegistrationOtp('');
+          if (portalEntry === 'admin') {
+            setAdminAwaitingOtp(true);
+            setMode('login');
+          } else if (portalEntry === 'citizen' || portalEntry === 'provider') {
+            setRegistrationAwaitingOtp(true);
+            setMode('register');
+          } else {
+            setError(mapAuthError(signInErr, t));
+            return;
+          }
+          if (resendError) setError(mapAuthError(resendError, t));
+          else setNotice(t.auth.errors.emailNotConfirmed);
           return;
         }
-        if (resendError) setError(mapAuthError(resendError, t));
-        else setNotice(t.auth.errors.emailNotConfirmed);
+        setError(mapAuthError(signInErr, t));
         return;
       }
-      setBusy(false);
-      setError(mapAuthError(signInErr, t));
-      return;
-    }
-    setBusy(false);
 
-    markRecoverySession(false);
-    markIncompleteRegistration(false);
-    await refreshAccountRole();
+      markRecoverySession(false);
+      markIncompleteRegistration(false);
+      await refreshAccountRole();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Sign-in could not be completed. Please try again.';
+      setError(mapAuthError({ message, code: 'unexpected_error' }, t));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSendRecoveryLink = async (e: React.FormEvent) => {

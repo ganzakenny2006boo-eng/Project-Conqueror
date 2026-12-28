@@ -369,8 +369,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const refreshAccountRole = useCallback(async () => {
-    await resolveUserContext(user, isRecoverySession, isIncompleteRegistration);
-  }, [user, isRecoverySession, isIncompleteRegistration, resolveUserContext]);
+    const client = getBackendClient();
+    if (!client) {
+      clearRoleState();
+      setAuthError('unavailable');
+      setLoading(false);
+      return;
+    }
+    // Read the authenticated user from Neon directly. React state updates from
+    // onAuthStateChange are asynchronous, so the captured user can still be the
+    // previous anonymous account immediately after sign-in.
+    const { data, error } = await client.auth.getUser();
+    if (error || !data?.user) {
+      clearRoleState();
+      setAuthError('unavailable');
+      setLoading(false);
+      return;
+    }
+    setUser(data.user);
+    await resolveUserContext(data.user, isRecoverySession, isIncompleteRegistration);
+  }, [clearRoleState, isRecoverySession, isIncompleteRegistration, resolveUserContext]);
 
   useEffect(() => {
     const client = getBackendClient();

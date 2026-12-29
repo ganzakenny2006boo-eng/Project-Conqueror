@@ -513,6 +513,12 @@ export function AuthPage({ initialPortal = 'citizen' }: { initialPortal?: Portal
                 setError(mapAuthError(signUpError, t));
                 return;
               }
+              // Never show a verification or success state unless Neon returned
+              // a real account identity for this registration attempt.
+              if (!data?.user?.id) {
+                setError(t.auth.errors.genericAuthError);
+                return;
+              }
               if (data.session) {
                 markIncompleteRegistration(false);
                 setNotice(t.auth.registrationCreatedNotice);

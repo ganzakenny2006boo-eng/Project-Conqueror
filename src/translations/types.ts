@@ -168,6 +168,7 @@ export interface TranslationDictionary {
       invalidCode: string;
       expiredCode: string;
       recoveryVerificationRequired: string;
+      emailSendFailed: string;
       genericAuthError: string;
     };
     stepLabels: {

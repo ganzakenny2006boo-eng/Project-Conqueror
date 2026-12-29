@@ -56,7 +56,7 @@ export function ProviderApplyPage() {
     else opened?.close();
   };
   const handleEvidenceUpload = async () => {
-    if (!user || !application || !evidenceFile) return;
+    if (!user || !user.email_confirmed_at || !application || !evidenceFile) { setError(c.signInBody); return; }
     setError(''); setEvidenceMessage(''); setUploadingEvidence(true);
     const result = await uploadProviderApplicationEvidence(user.id, application.id, evidenceKind, evidenceFile);
     if (result.error) setError(c.uploadError);
@@ -67,6 +67,7 @@ export function ProviderApplyPage() {
   const update = (key: keyof ProviderApplicationInput, value: string) => setForm((v) => ({...v, [key]:value}));
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault(); setError(''); setSuccess(false);
+    if (!user || !user.email_confirmed_at) { setError(c.signInBody); return; }
     if (!form.organizationName.trim() || !form.contactEmail.trim() || !form.phone.trim() || !form.address.trim() || form.description.trim().length < 20 || (form.providerType === 'institution' && !form.registrationReference.trim()) || (form.providerType === 'independent_professional' && !form.professionalCredentialReference.trim())) { setError(c.required); return; }
     setBusy(true);
     const result = await submitProviderApplication(form);

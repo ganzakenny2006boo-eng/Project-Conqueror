@@ -207,6 +207,7 @@ export const fr: TranslationDictionary = {
       invalidCode: 'Ce lien de réinitialisation est invalide ou expiré. Demandez un nouveau lien.',
       expiredCode: 'Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien.',
       recoveryVerificationRequired: 'Ouvrez un lien de réinitialisation valide avant de modifier votre mot de passe.',
+      emailSendFailed: 'Votre demande de création de compte n’a pas abouti, car l’e-mail n’a pas pu être envoyé. Réessayez plus tard ou contactez le support.',
       genericAuthError: 'Impossible de vous connecter pour le moment. Vérifiez vos informations et réessayez.',
     },
     stepLabels: {

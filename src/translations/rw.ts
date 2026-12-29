@@ -207,6 +207,7 @@ export const rw: TranslationDictionary = {
       invalidCode: 'Uyu murongo wo guhindura ijambobanga si wo cyangwa wararangiye. Saba undi murongo.',
       expiredCode: 'Uyu murongo wararangiye cyangwa wamaze gukoreshwa. Saba undi murongo.',
       recoveryVerificationRequired: 'Banza ufungure umurongo wemewe wo guhindura ijambobanga.',
+      emailSendFailed: 'Konti yawe ntiyashoboye kwandikwa kuko ubutumwa bwo kuri imeyili butoherejwe. Ongera ugerageze nyuma cyangwa ubaze ubufasha.',
       genericAuthError: 'Kwinjira ntibyashobotse. Reba niba wanditse neza amakuru yawe, wongere ugerageze.',
     },
     stepLabels: {

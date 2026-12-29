@@ -207,6 +207,7 @@ export const en: TranslationDictionary = {
       invalidCode: 'This password-reset link is invalid or has expired. Request a new link.',
       expiredCode: 'This password-reset link has expired or has already been used. Request a new link.',
       recoveryVerificationRequired: 'Open a valid password-reset link before changing your password.',
+      emailSendFailed: 'Your account request was not completed because the email could not be sent. Please try again later or contact support.',
       genericAuthError: 'We could not sign you in right now. Please check your details and try again.',
     },
     stepLabels: {

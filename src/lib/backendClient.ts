@@ -271,7 +271,7 @@ export async function requestNeonPasswordReset(email: string, redirectTo: string
       body: JSON.stringify({ email: email.trim(), redirectTo }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
+    if (!response.ok || payload?.status === false || payload?.success === false) {
       return {
         data: null,
         error: { message: payload?.message || payload?.error || 'The password-reset email could not be requested.', code: payload?.code },

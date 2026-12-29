@@ -50,6 +50,9 @@ export function mapAuthError(err: { message?: string; code?: string } | null | u
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
     return t.auth.errors.emailNotConfirmed;
   }
+  if (code === 'invalid_callback_url' || msg.includes('smtp') || msg.includes('verification email') || msg.includes('email could not be sent') || msg.includes('failed to send email') || msg.includes('email delivery')) {
+    return t.auth.errors.emailSendFailed;
+  }
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || msg.includes('rate limit')) {
     return t.auth.errors.rateLimit;
   }
